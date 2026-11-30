@@ -14,7 +14,7 @@ const day = (o = 0) => { const d = new Date(); d.setDate(d.getDate() + o); retur
 const fmt = n => Number(n).toLocaleString('en-IN');
 
 /* ================= state ================= */
-function blank() { return { track: null, goal: 10, name: 'Riya', xp: 0, weekXp: 0, gems: 0, hearts: 5, rating: 1240, days: [], done: {}, chests: {}, history: [], tab: 'learn', sound: true, t: null }; }
+function blank() { return { track: null, goal: 10, name: 'Riya', xp: 0, weekXp: 0, gems: 0, hearts: 5, rating: 1240, days: [], done: {}, chests: {}, best: {}, history: [], tab: 'learn', sound: true, t: null }; }
 let S = (() => { try { return Object.assign(blank(), JSON.parse(localStorage.getItem(KEY)) || {}); } catch (e) { return blank(); } })();
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} };
 function seed() {
@@ -205,7 +205,7 @@ function weekRow() {
   return `<div class="week">${'MTWTFSS'.split('').map((l, i) => { const d = day(i - idx); return `<div class="${i === idx ? 'today' : ''}"><i class="${s.has(d) ? 'on' : ''}">${s.has(d) ? ic('check', 16) : ''}</i>${l}</div>`; }).join('')}</div>`;
 }
 function nav(active) {
-  const t = [['learn', 'Learn', 'home'], ['battle', 'Battle', 'bolt'], ['quests', 'Quests', 'target'], ['league', 'League', 'shield'], ['profile', 'Profile', 'user']];
+  const t = [['learn', 'Learn', 'home'], ['battle', 'Play', 'bolt'], ['quests', 'Quests', 'target'], ['league', 'League', 'shield'], ['profile', 'Profile', 'user']];
   return `<nav class="nav">${t.map(([k, l, i]) => `<button data-tab="${k}" class="${k === active ? 'on' : ''}">${ic(i, 26)}${l}</button>`).join('')}</nav>`;
 }
 function bindNav() { $$('[data-tab]').forEach(b => b.onclick = () => { S.tab = b.dataset.tab; save(); sfx.tap(); go(TABS[S.tab]); }); bindTop(); }
@@ -268,7 +268,8 @@ function nodeList() {
       prevDone = prevDone && done;
     });
     const cid = `${S.track}:chest:${ui}`;
-    out.push({ kind: 'chest', ui, id: cid, u, done: !!S.chests[cid], open: prevDone && !S.chests[cid], locked: !prevDone });
+    out.push({ kind: 'boss', ui, id: cid, u, done: !!S.chests[cid], open: prevDone && !S.chests[cid], locked: !prevDone });
+    prevDone = prevDone && !!S.chests[cid];
   });
   return out;
 }
@@ -286,11 +287,11 @@ function learn() {
           ${ns.map((n, i) => {
             const off = OFFS[(i + (ui % 2 ? 4 : 0)) % OFFS.length] * (ui % 2 ? 1 : -1);
             const isCur = n === cur;
-            const inner = n.kind === 'chest' ? ic('chest', 58, n.locked ? '#c9cbd8' : n.done ? '#d2d4e0' : '#e2a300')
+            const inner = n.kind === 'boss' ? `${monster(n.done ? 'sad' : 'happy', 70, BOTS[BOSS_FOR[S.track][ui] || 'medium'])}${n.done ? `<span class="badge">${ic('check', 16)}</span>` : ''}`
               : n.done ? ic('check', 34) : n.locked ? ic('lock', 28) : ic('star', 34);
             return `<div class="nw ${isCur && n.kind === 'lesson' && i > 0 ? 'hs' : ''}" style="transform:translateX(${off}px)">
               ${isCur && n.kind === 'lesson' ? '<div class="startb">START</div>' : ''}
-              <button class="node ${n.kind === 'chest' ? 'chest' : ''} ${n.locked ? 'lock' : ''} ${isCur && n.kind === 'lesson' ? 'cur' : ''}" data-n="${esc(n.id)}" aria-label="${n.kind === 'chest' ? 'Chest' : esc(n.l.title)}">${inner}</button>
+              <button class="node ${n.kind === 'boss' ? 'boss' : ''} ${n.kind === 'boss' && n.open ? 'pulse' : ''} ${n.locked ? 'lock' : ''} ${isCur && n.kind === 'lesson' ? 'cur' : ''}" data-n="${esc(n.id)}" aria-label="${n.kind === 'boss' ? 'Boss battle' : esc(n.l.title)}">${inner}</button>
               <div class="popslot" data-p="${esc(n.id)}" data-off="${off}"></div>
             </div>`;
           }).join('')}
@@ -315,10 +316,11 @@ function showPop(n) {
   p.style.left = `calc(50% - ${off}px)`; p.style.transform = 'translateX(-50%)';
   p.style.setProperty('--ax', `calc(50% + ${off}px)`);
   p.onclick = e => e.stopPropagation();
-  if (n.kind === 'chest') {
-    p.innerHTML = n.locked ? `<div class="t">Treasure chest</div><div class="s">Finish every lesson in this unit to open it.</div>`
-      : n.done ? `<div class="t">Chest opened</div><div class="s">You already collected this reward.</div>`
-      : `<div class="t">Treasure chest</div><div class="s">You finished the unit. Claim your reward!</div><button class="b3 white" id="pgo">Open +20 gems</button>`;
+  if (n.kind === 'boss') {
+    const B = BOTS[BOSS_FOR[S.track][n.ui] || 'medium'];
+    p.innerHTML = n.locked ? `<div class="t">Boss: ${B.name}</div><div class="s">Finish every lesson in this unit to challenge ${B.name}.</div>`
+      : n.done ? `<div class="t">${B.name} defeated</div><div class="s">Fight again for practice.</div><button class="b3 white" id="pgo">Rematch +5 gems</button>`
+      : `<div class="t">Boss battle: ${B.name}</div><div class="s">${esc(B.bio)} Beat it to open the next unit and win 30 gems.</div><button class="b3 white" id="pgo">Fight</button>`;
   } else {
     const total = n.u.lessons.length;
     p.innerHTML = n.locked ? `<div class="t">${esc(n.l.title)}</div><div class="s">Complete the lessons above to unlock this.</div>`
@@ -329,7 +331,7 @@ function showPop(n) {
   if (r.bottom > sc.bottom) $('#pathScroll').scrollBy({ top: r.bottom - sc.bottom + 20, behavior: 'smooth' });
   const g = $('#pgo', p);
   if (g) g.onclick = () => {
-    if (n.kind === 'chest') { S.chests[n.id] = true; S.gems += 20; save(); sfx.win(); go(learn); toast('+20 gems'); return; }
+    if (n.kind === 'boss') return go(bossFight, n.ui);
     if (S.hearts <= 0) return outOfHearts();
     go(lesson, n.ui, n.li);
   };
@@ -346,10 +348,10 @@ const codeBlock = (lines, slot, plain) => `<div class="code">${lines.map(l => `<
 
 /* ================= exercise renderers =================
    mount(el, ex, onReady) → { check: async () => bool, reveal: () => html } */
-const HEAD = { grid: 'Guide Bugsy to the flag', slot: 'Fill in the blanks', choice: 'What does this code print?', order: 'Put the lines in order' };
+const HEAD = { grid: 'Guide Bugsy to the flag', slot: 'Fill in the blanks', choice: 'What does this code print?', order: 'Put the lines in order', bug: 'Find the bug' };
 function mount(el, ex, onReady) {
   const head = `<h2 class="ex-h">${esc(ex.q || HEAD[ex.type])}</h2>${say(ex.say)}`;
-  return ({ slot: mSlot, choice: mChoice, order: mOrder, grid: mGrid })[ex.type](el, ex, onReady, head);
+  return ({ slot: mSlot, choice: mChoice, order: mOrder, grid: mGrid, bug: mBug })[ex.type](el, ex, onReady, head);
 }
 function mSlot(el, ex, ready, head) {
   const vals = ex.answers.map(() => null); let locked = false, marks = null;
@@ -537,6 +539,11 @@ function battle() {
       </div>
       <div style="flex:none">${mascot('cheer', 84)}</div>
     </div>
+    <div class="h3">Arcade</div>
+    <div class="arc">
+      <button class="press arcard" id="g-swipe" style="--c:#e9e3ff"><div class="art"><div class="minicard" style="transform:rotate(-10deg) translate(-16px,4px);color:var(--bad)">${ic('x', 26)}</div><div class="minicard" style="transform:rotate(9deg) translate(16px,-2px);color:var(--good)">${ic('check', 28)}</div></div><div class="tx"><b>Swipe Rush</b><span>True or false? 60 seconds</span><span class="tag pri" style="margin-top:6px;align-self:flex-start">BEST ${S.best[bestKey('swipe')] || 0}</span></div></button>
+      <button class="press arcard" id="g-bug" style="--c:#ffe4de"><div class="art">${mascot('happy', 84)}</div><div class="tx"><b>Bug Hunt</b><span>Find and fix 5 bugs</span><span class="tag" style="margin-top:6px;align-self:flex-start;background:var(--bad-l);color:var(--bad-d)">BEST ${S.best[bestKey('bug')] || 0}/5</span></div></button>
+    </div>
     <div class="row between"><div class="h3">Practice with a bot</div><span class="tag">UNRANKED</span></div>
     <div class="botcards">${TRACK_BOTS[S.track].map(k => { const B = BOTS[k]; return `<button class="press botcard" data-b="${k}">${monster('happy', 76, B)}<b>${B.name}</b><span>${B.level} · ~${fmt(S.rating + B.delta)}</span></button>`; }).join('')}</div>
     <button class="press li" id="fr" style="padding:12px 14px;border-top-width:2px"><span class="av" style="background:var(--gem)">${ic('user', 24)}</span><span style="flex:1"><b style="font-size:16px">Challenge a friend</b><div class="mute small" style="font-weight:700">Send a puzzle and race their time</div></span><span class="tag pri">SOON</span></button>
@@ -547,6 +554,8 @@ function battle() {
   $('#qm').onclick = () => kid ? go(vsIntro, 'easy') : go(matchmaking);
   $$('[data-b]').forEach(b => b.onclick = () => go(vsIntro, b.dataset.b));
   $('#fr').onclick = () => toast('Friend challenges are coming soon');
+  $('#g-swipe').onclick = () => go(swipeRush);
+  $('#g-bug').onclick = () => go(bugHunt);
 }
 const recBot = () => TRACK_BOTS[S.track][Math.min(1, TRACK_BOTS[S.track].length - 1)];
 // Quick match: with MATCH.disguisedBots on (Builder and Pro only), a bot is presented as a ranked human opponent.
@@ -712,6 +721,218 @@ function result(m) {
   if ($('#h')) $('#h').onclick = () => go(matchmaking);
   if ($('#re')) $('#re').onclick = () => go(vsIntro, m.botKey);
   $('#bk').onclick = () => m.newDay ? go(streakScreen) : (S.tab = 'battle', go(battle));
+}
+
+/* ================= arcade + boss games ================= */
+const bestKey = g => `${S.track}:${g}`;
+function arcadeResult(o) {
+  sfx.win();
+  const prev = S.best[bestKey(o.game)] || 0, isBest = o.score > prev;
+  if (isBest) S.best[bestKey(o.game)] = o.score;
+  addXp(o.xp); const newDay = markToday(); save();
+  app.innerHTML = `<div class="scroll col pad center" style="justify-content:center;gap:16px">
+      <div class="pop-in">${mascot(o.score > 0 ? 'cheer' : 'sad', 130)}</div>
+      <div class="h1" style="color:var(--gold-d)">${isBest ? 'New best!' : esc(o.title)}</div>
+      <div class="mute" style="font-weight:800">${esc(o.sub)}</div>
+      <div class="stats3" style="width:100%">${o.stats.map(([l, v, c]) => `<div class="sc" style="--c:${c}"><div class="l">${l}</div><div class="v">${v}</div></div>`).join('')}</div>
+      <div class="mute small" style="font-weight:800">Best: ${Math.max(prev, o.score)}${o.of ? ` / ${o.of}` : ''}</div>
+    </div>
+    <div class="foot" style="border:0"><button class="b3" id="again">Play again</button><button class="b3 text" id="done">Done</button></div>`;
+  $('#again').onclick = () => go(o.again);
+  $('#done').onclick = () => newDay ? go(streakScreen) : (S.tab = 'battle', go(battle));
+}
+
+/* ----- Swipe Rush ----- */
+function swipeRush() {
+  const pool = SWIPE[S.track]; let deck = shuffle(pool);
+  let time = 60, score = 0, combo = 0, bestCombo = 0, answered = 0, right = 0, over = false, busy = false;
+  const isCode = s => S.track !== 'explorer' && /[=()\[\]"*%]/.test(s);
+  app.innerHTML = `<div class="lhead"><button class="xbtn" id="x">${ic('x', 26)}</button><div class="bar"><i id="tb" style="width:100%;background:var(--gold)"></i></div><b id="sc" style="font-size:20px;min-width:34px;text-align:right">0</b></div>
+    <div class="row pad between" style="padding-top:2px"><span class="mute small" style="font-weight:800" id="tl">60 s</span><span class="tag pri" id="cb" style="visibility:hidden">COMBO ×2</span></div>
+    <div class="deck" id="deck"></div>
+    <div class="why" id="why">Swipe right for true, left for false.</div>
+    <div class="swbtns" style="padding:14px 0 max(18px,env(safe-area-inset-bottom))"><button class="rb f" id="bf" aria-label="False">${ic('x', 34)}</button><button class="rb t" id="bt" aria-label="True">${ic('check', 38)}</button></div>`;
+  const deckEl = $('#deck');
+  const next = () => { if (!deck.length) deck = shuffle(pool); return deck.pop(); };
+  let cur = next(), upcoming = next();
+  const card = (it, back) => `<div class="scard ${back ? 'back' : ''}"><span class="stamp t">TRUE</span><span class="stamp f">FALSE</span><div class="q">True or false?</div><div class="stmt ${isCode(it[0]) ? '' : 'prose'}">${isCode(it[0]) ? hl(it[0]) : esc(it[0])}</div></div>`;
+  const render = () => {
+    deckEl.innerHTML = card(upcoming, true) + card(cur, false);
+    const top = deckEl.lastElementChild; let sx = 0, dx = 0, drag = false;
+    top.onpointerdown = e => { if (over || busy) return; drag = true; sx = e.clientX; dx = 0; top.setPointerCapture(e.pointerId); top.style.transition = 'none'; };
+    top.onpointermove = e => { if (!drag) return; dx = e.clientX - sx; top.style.transform = `translateX(${dx}px) rotate(${dx / 14}deg)`; $('.stamp.t', top).style.opacity = Math.max(0, dx / 90); $('.stamp.f', top).style.opacity = Math.max(0, -dx / 90); };
+    top.onpointerup = top.onpointercancel = () => { if (!drag) return; drag = false; top.style.transition = ''; if (Math.abs(dx) > 90) answer(dx > 0); else { top.style.transform = ''; $$('.stamp', top).forEach(s => s.style.opacity = 0); } };
+  };
+  const flash = good => { const f = document.createElement('div'); f.className = `flash ${good ? 'g' : ''}`; app.appendChild(f); setTimeout(() => f.remove(), 400); };
+  const answer = val => {
+    if (over || busy) return; busy = true;
+    const top = deckEl.lastElementChild, ok = val === cur[1];
+    answered++;
+    top.style.transform = `translateX(${val ? 520 : -520}px) rotate(${val ? 24 : -24}deg)`; top.style.opacity = '0';
+    if (ok) { right++; combo++; bestCombo = Math.max(bestCombo, combo); score += 1 + Math.floor(combo / 5); sfx.good(); buzz(12); flash(true); }
+    else { combo = 0; time = Math.max(0, time - 3); sfx.bad(); buzz(70); flash(false); }
+    $('#sc').textContent = score;
+    const cb = $('#cb'); cb.style.visibility = combo >= 5 ? 'visible' : 'hidden'; cb.textContent = `COMBO ×${1 + Math.floor(combo / 5)}`;
+    const w = $('#why'); w.className = `why ${ok ? 'good' : 'bad'}`;
+    w.textContent = `${ok ? 'Correct' : 'Wrong, −3 s'}: “${cur[0]}” is ${cur[1] ? 'true' : 'false'}. ${cur[2]}`;
+    setTimeout(() => { cur = upcoming; upcoming = next(); busy = false; if (!over) render(); }, 230);
+  };
+  $('#bt').onclick = () => answer(true); $('#bf').onclick = () => answer(false);
+  const key = e => { if (e.key === 'ArrowRight') answer(true); if (e.key === 'ArrowLeft') answer(false); };
+  document.addEventListener('keydown', key);
+  const iv = setInterval(() => {
+    time--; $('#tb').style.width = `${time / 60 * 100}%`; $('#tl').textContent = `${Math.max(0, time)} s`;
+    if (time <= 0) { over = true; clearInterval(iv); finish(); }
+  }, 1000);
+  const finish = () => arcadeResult({ game: 'swipe', again: swipeRush, score, title: "Time's up!", sub: `${right} of ${answered} correct · best combo ${bestCombo}`, xp: Math.min(40, score * 2),
+    stats: [['Score', score, 'var(--pri)'], ['Accuracy', `${answered ? Math.round(right / answered * 100) : 0}%`, 'var(--good)'], ['XP', `+${Math.min(40, score * 2)}`, 'var(--gold)']] });
+  cleanup = () => { clearInterval(iv); document.removeEventListener('keydown', key); };
+  $('#x').onclick = () => go(battle);
+  render();
+}
+
+/* ----- Bug exercise (inside lessons): tap the buggy line ----- */
+function bugLines(ex, sel, marks) {
+  return `<div class="blines">${ex.code.map((l, i) => `<button class="bl ${i === sel ? 'sel' : ''} ${marks && marks[i] ? marks[i] : ''}" data-bl="${i}"><span class="n">${i + 1}</span>${ex.plain ? esc(l) : hl(l)}</button>`).join('')}</div>`;
+}
+function mBug(el, ex, ready, head) {
+  let sel = null, marks = null;
+  const draw = () => {
+    el.innerHTML = `<div class="ex">${head}${bugLines(ex, sel, marks)}<div class="mute small" style="font-weight:800;text-align:center">Tap the line with the bug</div></div>`;
+    $$('[data-bl]', el).forEach(b => b.onclick = () => { if (marks) return; sel = +b.dataset.bl; sfx.tap(); buzz(6); draw(); });
+    ready(sel != null);
+  };
+  draw();
+  return {
+    async check() { marks = {}; marks[ex.bug] = 'right'; if (sel !== ex.bug) marks[sel] = 'wrong'; draw(); return sel === ex.bug; },
+    reveal: () => `Line ${ex.bug + 1} should be:<pre>${esc(ex.fix.trim())}</pre><div class="sub">${esc(ex.why)}</div>`,
+  };
+}
+
+/* ----- Bug Hunt arcade: 5 bugs, 120 s, find the line then pick the fix ----- */
+function bugHunt() {
+  const list = shuffle(BUGS[S.track]).slice(0, 5);
+  let i = 0, time = 120, squashed = 0, over = false, stage = 'line', marks = null, sel = null, fixes = [];
+  app.innerHTML = `<div class="lhead"><button class="xbtn" id="x">${ic('x', 26)}</button><div class="bar"><i id="tb" style="width:100%;background:var(--bad)"></i></div><b id="tl" style="min-width:44px;text-align:right">2:00</b></div>
+    <div class="scroll" id="body"></div><div class="foot" id="foot"></div>`;
+  const body = $('#body'), foot = $('#foot');
+  const penalty = msg => { time = Math.max(0, time - 5); sfx.bad(); buzz(70); toast(msg); };
+  const draw = () => {
+    const ex = list[i];
+    body.innerHTML = `<div class="ex">
+      <div class="row between"><h2 class="ex-h">${stage === 'line' ? 'Find the bug' : 'Pick the fix'}</h2><span class="tag pri">BUG ${i + 1} OF ${list.length}</span></div>
+      ${say(ex.say)}
+      ${bugLines(ex, sel, marks)}
+      ${stage === 'fix' ? `<div class="opts">${fixes.map((f, k) => `<button class="tile fixt" data-f="${k}" style="white-space:pre;font-size:13.5px">${ex.plain ? esc(f.trim()) : hl(f.trim())}</button>`).join('')}</div>` : '<div class="mute small" style="font-weight:800;text-align:center">Tap the line with the bug · wrong taps cost 5 s</div>'}
+    </div>`;
+    foot.className = 'foot'; foot.innerHTML = `<div class="row between"><b>${ic('check', 20, 'var(--good)')}</b><span style="flex:1;font-weight:900">${squashed} squashed</span><button class="b3 text" id="skip" style="width:auto;padding:6px 10px">Skip</button></div>`;
+    $('#skip').onclick = () => { if (!over) nextBug(); };
+    $$('[data-bl]', body).forEach(b => b.onclick = () => {
+      if (over || stage !== 'line') return;
+      const k = +b.dataset.bl;
+      if (k === ex.bug) { sfx.good(); buzz(12); sel = k; marks = { [k]: 'sel' }; stage = 'fix'; fixes = shuffle([ex.fix, ...ex.opts]); draw(); }
+      else { marks = { [k]: 'wrong' }; draw(); $(`[data-bl="${k}"]`, body).classList.add('shake'); penalty('Not that line · −5 s'); setTimeout(() => { if (stage === 'line' && !over) { marks = null; draw(); } }, 500); }
+    });
+    $$('[data-f]', body).forEach(b => b.onclick = () => {
+      if (over) return;
+      if (fixes[+b.dataset.f] === ex.fix) {
+        squashed++; sfx.good(); buzz([15, 30, 15]); marks = { [ex.bug]: 'right' };
+        b.classList.add('right');
+        foot.className = 'foot good';
+        foot.innerHTML = `<div class="fmsg"><span class="ic">${ic('check', 26, 'var(--good)')}</span><div><div class="t">Bug squashed!</div><div class="sub">${esc(ex.why)}</div></div></div><button class="b3 good" id="nx">${i + 1 < list.length ? 'Next bug' : 'Finish'}</button>`;
+        $$('.bl', body).forEach(x => x.classList.remove('sel')); $(`[data-bl="${ex.bug}"]`, body).classList.add('right');
+        $('#nx').onclick = nextBug;
+      } else { b.classList.add('wrong', 'shake'); penalty('Wrong fix · −5 s'); }
+    });
+  };
+  const nextBug = () => { i++; stage = 'line'; marks = null; sel = null; if (i >= list.length) return end(); body.scrollTop = 0; draw(); };
+  const iv = setInterval(() => { time--; $('#tb').style.width = `${time / 120 * 100}%`; $('#tl').textContent = `${Math.floor(Math.max(0, time) / 60)}:${String(Math.max(0, time) % 60).padStart(2, '0')}`; if (time <= 0) end(); }, 1000);
+  const end = () => {
+    if (over) return; over = true; clearInterval(iv);
+    const xp = squashed * 5 + (squashed === list.length ? Math.round(time / 10) : 0);
+    arcadeResult({ game: 'bug', again: bugHunt, score: squashed, of: list.length, title: squashed ? 'Nice hunting!' : 'The bugs got away', sub: `${squashed} of ${list.length} bugs squashed${time > 0 && squashed === list.length ? ` with ${time} s to spare` : ''}`, xp,
+      stats: [['Squashed', `${squashed}/${list.length}`, 'var(--bad)'], ['Time left', `${Math.max(0, time)} s`, 'var(--gem)'], ['XP', `+${xp}`, 'var(--gold)']] });
+  };
+  cleanup = () => clearInterval(iv);
+  $('#x').onclick = () => go(battle);
+  draw();
+}
+
+/* ----- Boss battle at the end of each unit ----- */
+function bossFight(ui) {
+  const key = BOSS_FOR[S.track][ui] || 'medium', B = BOTS[key];
+  const id = `${S.track}:chest:${ui}`, firstWin = !S.chests[id];
+  let pool = shuffle(units()[ui].lessons.flatMap(l => l.ex));
+  let hp = 100, hearts = 3, dealt = 0, atk = 25, ctl, t0, atkT, locked = false, ended = false;
+  app.innerHTML = `<div class="lhead"><button class="xbtn" id="x">${ic('x', 26)}</button><div style="flex:1;font-weight:900;text-align:center">Boss battle</div><div class="row" style="gap:2px" id="mh"></div></div>
+    <div class="arena" id="arena">
+      <div id="mon">${monster('happy', 104, B)}</div>
+      <div class="row" style="gap:8px;width:min(100%,320px)"><b>${B.name}</b><span class="tag" style="background:var(--bad-l);color:var(--bad-d)">BOSS</span><span class="spacer"></span><b class="small" id="hpn">100 HP</b></div>
+      <div class="hp"><i id="hpb" style="width:100%"></i></div>
+      <div class="row" style="gap:8px;width:min(100%,320px)"><span class="mute small" style="font-weight:800;white-space:nowrap" id="atkl">Attacks in 25 s</span><div class="atk" style="flex:1"><i id="atkb" style="width:100%"></i></div></div>
+    </div>
+    <div class="scroll" id="body"></div><div class="foot" id="foot"></div>`;
+  const body = $('#body'), foot = $('#foot'), arena = $('#arena');
+  const drawHearts = () => { $('#mh').innerHTML = [0, 1, 2].map(k => ic('heart', 22, k < hearts ? 'var(--bad)' : '#d2d4e0')).join(''); };
+  const float = (txt, color) => { const d = document.createElement('div'); d.className = 'dmg'; d.style.color = color; d.textContent = txt; arena.appendChild(d); setTimeout(() => d.remove(), 1000); };
+  const setMon = mood => { $('#mon').innerHTML = monster(mood, 104, B); };
+  const stopAtk = () => clearInterval(atkT);
+  const startAtk = () => {
+    atk = 25; $('#atkb').style.width = '100%'; $('#atkl').textContent = 'Attacks in 25 s';
+    atkT = setInterval(() => { atk--; $('#atkb').style.width = `${atk / 25 * 100}%`; $('#atkl').textContent = `Attacks in ${Math.max(0, atk)} s`; if (atk <= 0) { stopAtk(); hurt(true); } }, 1000);
+  };
+  const hurt = slow => {
+    if (locked) return; locked = true; hearts--; drawHearts(); sfx.bad(); buzz(100);
+    const f = document.createElement('div'); f.className = 'flash'; app.appendChild(f); setTimeout(() => f.remove(), 400);
+    $('#mon').classList.add('hit'); setTimeout(() => $('#mon')?.classList.remove('hit'), 400);
+    foot.className = 'foot bad';
+    foot.innerHTML = `<div class="fmsg"><span class="ic">${ic('heart', 24, 'var(--bad)')}</span><div style="min-width:0"><div class="t">${slow ? `Too slow! ${B.name} attacks` : `${B.name} hits you!`}</div>${slow ? '' : `<div class="sub">${ctl.reveal()}</div>`}</div></div><button class="b3 bad" id="cont">${hearts > 0 ? 'Continue' : 'See result'}</button>`;
+    $('#cont').onclick = () => hearts > 0 ? (nextQ(), startAtk()) : end(false);
+  };
+  const nextQ = () => {
+    if (!pool.length) pool = shuffle(units()[ui].lessons.flatMap(l => l.ex));
+    const ex = pool.pop(); locked = false; t0 = Date.now(); setMon('happy');
+    foot.className = 'foot'; foot.innerHTML = `<button class="b3 good" id="chk" disabled>Attack</button>`;
+    body.scrollTop = 0;
+    ctl = mount(body, ex, ok => { const c = $('#chk'); if (c) c.disabled = !ok; });
+    $('#chk').onclick = async () => {
+      $('#chk').disabled = true; stopAtk();
+      const ok = await ctl.check(); if (locked) return;
+      if (!ok) return hurt(false);
+      locked = true;
+      const fast = (Date.now() - t0) / 1000 < 10, dmg = fast ? 35 : 25;
+      dealt += Math.min(dmg, hp); hp = Math.max(0, hp - dmg); sfx.good(); buzz([15, 30, 15]);
+      $('#hpb').style.width = `${hp}%`; $('#hpn').textContent = `${hp} HP`;
+      setMon('sad'); $('#mon').classList.add('hit'); setTimeout(() => $('#mon')?.classList.remove('hit'), 400);
+      float(fast ? `CRITICAL −${dmg}` : `−${dmg}`, fast ? 'var(--gold-d)' : 'var(--bad)');
+      foot.className = 'foot good';
+      foot.innerHTML = `<div class="fmsg"><span class="ic">${ic('bolt', 26, 'var(--gold-d)')}</span><div><div class="t">${fast ? 'Critical hit!' : 'Direct hit!'}</div><div class="sub">${fast ? 'Answered in under 10 s for bonus damage.' : 'Answer within 10 s for a critical hit.'}</div></div></div><button class="b3 good" id="cont">${hp > 0 ? 'Next attack' : 'Finish him!'}</button>`;
+      $('#cont').onclick = () => hp > 0 ? (nextQ(), startAtk()) : end(true);
+    };
+  };
+  const end = won => {
+    if (ended) return; ended = true; stopAtk();
+    if (won) { const xp = 25, gems = firstWin ? 30 : 5; S.chests[id] = true; addXp(xp); S.gems += gems; today().wins++; }
+    const newDay = markToday(); save();
+    won ? sfx.win() : sfx.bad();
+    app.innerHTML = `<div class="scroll col pad center" style="justify-content:center;gap:16px">
+        <div class="row pop-in" style="gap:4px;align-items:flex-end">${mascot(won ? 'cheer' : 'sad', 120)}${monster(won ? 'sad' : 'happy', 100, B)}</div>
+        <div class="h1" style="color:${won ? 'var(--gold-d)' : 'var(--bad)'}">${won ? `You beat ${B.name}!` : `${B.name} won this time`}</div>
+        <div class="mute" style="font-weight:800">${won ? (firstWin ? 'Unit complete. The next unit is open!' : 'Rematch won.') : 'Brush up on the lessons and try again.'}</div>
+        <div class="stats3" style="width:100%">
+          <div class="sc" style="--c:var(--bad)"><div class="l">Damage</div><div class="v">${dealt}</div></div>
+          <div class="sc" style="--c:var(--gem)"><div class="l">Gems</div><div class="v">${ic('gem', 18)}+${won ? (firstWin ? 30 : 5) : 0}</div></div>
+          <div class="sc" style="--c:var(--gold)"><div class="l">XP</div><div class="v">${ic('bolt', 18)}+${won ? 25 : 0}</div></div>
+        </div>
+      </div>
+      <div class="foot" style="border:0">${won ? '<button class="b3" id="ok">Continue</button>' : '<button class="b3" id="re">Try again</button><button class="b3 text" id="ok">Back to path</button>'}</div>`;
+    if ($('#re')) $('#re').onclick = () => go(bossFight, ui);
+    $('#ok').onclick = () => newDay && won ? go(streakScreen) : go(learn);
+  };
+  cleanup = () => stopAtk();
+  $('#x').onclick = () => sheet(`<div class="col center">${monster('happy', 80, B)}<div class="h2">Run away from ${B.name}?</div><div class="mute" style="font-weight:700">You can challenge the boss again any time.</div></div><button class="b3" data-k>Keep fighting</button><button class="b3 text" data-e style="color:var(--bad)">Run away</button>`,
+    (b, c) => { $('[data-k]', b).onclick = c; $('[data-e]', b).onclick = () => { c(); go(learn); }; });
+  drawHearts(); nextQ(); startAtk();
 }
 
 /* ================= quests ================= */

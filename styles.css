@@ -199,3 +199,57 @@ svg{display:block}
 .botcard b{font-weight:900;font-size:15px}
 .botcard span{font-size:12px;color:var(--mute);font-weight:700}
 .pop .b3.white{color:var(--u)}
+
+/* boss node */
+.node.boss{width:92px;height:86px;background:#2d2f45;box-shadow:0 7px 0 #15172a;overflow:visible}
+.node.boss svg{margin-top:-10px}
+.node.boss.lock{background:var(--lock);box-shadow:0 7px 0 var(--lock-d)}
+.node.boss.lock svg{filter:grayscale(1);opacity:.45}
+.node .badge{position:absolute;bottom:-6px;right:-4px;width:30px;height:30px;border-radius:50%;background:var(--good);color:#fff;display:grid;place-items:center;border:3px solid #fff}
+/* arcade cards */
+.arc{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.arcard{display:flex;flex-direction:column;overflow:hidden;text-align:left;padding:0}
+.arcard .art{height:100px;display:grid;place-items:center;background:var(--c);position:relative}
+.arcard .art>*{grid-area:1/1}
+.arcard .tx{padding:10px 12px 12px;display:flex;flex-direction:column}
+.arcard b{font-size:16px;font-weight:900}
+.arcard span{font-size:12.5px;color:var(--mute);font-weight:700}
+.minicard{width:48px;height:62px;border-radius:10px;background:#fff;border:2px solid var(--line);border-bottom-width:4px;display:grid;place-items:center}
+/* swipe rush */
+.deck{position:relative;flex:1;min-height:260px;margin:8px var(--gx)}
+.scard{position:absolute;inset:0;margin:auto;width:min(100%,380px);height:min(100%,320px);border:2px solid var(--line);border-bottom-width:6px;border-radius:24px;background:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:24px 20px;touch-action:none;user-select:none;-webkit-user-select:none;cursor:grab;transition:transform .23s ease,opacity .23s ease}
+.scard.back{transform:scale(.93) translateY(16px);opacity:.6;pointer-events:none}
+.scard .q{font-weight:900;color:var(--mute);letter-spacing:.06em;font-size:13px;text-transform:uppercase}
+.scard .stmt{font:700 19px/1.5 "JetBrains Mono",monospace;text-align:center;white-space:pre-wrap;overflow-wrap:anywhere;font-variant-ligatures:none;font-feature-settings:"liga" 0,"calt" 0}
+.scard .stmt.prose{font:800 21px/1.35 Nunito,sans-serif}
+.stamp{position:absolute;top:18px;font-weight:900;font-size:20px;letter-spacing:.08em;border:3px solid;border-radius:10px;padding:2px 10px;opacity:0}
+.stamp.t{left:18px;color:var(--good);transform:rotate(-12deg)}
+.stamp.f{right:18px;color:var(--bad);transform:rotate(12deg)}
+.swbtns{display:flex;justify-content:center;gap:32px;flex:none}
+.rb{width:74px;height:74px;border-radius:50%;display:grid;place-items:center;color:#fff;box-shadow:0 5px 0 var(--d);transition:transform .06s}
+.rb.f{background:var(--bad);--d:var(--bad-d)}.rb.t{background:var(--good);--d:var(--good-d)}
+.rb:active{transform:translateY(5px);box-shadow:none}
+.why{flex:none;min-height:46px;margin:0 var(--gx);border-radius:14px;padding:10px 14px;font-weight:800;font-size:14px;background:var(--soft);color:var(--mute);text-align:center}
+.why.good{background:var(--good-l);color:var(--good-d)}.why.bad{background:var(--bad-l);color:var(--bad-d)}
+.flash{position:absolute;inset:0;pointer-events:none;z-index:15;animation:flash .4s forwards}
+.flash.g{animation-name:flashg}
+@keyframes flash{from{background:rgba(255,75,110,.28)}to{background:transparent}}
+@keyframes flashg{from{background:rgba(43,196,107,.2)}to{background:transparent}}
+/* bug lines */
+.blines{border:2px solid var(--line);border-radius:16px;overflow-x:auto;background:#fbfbfd}
+.bl{display:flex;width:100%;min-width:max-content;text-align:left;font:14px/2 "JetBrains Mono",monospace;padding:4px 14px 4px 0;white-space:pre;font-variant-ligatures:none;font-feature-settings:"liga" 0,"calt" 0;transition:background .15s}
+.bl+.bl{border-top:1px solid var(--line)}
+.bl .n{width:34px;flex:none;text-align:right;margin-right:12px;color:var(--mute)}
+.bl.sel{background:var(--pri-l);box-shadow:inset 4px 0 0 var(--pri)}
+.bl.right{background:var(--good-l);box-shadow:inset 4px 0 0 var(--good)}
+.bl.wrong{background:var(--bad-l);box-shadow:inset 4px 0 0 var(--bad)}
+/* boss arena */
+.arena{flex:none;display:flex;flex-direction:column;align-items:center;gap:6px;padding:0 var(--gx) 12px;border-bottom:2px solid var(--line);position:relative;background:linear-gradient(#fff,#f7f4ff)}
+.hp{width:min(100%,320px);height:14px;border-radius:99px;background:var(--line);overflow:hidden}
+.hp i{display:block;height:100%;background:var(--bad);border-radius:99px;transition:width .45s ease}
+.atk{height:6px;border-radius:9px;background:var(--line);overflow:hidden}
+.atk i{display:block;height:100%;background:var(--fire);transition:width 1s linear}
+.dmg{position:absolute;top:24px;left:50%;font-weight:900;font-size:26px;pointer-events:none;white-space:nowrap;animation:dmg 1s forwards;z-index:3}
+@keyframes dmg{from{transform:translate(-50%,0) scale(.8);opacity:1}30%{transform:translate(-50%,-10px) scale(1.15)}to{transform:translate(-50%,-44px) scale(1);opacity:0}}
+.hit{animation:shake .35s}
+.opts .tile.fixt{display:block}

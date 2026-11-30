@@ -11,6 +11,11 @@ A mobile-web prototype of a coding games app with three tracks and 1v1 battles.
 - **Rewards:** XP, streak (with a streak celebration), gems, hearts, daily quests with chests, and a weekly Bronze League.
 - **Battles:** 3-round races. On Builder and Pro, Quick match finds an "opponent" in 4–9 seconds: a bot shown as a ranked human player (name, city, rating) with human-like pacing, and the result changes your rating. Practice bots (the glitch monsters) stay clearly labelled and unranked. Explorer (kids) only ever gets labelled bots.
 - **Switch:** set `MATCH.disguisedBots = false` in `content.js` to go back to the honest flow (search for 15 seconds, then offer a labelled bot). Matches against disguised bots are flagged `ai: true` in saved history for analytics; this is never shown in the UI.
+- **Arcade (Play tab):**
+  - **Swipe Rush:** 60 seconds of true/false cards. Swipe right for true, left for false (or use the buttons or arrow keys). Combos multiply your score; wrong answers cost 3 s.
+  - **Bug Hunt:** 5 buggy programs in 2 minutes. Tap the broken line, then pick the fix. Wrong taps cost 5 s.
+- **Boss battles:** each unit ends with a glitch-monster boss instead of a chest. Correct answers deal damage (critical hits under 10 s), wrong or slow answers cost you one of 3 hearts. Beat the boss to unlock the next unit and earn 30 gems.
+- **Bug exercises in lessons:** "find the bug" questions are mixed into the regular lessons.
 - **Tracks:** Explorer (school kids), Builder (college), Pro (job seekers). Switch from the top-left chip.
 
 ## Notes

@@ -121,3 +121,109 @@ const AV_COLORS = ['#ff8a1f', '#2bc46b', '#2fa4ff', '#ff4b6e', '#7c5cff', '#e2a3
 // opponent. Explorer (kids) always gets clearly labelled bots. Set to false to go back to the honest 15 s bot offer.
 const MATCH = { disguisedBots: true, findAfter: [4, 9] };
 const PLAYERS = [['Aarav Shah', 'Pune'], ['Diya Kapoor', 'Delhi'], ['Kabir Mehta', 'Mumbai'], ['Ananya Rao', 'Bengaluru'], ['Vihaan Patel', 'Ahmedabad'], ['Ishita Gupta', 'Jaipur'], ['Arjun Thakur', 'Chandigarh'], ['Meera Nair', 'Kochi'], ['Rohan Das', 'Kolkata'], ['Saanvi Bose', 'Hyderabad'], ['Kunal Verma', 'Lucknow'], ['Zoya Farooqui', 'Bhopal'], ['Neel Agarwal', 'Indore'], ['Riddhi Chawla', 'Noida']];
+
+// ---------- Bug Hunt: find the line with the bug, then pick the fix ----------
+// bug = index of the buggy line, fix = the corrected line, opts = wrong fixes, plain = block code (no syntax colours)
+const BUGS = {
+  explorer: [
+    { say: 'Bugsy should move 3 squares forward.', plain: true, code: ['Forward', 'Forward', 'Turn left'], bug: 2, fix: 'Forward', opts: ['Turn right', 'Turn left ×2'], why: 'The last step turns instead of moving.' },
+    { say: 'Bugsy faces up and should end up facing right.', plain: true, code: ['Turn left', 'Forward'], bug: 0, fix: 'Turn right', opts: ['Forward', 'Turn left ×2'], why: 'From facing up, a right turn faces right.' },
+    { say: 'Bugsy should move exactly 4 squares.', plain: true, code: ['Repeat 3 ×', '    Forward', '    Forward'], bug: 0, fix: 'Repeat 2 ×', opts: ['Repeat 4 ×', 'Repeat 1 ×'], why: '3 repeats of 2 steps is 6 squares, not 4.' },
+    { say: 'Bugsy should turn around to face the other way.', plain: true, code: ['Turn right', 'Turn left'], bug: 1, fix: 'Turn right', opts: ['Forward', 'Repeat 0 ×'], why: 'Right then left cancel out. Two rights turn you around.' },
+    { say: 'Bugsy should step forward twice, then turn right.', plain: true, code: ['Forward', 'Forward', 'Turn left'], bug: 2, fix: 'Turn right', opts: ['Forward', 'Turn left ×2'], why: 'It should turn right, not left.' },
+  ],
+  builder: [
+    { say: 'This should add up all the numbers.', code: ['nums = [1, 2, 3]', 'total = 0', 'for n in nums:', '    total = n', 'print(total)'], bug: 3, fix: '    total += n', opts: ['    total == n', '    n += total'], why: 'total = n overwrites the sum each time. Use +=.' },
+    { say: 'This should greet Riya.', code: ['name = "Riya"', 'print("Hi " + Name)'], bug: 1, fix: 'print("Hi " + name)', opts: ['print("Hi " - name)', 'print(Hi + name)'], why: 'Python is case-sensitive: Name is not name.' },
+    { say: 'This should print your age next year.', code: ['age = input("Age? ")', 'print(age + 1)'], bug: 1, fix: 'print(int(age) + 1)', opts: ['print(age + "1")', 'print(age.add(1))'], why: 'input() returns text. Convert it with int() first.' },
+    { say: 'This should print 1 to 5.', code: ['for i in range(1, 5):', '    print(i)'], bug: 0, fix: 'for i in range(1, 6):', opts: ['for i in range(0, 5):', 'for i in range(5):'], why: 'range() stops before the end number.' },
+    { say: 'This should print "pass".', code: ['score = 75', 'if score > 50', '    print("pass")'], bug: 1, fix: 'if score > 50:', opts: ['if score > 50;', 'if score => 50'], why: 'An if line must end with a colon.' },
+    { say: 'This should print the last fruit.', code: ['fruits = ["apple", "kiwi"]', 'print(fruits[2])'], bug: 1, fix: 'print(fruits[1])', opts: ['print(fruits[-3])', 'print(fruits(1))'], why: 'Indexes start at 0, so the last of 2 items is [1].' },
+  ],
+  pro: [
+    { say: 'is_even should return True for even numbers.', code: ['def is_even(n):', '    return n % 2 == 1'], bug: 1, fix: '    return n % 2 == 0', opts: ['    return n / 2 == 0', '    return n % 2'], why: 'Even numbers leave a remainder of 0.' },
+    { say: 'Binary search setup.', code: ['def find(nums, t):', '    lo, hi = 0, len(nums)', '    while lo <= hi:', '        mid = (lo + hi) // 2'], bug: 1, fix: '    lo, hi = 0, len(nums) - 1', opts: ['    lo, hi = 1, len(nums)', '    lo, hi = 0, len(nums) + 1'], why: 'With hi = len(nums), mid can point past the end.' },
+    { say: 'Factorial with recursion.', code: ['def fact(n):', '    if n == 0:', '        return 0', '    return n * fact(n - 1)'], bug: 2, fix: '        return 1', opts: ['        return n', '        return fact(0)'], why: 'The base case must be 1, or every result becomes 0.' },
+    { say: 'Reverse a string.', code: ['def reverse(s):', '    return s[::1]'], bug: 1, fix: '    return s[::-1]', opts: ['    return s[-1]', '    return s.reverse()'], why: 'A step of -1 walks backwards. Strings have no .reverse().' },
+    { say: 'Count how often each word appears.', code: ['count = {}', 'for w in words:', '    count[w] += 1'], bug: 2, fix: '    count[w] = count.get(w, 0) + 1', opts: ['    count[w] = 1', '    count += w'], why: 'The first time, count[w] does not exist yet, so += raises KeyError.' },
+    { say: 'Check that the list is sorted.', code: ['for i in range(len(nums)):', '    if nums[i] > nums[i + 1]:', '        print("not sorted")'], bug: 0, fix: 'for i in range(len(nums) - 1):', opts: ['for i in range(len(nums) + 1):', 'for i in nums:'], why: 'On the last item, nums[i + 1] goes past the end.' },
+  ],
+};
+
+// ---------- Swipe Rush: true or false? [statement, answer, why] ----------
+const SWIPE = {
+  explorer: [
+    ['Turn right ×2 makes Bugsy face the opposite way', true, 'Two quarter turns make a half turn.'],
+    ['Turn left ×4 leaves Bugsy facing the same way', true, 'Four quarter turns is a full circle.'],
+    ['Turn left, then Turn right changes direction', false, 'They cancel each other out.'],
+    ['Repeat 3 × [Forward] equals Forward, Forward, Forward', true, 'A loop just repeats the steps.'],
+    ['The order of steps does not matter', false, 'Programs run steps in order.'],
+    ['Repeat 2 × [Forward, Forward] moves 4 squares', true, '2 × 2 = 4.'],
+    ['Turn right ×3 faces the same way as Turn left ×1', true, 'Three rights make a left.'],
+    ['A bug is a mistake in a program', true, 'And Bugsy helps you squash them!'],
+    ['Computers guess what you meant if a step is missing', false, 'Computers only do exactly what you say.'],
+    ['Repeat 0 × [Forward] moves 1 square', false, 'Zero repeats means it never runs.'],
+    ['Turning moves Bugsy to a new square', false, 'Turning only changes direction.'],
+    ['"If it rains, take an umbrella" is a condition', true, 'It only happens when something is true.'],
+    ['Repeat 3 × [Turn right] faces the same way as before', false, 'Three rights is the same as one left.'],
+    ['A loop can save you from writing the same step again and again', true, 'That is exactly what loops are for.'],
+  ],
+  builder: [
+    ['len("code") == 4', true, '"code" has 4 letters.'],
+    ['"5" + "5" == "10"', false, 'Adding strings joins them: "55".'],
+    ['3 * "ab" == "ababab"', true, 'Multiplying a string repeats it.'],
+    ['10 // 3 == 3', true, '// is floor division.'],
+    ['type(3.0) == int', false, '3.0 is a float.'],
+    ['bool("") == False', true, 'Empty strings are falsy.'],
+    ['[1, 2] + [3] == [1, 2, 3]', true, '+ joins lists.'],
+    ['"Hi"[0] == "H"', true, 'Index 0 is the first character.'],
+    ['"Hi"[-1] == "H"', false, '-1 is the last character, "i".'],
+    ['list(range(3)) == [1, 2, 3]', false, 'range(3) is 0, 1, 2.'],
+    ['5 % 2 == 1', true, '% gives the remainder.'],
+    ['2 ** 3 == 6', false, '2 ** 3 is 8.'],
+    ['"a" in "cat"', true, '"cat" contains "a".'],
+    ['len([]) == 0', true, 'An empty list has no items.'],
+    ['int("7") + 1 == 8', true, 'int() turns "7" into 7.'],
+    ['3 > 2 > 1', true, 'Python allows chained comparisons.'],
+    ['"abc".upper() == "ABC"', true, 'upper() makes capitals.'],
+    ['[3, 1, 2].sort() == [1, 2, 3]', false, 'sort() works in place and returns None.'],
+    ['max([4, 9, 2]) == 9', true, 'max() finds the largest.'],
+    ['0.1 + 0.2 == 0.3', false, 'Floating point gives 0.30000000000000004.'],
+    ['"py" * 0 == ""', true, 'Zero copies is an empty string.'],
+  ],
+  pro: [
+    ['dict lookup is O(1) on average', true, 'Hash tables give constant-time lookups.'],
+    ['sorted() runs in O(n log n)', true, 'Timsort is O(n log n).'],
+    ['list.append() is O(n)', false, 'Appending is amortised O(1).'],
+    ['x in a_list is O(1)', false, 'It scans the list: O(n).'],
+    ['x in a_set is O(1) on average', true, 'Sets are hash-based.'],
+    ['Two nested loops over n items is O(n²)', true, 'n × n iterations.'],
+    ['Binary search works on unsorted lists', false, 'It needs sorted input.'],
+    ['A stack is last-in, first-out', true, 'LIFO, like a pile of plates.'],
+    ['A queue is last-in, first-out', false, 'A queue is first-in, first-out.'],
+    ['BFS uses a queue', true, 'It explores level by level.'],
+    ['[1, 2, 3][::-1] == [3, 2, 1]', true, 'A step of -1 reverses.'],
+    ['len({1, 2, 2, 3}) == 4', false, 'Sets drop duplicates: 3 items.'],
+    ['"".join(["a", "b"]) == "ab"', true, 'join() glues the pieces.'],
+    ['Python strings are mutable', false, 'Strings are immutable.'],
+    ['A dict can hold two equal keys', false, 'Keys are unique.'],
+    ['O(2n) simplifies to O(n)', true, 'Constants are dropped in Big-O.'],
+    ['Recursion without a base case runs forever', true, 'In Python it ends in RecursionError.'],
+    ['Merge sort is O(n²) in the worst case', false, 'Merge sort is always O(n log n).'],
+  ],
+};
+
+// ---------- Boss battles: one monster guards the end of each unit ----------
+const BOSS_FOR = { explorer: ['easy', 'medium'], builder: ['easy', 'medium', 'hard'], pro: ['medium', 'hard', 'expert'] };
+
+// mix a few bug exercises into the regular lessons
+(function addBugsToLessons() {
+  const add = (track, ui, li, bug) => UNITS[track][ui].lessons[li].ex.push({ type: 'bug', ...bug });
+  add('explorer', 1, 0, BUGS.explorer[1]);
+  add('builder', 0, 1, BUGS.builder[1]);
+  add('builder', 1, 1, BUGS.builder[0]);
+  add('builder', 2, 0, BUGS.builder[4]);
+  add('pro', 0, 0, BUGS.pro[0]);
+  add('pro', 1, 0, BUGS.pro[3]);
+  add('pro', 2, 0, BUGS.pro[2]);
+})();
