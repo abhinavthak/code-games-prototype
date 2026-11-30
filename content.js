@@ -15,7 +15,7 @@ const UNIT_COLORS = [['#7c5cff', '#5b3ce0'], ['#2bc46b', '#1f9f55'], ['#ff8a1f',
 
 const UNITS = {
   explorer: [
-    { title: 'Sequences', desc: 'Give the robot step-by-step commands', lessons: [
+    { title: 'Sequences', desc: 'Give Bugsy step-by-step commands', lessons: [
       { title: 'First steps', ex: [
         { type: 'grid', say: 'Move me onto the flag!', start: [0, 4, 1], goal: [3, 4], walls: [], max: 6, hint: 'Forward ×3' },
         { type: 'grid', say: 'Now go up to the flag.', start: [0, 4, 0], goal: [0, 1], walls: [], max: 6, hint: 'Forward ×3' },
@@ -28,7 +28,7 @@ const UNITS = {
     { title: 'Detours', desc: 'Find a way around walls', lessons: [
       { title: 'Around the wall', ex: [
         { type: 'grid', say: 'A wall is in the way. Go around it!', start: [0, 2, 1], goal: [4, 2], walls: [[2, 2]], max: 12, hint: 'Forward, Left, Forward, Right, Forward ×2, Right, Forward, Left, Forward' },
-        { type: 'choice', say: 'I face up. Where do I face after Right, Right?', q: 'Which way does the robot face?', code: ['Right', 'Right'], plain: true, options: ['Up', 'Down', 'Left', 'Right'], answer: 'Down' },
+        { type: 'choice', say: 'I face up. Where do I face after Right, Right?', q: 'Which way does Bugsy face?', code: ['Right', 'Right'], plain: true, options: ['Up', 'Down', 'Left', 'Right'], answer: 'Down' },
       ]},
       { title: 'Long trip', ex: [
         { type: 'grid', say: 'Take the long way home.', start: [4, 4, 3], goal: [0, 0], walls: [[1, 4], [3, 2]], max: 12, hint: 'Forward ×2, Right, Forward ×4, Left, Forward ×2' },

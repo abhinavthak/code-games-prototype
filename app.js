@@ -77,8 +77,46 @@ const P = {
 };
 const ic = (n, size = 24, color = 'currentColor') => `<svg width="${size}" height="${size}" viewBox="0 0 24 24" style="color:${color}">${P[n]}</svg>`;
 
-// "Bit" — the app's own robot mascot
-function bit(mood = 'happy', size = 80, c = '#7c5cff') {
+// "Bugsy" — the app's mascot: a friendly bug in nerdy glasses with { } on its shell.
+let _bugId = 0;
+function mascot(mood = 'happy', size = 80, c = '#ff6b57') {
+  const id = 'bg' + (++_bugId);
+  const d = `color-mix(in srgb, ${c} 70%, #000)`, w = `color-mix(in srgb, ${c} 84%, #000)`, ink = '#2d2f45';
+  const sad = mood === 'sad', cheer = mood === 'cheer', wave = mood === 'wave';
+  const arms = cheer ? 'M26 74 12 52M94 74l14-22' : wave ? 'M26 76l-10 14M94 74l14-22' : 'M26 76l-10 14M94 76l10 14';
+  const ant = sad ? '<path d="M50 32Q40 24 28 30M70 32q10-8 22-2" stroke="' + d + '" stroke-width="3.5" fill="none" stroke-linecap="round"/><circle cx="28" cy="30" r="5" fill="#ffc53d"/><circle cx="92" cy="30" r="5" fill="#ffc53d"/>'
+    : '<path d="M50 32Q44 14 34 9M70 32q6-18 16-23" stroke="' + d + '" stroke-width="3.5" fill="none" stroke-linecap="round"/><circle cx="34" cy="9" r="5.5" fill="#ffc53d"/><circle cx="86" cy="9" r="5.5" fill="#ffc53d"/><circle cx="32.5" cy="7.5" r="1.8" fill="#fff" opacity=".8"/><circle cx="84.5" cy="7.5" r="1.8" fill="#fff" opacity=".8"/>';
+  const eyes = cheer
+    ? `<path d="M40 49q6-8 12 0M68 49q6-8 12 0" stroke="${ink}" stroke-width="3.5" fill="none" stroke-linecap="round"/>`
+    : sad
+      ? `<circle cx="46" cy="51" r="5" fill="${ink}"/><circle cx="74" cy="51" r="5" fill="${ink}"/><path d="M33 46a13 13 0 0 1 26 0zM61 46a13 13 0 0 1 26 0z" fill="${c}"/>`
+      : `<circle cx="48" cy="47" r="6.2" fill="${ink}"/><circle cx="76" cy="47" r="6.2" fill="${ink}"/><circle cx="50.5" cy="44.5" r="2.2" fill="#fff"/><circle cx="78.5" cy="44.5" r="2.2" fill="#fff"/>`;
+  const mouth = sad ? `<path d="M53 70q7-6 14 0" stroke="${ink}" stroke-width="3.2" fill="none" stroke-linecap="round"/>`
+    : cheer ? `<path d="M50 64q10 15 20 0z" fill="${ink}"/><path d="M55 69q5 4 10 0" fill="#ff8fa8"/>`
+    : `<path d="M53 65q7 7 14 0" stroke="${ink}" stroke-width="3.2" fill="none" stroke-linecap="round"/>`;
+  const extra = sad ? '<path d="M33 60q-4 6 0 9 4-3 0-9z" fill="#5ec8ff"/>'
+    : cheer ? '<path d="M14 22l2 5 5 2-5 2-2 5-2-5-5-2 5-2zM106 26l1.6 4 4 1.6-4 1.6-1.6 4-1.6-4-4-1.6 4-1.6zM104 96l1.5 3.5 3.5 1.5-3.5 1.5-1.5 3.5-1.5-3.5-3.5-1.5 3.5-1.5z" fill="#ffc53d"/>' : '';
+  return `<svg width="${size}" height="${size}" viewBox="0 0 120 120" aria-hidden="true">
+    <defs><clipPath id="${id}"><ellipse cx="60" cy="68" rx="40" ry="38"/></clipPath></defs>
+    <ellipse cx="60" cy="114" rx="30" ry="4.5" fill="#000" opacity=".07"/>
+    <ellipse cx="45" cy="106" rx="9" ry="6" style="fill:${d}"/><ellipse cx="75" cy="106" rx="9" ry="6" style="fill:${d}"/>
+    <path d="${arms}" style="stroke:${c}" stroke-width="9" stroke-linecap="round" fill="none"/>
+    ${ant}
+    <ellipse cx="60" cy="72" rx="40" ry="38" style="fill:${d}"/><ellipse cx="60" cy="68" rx="40" ry="38" fill="${c}"/>
+    <g clip-path="url(#${id})"><path d="M10 84Q60 68 110 84V120H10z" style="fill:${w}"/><path d="M60 77V110" style="stroke:${d}" stroke-width="2.5"/>
+      <text x="41" y="101" font-family="JetBrains Mono,monospace" font-weight="700" font-size="17" fill="#fff" opacity=".6" text-anchor="middle">{</text>
+      <text x="79" y="101" font-family="JetBrains Mono,monospace" font-weight="700" font-size="17" fill="#fff" opacity=".6" text-anchor="middle">}</text></g>
+    <ellipse cx="40" cy="40" rx="9" ry="5" fill="#fff" opacity=".28" transform="rotate(-25 40 40)"/>
+    <circle cx="46" cy="47" r="13" fill="#fff"/><circle cx="74" cy="47" r="13" fill="#fff"/>
+    ${eyes}
+    <circle cx="46" cy="47" r="13" fill="none" stroke="${ink}" stroke-width="3"/><circle cx="74" cy="47" r="13" fill="none" stroke="${ink}" stroke-width="3"/><path d="M59 46h2M33 45l-5-2M87 45l5-2" stroke="${ink}" stroke-width="3" stroke-linecap="round"/>
+    <ellipse cx="36" cy="66" rx="5" ry="3" fill="#ff9eb5" opacity=".9"/><ellipse cx="84" cy="66" rx="5" ry="3" fill="#ff9eb5" opacity=".9"/>
+    ${mouth}${extra}
+  </svg>`;
+}
+
+// Battle bots keep a robot look so they're clearly not your buddy
+function robo(mood = 'happy', size = 80, c = '#7c5cff') {
   const d = `color-mix(in srgb, ${c} 72%, #000)`;
   const eyes = mood === 'cheer'
     ? '<path d="M34 45q6-8 12 0M54 45q6-8 12 0" stroke="#2d2f45" stroke-width="4" fill="none" stroke-linecap="round"/>'
@@ -103,7 +141,7 @@ function bit(mood = 'happy', size = 80, c = '#7c5cff') {
     <circle cx="30" cy="56" r="3.5" fill="#ff9eb5" opacity=".8"/><circle cx="70" cy="56" r="3.5" fill="#ff9eb5" opacity=".8"/>
   </svg>`;
 }
-const say = (text, mood = 'happy', size = 70) => `<div class="say">${bit(mood, size)}<div class="bubble">${esc(text)}</div></div>`;
+const say = (text, mood = 'happy', size = 70) => `<div class="say">${mascot(mood, size)}<div class="bubble">${esc(text)}</div></div>`;
 
 /* ================= ui helpers ================= */
 let toastT;
@@ -166,7 +204,7 @@ function onboard(step = 0, sel = {}) {
   const prog = p => `<div class="lhead"><button class="xbtn" id="back">${ic('x', 26)}</button><div class="bar"><i style="width:${p}%;background:var(--pri)"></i></div></div>`;
   if (step === 0) {
     app.innerHTML = `<div class="scroll col center pad" style="justify-content:center;padding-top:40px">
-        <div class="pop-in">${bit('wave', 150)}</div>
+        <div class="pop-in">${mascot('wave', 150)}</div>
         <div class="h1" style="font-size:32px">Learn to code<br>by playing</div>
         <div class="mute" style="font-weight:700;font-size:16px;max-width:320px">Bite-size coding puzzles, daily streaks and 1v1 battles. Made for your phone.</div>
       </div>
@@ -177,7 +215,7 @@ function onboard(step = 0, sel = {}) {
   if (step === 1) {
     const k = sel.track || null;
     app.innerHTML = `${prog(33)}<div class="scroll col pad" style="padding-top:10px;padding-bottom:20px">
-      ${say("Hi, I'm Bit! What's your goal?", 'wave')}
+      ${say("Hi, I'm Bugsy! Let's squash some bugs together. What's your goal?", 'wave')}
       ${Object.entries(TRACKS).map(([key, t]) => `<button class="opt ${key === k ? 'sel' : ''}" data-k="${key}"><span class="ico" style="background:${t.color}">${ic(t.icon, 26)}</span><span><b>${t.name}</b><span>${t.who} · ${t.sub}</span></span></button>`).join('')}
     </div><div class="foot"><button class="b3" id="go" ${k ? '' : 'disabled'}>Continue</button></div>`;
     $$('[data-k]').forEach(b => b.onclick = () => { sfx.tap(); onboard(1, { ...sel, track: b.dataset.k }); });
@@ -198,7 +236,7 @@ function onboard(step = 0, sel = {}) {
     return;
   }
   app.innerHTML = `${prog(100)}<div class="scroll col center pad" style="justify-content:center">
-      <div class="pop-in">${bit('cheer', 140, TRACKS[sel.track].color)}</div>
+      <div class="pop-in">${mascot('cheer', 140)}</div>
       <div class="h1">You're all set!</div>
       <div class="mute" style="font-weight:700;font-size:16px;max-width:320px">${TRACKS[sel.track].name} track · ${sel.goal} min a day. Let's start your first lesson.</div>
     </div><div class="foot" style="border:0"><button class="b3" id="go">Start learning</button></div>`;
@@ -233,7 +271,7 @@ function learn() {
       return `<section style="--u:${c};--ud:${d}">
         <div class="unit"><div class="k">Unit ${ui + 1}</div><div class="t">${esc(u.title)}</div><div class="d">${esc(u.desc)}</div></div>
         <div class="nodes">
-          <div class="deco" style="${ui % 2 ? 'left:4%' : 'right:4%'};top:${ns.length > 3 ? 110 : 70}px">${bit(ui % 2 ? 'happy' : 'wave', 92, c)}</div>
+          <div class="deco" style="${ui % 2 ? 'left:4%' : 'right:4%'};top:${ns.length > 3 ? 110 : 70}px">${mascot(['wave', 'happy', 'cheer'][ui % 3], 100)}</div>
           ${ns.map((n, i) => {
             const off = OFFS[(i + (ui % 2 ? 4 : 0)) % OFFS.length] * (ui % 2 ? 1 : -1);
             const isCur = n === cur;
@@ -297,7 +335,7 @@ const codeBlock = (lines, slot, plain) => `<div class="code">${lines.map(l => `<
 
 /* ================= exercise renderers =================
    mount(el, ex, onReady) → { check: async () => bool, reveal: () => html } */
-const HEAD = { grid: 'Guide the robot to the flag', slot: 'Fill in the blanks', choice: 'What does this code print?', order: 'Put the lines in order' };
+const HEAD = { grid: 'Guide Bugsy to the flag', slot: 'Fill in the blanks', choice: 'What does this code print?', order: 'Put the lines in order' };
 function mount(el, ex, onReady) {
   const head = `<h2 class="ex-h">${esc(ex.q || HEAD[ex.type])}</h2>${say(ex.say)}`;
   return ({ slot: mSlot, choice: mChoice, order: mOrder, grid: mGrid })[ex.type](el, ex, onReady, head);
@@ -353,7 +391,7 @@ function mGrid(el, ex, ready, head) {
   const wall = (x, y) => ex.walls.some(w => w[0] === x && w[1] === y);
   el.innerHTML = `<div class="ex">${head}
     <div class="board">${Array.from({ length: 25 }, (_, i) => { const x = i % 5, y = (i / 5) | 0; const g = ex.goal[0] === x && ex.goal[1] === y; return `<div class="cell ${wall(x, y) ? 'wall' : ''} ${g ? 'goal' : ''}">${g ? ic('flag', 28, 'var(--good)') : ''}</div>`; }).join('')}
-      <div class="robot"><div class="dir"><svg viewBox="0 0 40 40" width="100%" height="100%"><path d="M20 1 25 8H15z" fill="#ffc53d"/></svg></div>${bit('happy', 40)}</div></div>
+      <div class="robot"><div class="dir"><svg viewBox="0 0 40 40" width="100%" height="100%"><path d="M20 1 25 8H15z" fill="#ffc53d"/></svg></div>${mascot('happy', 46)}</div></div>
     <div class="prog" id="prg"></div>
     <div class="cmds"><button class="tile" data-c="F">${ic('up', 26)}Forward</button><button class="tile" data-c="L">${ic('left', 26)}Turn left</button><button class="tile" data-c="R">${ic('right', 26)}Turn right</button></div>
     <div class="cmdx"><button id="undo">Undo</button><button id="clr">Clear</button><span class="mute small" style="font-weight:700;padding:4px" id="cnt"></span></div>
@@ -436,7 +474,7 @@ function lesson(ui, li) {
     const newDay = markToday(); save();
     go(complete, { xp, acc: Math.round(total / (total + mistakes) * 100), secs: Math.round((Date.now() - t0) / 1000), newDay });
   };
-  $('#quit').onclick = () => sheet(`<div class="col center">${bit('sad', 90)}<div class="h2">Wait, don't go!</div><div class="mute" style="font-weight:700">You'll lose your progress in this lesson.</div></div><button class="b3" data-k>Keep learning</button><button class="b3 text" data-e style="color:var(--bad)">End session</button>`,
+  $('#quit').onclick = () => sheet(`<div class="col center">${mascot('sad', 90)}<div class="h2">Wait, don't go!</div><div class="mute" style="font-weight:700">You'll lose your progress in this lesson.</div></div><button class="b3" data-k>Keep learning</button><button class="b3 text" data-e style="color:var(--bad)">End session</button>`,
     (b, c) => { $('[data-k]', b).onclick = c; $('[data-e]', b).onclick = () => { c(); go(learn); }; });
   next();
 }
@@ -444,7 +482,7 @@ function complete(r) {
   sfx.win();
   const mm = Math.floor(r.secs / 60), ss = String(r.secs % 60).padStart(2, '0');
   app.innerHTML = `<div class="scroll col center pad" style="justify-content:center;gap:18px">
-      <div class="pop-in">${bit('cheer', 150, '#ffc53d')}</div>
+      <div class="pop-in">${mascot('cheer', 150)}</div>
       <div class="h1" style="color:var(--gold-d)">Lesson complete!</div>
       <div class="stats3" style="width:100%">
         <div class="sc" style="--c:var(--gold)"><div class="l">Total XP</div><div class="v">${ic('bolt', 20)}${r.xp}</div></div>
@@ -467,7 +505,7 @@ function streakScreen() {
 function outOfHearts() {
   go(() => {
     app.innerHTML = `<div class="scroll col center pad" style="justify-content:center;gap:16px">
-        ${bit('sad', 140)}<div class="h1">You ran out of hearts</div>
+        ${mascot('sad', 140)}<div class="h1">You ran out of hearts</div>
         <div class="mute" style="font-weight:700;max-width:320px">Hearts refill over time. In this prototype you can refill them now.</div>
       </div><div class="foot" style="border:0"><button class="b3 gold" id="r">${S.gems >= 50 ? 'Refill for 50 gems' : 'Refill (demo)'}</button><button class="b3 text" id="n">No thanks</button></div>`;
     $('#r').onclick = () => { if (S.gems >= 50) S.gems -= 50; S.hearts = 5; save(); go(learn); toast('Hearts refilled'); };
@@ -486,10 +524,10 @@ function battle() {
         <div style="font-weight:700;opacity:.92;font-size:14px">${kid ? 'Race a bot through 3 puzzles.' : "Race another player through 3 puzzles. If no one's free in 15 seconds, you can play a bot."}</div>
         <button class="b3 white" id="qm" style="margin-top:12px">${kid ? 'Play a bot' : 'Quick match'}</button>
       </div>
-      <div style="flex:none">${bit('cheer', 84, '#ffc53d')}</div>
+      <div style="flex:none">${mascot('cheer', 84)}</div>
     </div>
     <div class="row between"><div class="h3">Practice with a bot</div><span class="tag">UNRANKED</span></div>
-    <div class="botcards">${TRACK_BOTS[S.track].map(k => { const B = BOTS[k]; return `<button class="press botcard" data-b="${k}">${bit('happy', 54, B.color)}<b>${B.name.replace(' Bot', '')}</b><span>~${fmt(S.rating + B.delta)}</span></button>`; }).join('')}</div>
+    <div class="botcards">${TRACK_BOTS[S.track].map(k => { const B = BOTS[k]; return `<button class="press botcard" data-b="${k}">${robo('happy', 54, B.color)}<b>${B.name.replace(' Bot', '')}</b><span>~${fmt(S.rating + B.delta)}</span></button>`; }).join('')}</div>
     <button class="press li" id="fr" style="padding:12px 14px;border-top-width:2px"><span class="av" style="background:var(--gem)">${ic('user', 24)}</span><span style="flex:1"><b style="font-size:16px">Challenge a friend</b><div class="mute small" style="font-weight:700">Send a puzzle and race their time</div></span><span class="tag pri">SOON</span></button>
     <div class="h3">Recent battles</div>
     <div>${S.history.length ? S.history.slice(-5).reverse().map(m => { const w = m.me > m.them, d = m.me === m.them; return `<div class="li"><span class="av" style="background:${w ? 'var(--good)' : d ? 'var(--mute)' : 'var(--bad)'}">${w ? 'W' : d ? 'D' : 'L'}</span><span style="flex:1"><b>${esc(m.opp)}</b> ${m.bot ? '<span class="tag">BOT</span>' : ''}<div class="mute small" style="font-weight:700">${m.when === day() ? 'Today' : esc(m.when)}</div></span><b style="font-size:18px">${m.me}–${m.them}</b></div>`; }).join('') : '<div class="mute">No battles yet.</div>'}</div>
@@ -505,7 +543,7 @@ function matchmaking() {
   app.innerHTML = `<div class="lhead"><button class="xbtn" id="x">${ic('x', 26)}</button></div>
     <div class="scroll col center pad" style="justify-content:center;gap:18px">
       <div class="vs" style="width:100%;max-width:340px">
-        <div class="col center" style="gap:6px">${bit('happy', 84)}<b>You</b></div>
+        <div class="col center" style="gap:6px">${mascot('happy', 84)}<b>You</b></div>
         <div class="h2" style="color:var(--mute)">VS</div>
         <div class="col center pulse" style="gap:6px"><div style="width:84px;height:92px;border-radius:24px;border:3px dashed var(--line-d);display:grid;place-items:center;font-size:36px;font-weight:900;color:var(--line-d)">?</div><b class="mute">Searching</b></div>
       </div>
@@ -517,7 +555,7 @@ function matchmaking() {
     sec++; const s = $('#sec'); if (s) s.textContent = `0:${String(sec).padStart(2, '0')}`;
     if (sec >= offerAt && !closeSheet) {
       buzz(20);
-      closeSheet = sheet(`<div class="say">${bit('happy', 64, B.color)}<div class="bubble">No one's free right now. Want to play me instead?</div></div>
+      closeSheet = sheet(`<div class="say">${robo('happy', 64, B.color)}<div class="bubble">No one's free right now. Want to play me instead?</div></div>
         <div class="card row"><div style="flex:1"><b style="font-size:16px">${B.name}</b> <span class="tag">BOT</span><div class="mute small" style="font-weight:700">About ${fmt(S.rating + B.delta)} · solves in ~${B.t[0]}–${B.t[1]} s · won't change your rating</div></div></div>
         <button class="b3" data-p>Play ${B.name}</button><button class="b3 ghost" data-w>Keep searching</button>`,
         (b, c) => { $('[data-p]', b).onclick = () => { c(); go(vsIntro, rec); }; $('[data-w]', b).onclick = () => { c(); closeSheet = null; offerAt = sec + 15; }; });
@@ -530,9 +568,9 @@ function vsIntro(botKey) {
   const B = BOTS[botKey];
   app.innerHTML = `<div class="scroll col center pad" style="justify-content:center;gap:20px;background:var(--pri);color:#fff">
     <div class="vs pop-in" style="width:100%;max-width:360px">
-      <div class="col center" style="gap:6px">${bit('cheer', 96, '#ffc53d')}<b style="font-size:17px">You</b></div>
+      <div class="col center" style="gap:6px">${mascot('cheer', 96)}<b style="font-size:17px">You</b></div>
       <div style="font-size:40px;font-weight:900">VS</div>
-      <div class="col center" style="gap:6px">${bit('happy', 96, B.color)}<b style="font-size:17px">${B.name}</b><span class="tag" style="background:rgba(255,255,255,.2);color:#fff">BOT</span></div>
+      <div class="col center" style="gap:6px">${robo('happy', 96, B.color)}<b style="font-size:17px">${B.name}</b><span class="tag" style="background:rgba(255,255,255,.2);color:#fff">BOT</span></div>
     </div>
     <div style="font-weight:800;opacity:.9">3 rounds · first to solve wins the round</div>
   </div>`;
@@ -545,9 +583,9 @@ function duel(botKey) {
   const res = []; let r = 0, left = 90, myTime = 0, t0 = 0, botT = null, tick = null, locked = false, ctl;
   app.innerHTML = `<div style="padding:max(12px,env(safe-area-inset-top)) var(--gx) 10px;display:flex;flex-direction:column;gap:10px;border-bottom:2px solid var(--line)">
       <div class="vs">
-        <div class="row">${bit('happy', 40)}<div><b>You</b><div class="pips" id="pm"></div></div></div>
+        <div class="row">${mascot('happy', 40)}<div><b>You</b><div class="pips" id="pm"></div></div></div>
         <div class="col center" style="gap:0"><div class="h2" id="score">0–0</div><button class="mute small" id="quit" style="font-weight:800">Leave</button></div>
-        <div class="row" style="justify-content:flex-end;text-align:right"><div><b>${B.name.replace(' Bot', '')}</b> <span class="tag">BOT</span><div class="pips" id="pb2" style="justify-content:flex-end"></div></div>${bit('happy', 40, B.color)}</div>
+        <div class="row" style="justify-content:flex-end;text-align:right"><div><b>${B.name.replace(' Bot', '')}</b> <span class="tag">BOT</span><div class="pips" id="pb2" style="justify-content:flex-end"></div></div>${robo('happy', 40, B.color)}</div>
       </div>
       <div class="row"><div class="timer" style="flex:1"><i id="tm" style="width:100%"></i></div><b class="small" id="clock" style="width:34px;text-align:right">1:30</b></div>
       <div class="mute small" id="st" style="font-weight:800">${B.name} is solving…</div>
@@ -601,7 +639,7 @@ function duel(botKey) {
     go(result, { botKey, me, them, xp, time: myTime, rounds, res, newDay });
   };
   cleanup = () => { clearTimeout(botT); clearInterval(tick); };
-  $('#quit').onclick = () => sheet(`<div class="col center">${bit('sad', 80)}<div class="h2">Leave the battle?</div><div class="mute" style="font-weight:700">This match won't count.</div></div><button class="b3" data-k>Keep playing</button><button class="b3 text" data-e style="color:var(--bad)">Leave</button>`,
+  $('#quit').onclick = () => sheet(`<div class="col center">${mascot('sad', 80)}<div class="h2">Leave the battle?</div><div class="mute" style="font-weight:700">This match won't count.</div></div><button class="b3" data-k>Keep playing</button><button class="b3 text" data-e style="color:var(--bad)">Leave</button>`,
     (b, c) => { $('[data-k]', b).onclick = c; $('[data-e]', b).onclick = () => { c(); go(battle); }; });
   start();
 }
@@ -611,7 +649,7 @@ function result(m) {
   const alt = m.rounds.find(e => e.alt);
   const mm = Math.floor(m.time / 60), ss = String(Math.round(m.time % 60)).padStart(2, '0');
   app.innerHTML = `<div class="scroll col pad" style="padding-top:28px;padding-bottom:16px;gap:16px">
-      <div class="col center" style="gap:8px"><div class="pop-in">${won ? bit('cheer', 120, '#ffc53d') : bit('sad', 120)}</div>
+      <div class="col center" style="gap:8px"><div class="pop-in">${won ? mascot('cheer', 120) : mascot('sad', 120)}</div>
         <div class="h1" style="color:${won ? 'var(--gold-d)' : draw ? 'var(--ink)' : 'var(--bad)'}">${won ? 'You won!' : draw ? "It's a draw" : 'So close!'}</div>
         <div class="mute" style="font-weight:800">${m.me}–${m.them} vs ${B.name} · practice match, unranked</div></div>
       <div class="stats3">
@@ -638,7 +676,7 @@ function quests() {
   ];
   const h = 24 - new Date().getHours();
   app.innerHTML = `${topbar()}<div class="scroll pad col" style="padding-top:16px;padding-bottom:24px">
-    <div class="card row" style="background:var(--fire);border:0;color:#fff;box-shadow:0 5px 0 #d96d06"><div style="flex:1"><div class="h2">Daily quests</div><div style="font-weight:700;opacity:.92">Finish quests to earn gems. Resets in ${h} hours.</div></div>${bit('cheer', 70, '#ffc53d')}</div>
+    <div class="card row" style="background:var(--fire);border:0;color:#fff;box-shadow:0 5px 0 #d96d06"><div style="flex:1"><div class="h2">Daily quests</div><div style="font-weight:700;opacity:.92">Finish quests to earn gems. Resets in ${h} hours.</div></div>${mascot('cheer', 70)}</div>
     <div class="card" style="padding:4px 14px">${Q.map(q => { const v = Math.min(q.val, q.goal), done = v >= q.goal, claimed = t.claimed[q.id]; return `<div class="li" style="align-items:center"><span style="color:${q.c}">${ic(q.icon, 34)}</span><div style="flex:1"><b style="font-size:15.5px">${esc(q.label)}</b><div class="qbar" style="margin-top:6px"><i style="width:${v / q.goal * 100}%"></i><span>${v} / ${q.goal}</span></div></div>
       <button data-q="${q.id}" ${done && !claimed ? '' : 'disabled'} style="width:58px;display:grid;place-items:center">${claimed ? ic('check', 28, 'var(--good)') : ic('chest', 40, done ? '#e2a300' : '#d2d4e0')}</button></div>`; }).join('')}</div>
     <div class="mute small" style="font-weight:700;text-align:center">Tap a gold chest to claim +10 gems.</div>
