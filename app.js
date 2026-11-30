@@ -1,523 +1,696 @@
 (() => {
 'use strict';
 const app = document.getElementById('app');
-const KEY = 'codegames.v1';
-const $ = (sel, root = app) => root.querySelector(sel);
+const KEY = 'codegames.v2';
+const $ = (s, r = app) => r.querySelector(s);
+const $$ = (s, r = app) => [...r.querySelectorAll(s)];
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const rnd = (a, b) => a + Math.random() * (b - a);
+const pick = a => a[Math.floor(Math.random() * a.length)];
 const shuffle = a => a.map(v => [Math.random(), v]).sort((x, y) => x[0] - y[0]).map(v => v[1]);
+const wait = ms => new Promise(r => setTimeout(r, ms));
 const buzz = p => { try { navigator.vibrate && navigator.vibrate(p); } catch (e) {} };
-const day = (offset = 0) => { const d = new Date(); d.setDate(d.getDate() + offset); return d.toISOString().slice(0, 10); };
+const day = (o = 0) => { const d = new Date(); d.setDate(d.getDate() + o); return d.toISOString().slice(0, 10); };
+const fmt = n => Number(n).toLocaleString('en-IN');
 
-/* ---------- state ---------- */
-let S = load();
-function blank() { return { track: null, name: 'Riya', xp: 0, rating: 1240, days: [], done: {}, history: [], tab: 'home' }; }
-function load() { try { return Object.assign(blank(), JSON.parse(localStorage.getItem(KEY)) || {}); } catch (e) { return blank(); } }
-function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} }
-function seedDemo() {
-  // Demo profile so the app opens mid-use: an 11-day streak before today and some XP.
+/* ================= state ================= */
+function blank() { return { track: null, goal: 10, name: 'Riya', xp: 0, weekXp: 0, gems: 0, hearts: 5, rating: 1240, days: [], done: {}, chests: {}, history: [], tab: 'learn', sound: true, t: null }; }
+let S = (() => { try { return Object.assign(blank(), JSON.parse(localStorage.getItem(KEY)) || {}); } catch (e) { return blank(); } })();
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} };
+function seed() {
   S.days = Array.from({ length: 11 }, (_, i) => day(-(i + 1)));
-  S.xp = 860;
-  S.history = [
-    { opp: 'Medium bot', bot: true, me: 2, them: 1, when: day(-1) },
-    { opp: 'Easy bot', bot: true, me: 3, them: 0, when: day(-2) },
-  ];
+  S.xp = 860; S.weekXp = 205; S.gems = 120; S.hearts = 5;
+  S.history = [{ opp: 'Easy Bot', bot: true, me: 2, them: 0, when: day(-2) }, { opp: 'Medium Bot', bot: true, me: 2, them: 1, when: day(-1) }];
 }
-function streak() {
-  const set = new Set(S.days); let n = 0;
-  let i = set.has(day()) ? 0 : -1;
-  while (set.has(day(i))) { n++; i--; }
-  return n;
-}
-function markToday() { if (!S.days.includes(day())) S.days.push(day()); }
+function today() { if (!S.t || S.t.d !== day()) S.t = { d: day(), xp: 0, lessons: 0, wins: 0, perfect: 0, claimed: {} }; return S.t; }
+function streak() { const s = new Set(S.days); let n = 0, i = s.has(day()) ? 0 : -1; while (s.has(day(i))) { n++; i--; } return n; }
+function addXp(n) { S.xp += n; S.weekXp += n; today().xp += n; }
+function markToday() { const first = !S.days.includes(day()); if (first) S.days.push(day()); return first; }
 const units = () => UNITS[S.track];
-const allLevels = () => units().flatMap(u => u.levels);
-const nextIn = u => u.levels.find(l => !S.done[l.id]) || u.levels[0];
-const unitDone = u => u.levels.filter(l => S.done[l.id]).length;
+const allEx = () => units().flatMap(u => u.lessons.flatMap(l => l.ex));
+const lid = (ui, li) => `${S.track}:${ui}:${li}`;
 
-/* ---------- icons ---------- */
-const ICON = {
-  home: '<path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/>',
-  learn: '<path d="M4 5h6a2 2 0 0 1 2 2v13a2 2 0 0 0-2-2H4zM20 5h-6a2 2 0 0 0-2 2v13a2 2 0 0 1 2-2h6z"/>',
-  battle: '<path d="M13 2 4 14h7l-1 8 9-12h-7z"/>',
-  ranks: '<path d="M6 20V11M12 20V5M18 20v-6"/>',
-  me: '<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',
+/* ================= sound ================= */
+let actx;
+function tone(seq) {
+  if (!S.sound) return;
+  try {
+    actx = actx || new (window.AudioContext || window.webkitAudioContext)();
+    let t = actx.currentTime;
+    seq.forEach(([f, d, type = 'sine', v = 0.12]) => {
+      const o = actx.createOscillator(), g = actx.createGain();
+      o.type = type; o.frequency.value = f; o.connect(g); g.connect(actx.destination);
+      g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(0.001, t + d);
+      o.start(t); o.stop(t + d); t += d * 0.8;
+    });
+  } catch (e) {}
+}
+const sfx = { good: () => tone([[660, .12], [990, .22]]), bad: () => tone([[220, .18, 'square', .05], [180, .25, 'square', .05]]), tap: () => tone([[520, .04, 'sine', .04]]), win: () => tone([[523, .12], [659, .12], [784, .12], [1047, .3]]) };
+
+/* ================= icons + mascot ================= */
+const P = {
+  flame: '<path fill="currentColor" d="M12 2.5c.8 3.6 5.5 5.6 5.5 11a5.5 5.5 0 0 1-11 0c0-2.6 1.4-4.3 2.6-5.3-.1 2.1.8 3.4 2 3.6-.3-3 .1-6.2.9-9.3z"/>',
+  gem: '<path fill="currentColor" d="M7 3h10l4.5 6L12 21 2.5 9z"/><path fill="#fff" opacity=".35" d="M7 3h5L9 9H2.5z"/>',
+  heart: '<path fill="currentColor" d="M12 21s-8.5-5.4-8.5-11.2A4.6 4.6 0 0 1 12 7.3a4.6 4.6 0 0 1 8.5 2.5C20.5 15.6 12 21 12 21z"/><path fill="#fff" opacity=".4" d="M7 7.6c-1.4.3-2.2 1.4-2.2 2.6.8-.9 1.7-1.6 2.9-1.9z"/>',
+  bolt: '<path fill="currentColor" d="M13 2 4 14h7l-1 8 9-12h-7z"/>',
+  lock: '<path fill="currentColor" d="M7 10V8a5 5 0 0 1 10 0v2h.5A1.5 1.5 0 0 1 19 11.5v8a1.5 1.5 0 0 1-1.5 1.5h-11A1.5 1.5 0 0 1 5 19.5v-8A1.5 1.5 0 0 1 6.5 10zm2.2 0h5.6V8a2.8 2.8 0 0 0-5.6 0z"/>',
+  check: '<path fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" d="M5 12.5l4.5 4.5L19 7.5"/>',
+  star: '<path fill="currentColor" d="M12 2.8l2.8 5.9 6.4.8-4.7 4.4 1.2 6.4L12 17.2l-5.7 3.1 1.2-6.4-4.7-4.4 6.4-.8z"/>',
+  shield: '<path fill="currentColor" d="M12 2 4 5v6c0 5 3.4 9.4 8 11 4.6-1.6 8-6 8-11V5z"/><path fill="#fff" opacity=".3" d="M12 4.2 6 6.5V11c0 1.2.2 2.3.6 3.3L12 4.2z"/>',
+  trophy: '<path fill="currentColor" d="M7 3h10v2h3v3a4 4 0 0 1-4 4h-.4A5 5 0 0 1 13 14.8V18h3v3H8v-3h3v-3.2A5 5 0 0 1 8.4 12H8a4 4 0 0 1-4-4V5h3zm-1 4v1a2 2 0 0 0 1.2 1.8C7 9.2 7 8.6 7 8V7zm12 0h-1v1c0 .6 0 1.2-.2 1.8A2 2 0 0 0 18 8z"/>',
+  home: '<path fill="currentColor" d="M3 11.2 12 3l9 8.2V20a1.5 1.5 0 0 1-1.5 1.5H15v-6H9v6H4.5A1.5 1.5 0 0 1 3 20z"/>',
+  user: '<path fill="currentColor" d="M12 12a4.6 4.6 0 1 0 0-9.2 4.6 4.6 0 0 0 0 9.2zm-8.2 9.2a8.2 8.2 0 0 1 16.4 0z"/>',
+  target: '<path fill="currentColor" fill-rule="evenodd" d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm0 3.5a6.5 6.5 0 1 1 0 13 6.5 6.5 0 0 1 0-13zM12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z"/>',
+  chest: '<path fill="currentColor" d="M4 9.5A5.5 5.5 0 0 1 9.5 4h5A5.5 5.5 0 0 1 20 9.5V11H4z"/><path fill="currentColor" opacity=".8" d="M4 12.5h16v7a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 19.5z"/><rect x="10" y="10" width="4" height="5" rx="1" fill="#fff"/>',
+  code: '<path fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" d="M9 7l-5 5 5 5M15 7l5 5-5 5"/>',
+  puzzle: '<path fill="currentColor" d="M10 3a2 2 0 0 1 2 2v1h4a1 1 0 0 1 1 1v4h1a2 2 0 1 1 0 4h-1v4a1 1 0 0 1-1 1h-4v-1a2 2 0 1 0-4 0v1H4a1 1 0 0 1-1-1v-4h1a2 2 0 1 0 0-4H3V7a1 1 0 0 1 1-1h4V5a2 2 0 0 1 2-2z"/>',
+  brief: '<path fill="currentColor" d="M9 3h6a2 2 0 0 1 2 2v2h3a1 1 0 0 1 1 1v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a1 1 0 0 1 1-1h3V5a2 2 0 0 1 2-2zm0 2v2h6V5z"/>',
+  x: '<path fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" d="M6 6l12 12M18 6 6 18"/>',
+  up: '<path fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" d="M12 19V5M6 11l6-6 6 6"/>',
+  left: '<path fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" d="M9 14 4 9l5-5M4 9h9a6 6 0 0 1 6 6v5"/>',
+  right: '<path fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" d="M15 14l5-5-5-5M20 9h-9a6 6 0 0 0-6 6v5"/>',
+  flag: '<path fill="currentColor" d="M5 3h2v18H5z"/><path fill="currentColor" d="M7 4h11l-2.5 4L18 12H7z" opacity=".85"/>',
+  sound: '<path fill="currentColor" d="M4 9h4l5-4v14l-5-4H4z"/><path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" d="M16 9a4 4 0 0 1 0 6M18.5 6.5a7.5 7.5 0 0 1 0 11"/>',
+  clock: '<path fill="currentColor" fill-rule="evenodd" d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm1 5h-2v6l5 3 1-1.7-4-2.4z"/>',
+  swap: '<path fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" d="M4 8h14l-4-4M20 16H6l4 4"/>',
+  reset: '<path fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" d="M4 12a8 8 0 1 0 2.4-5.7M4 4v4h4"/>',
 };
-const icon = n => `<svg class="ico" viewBox="0 0 24 24">${ICON[n]}</svg>`;
+const ic = (n, size = 24, color = 'currentColor') => `<svg width="${size}" height="${size}" viewBox="0 0 24 24" style="color:${color}">${P[n]}</svg>`;
 
-/* ---------- toast ---------- */
+// "Bit" — the app's own robot mascot
+function bit(mood = 'happy', size = 80, c = '#7c5cff') {
+  const d = `color-mix(in srgb, ${c} 72%, #000)`;
+  const eyes = mood === 'cheer'
+    ? '<path d="M34 45q6-8 12 0M54 45q6-8 12 0" stroke="#2d2f45" stroke-width="4" fill="none" stroke-linecap="round"/>'
+    : mood === 'sad'
+      ? '<ellipse cx="40" cy="46" rx="4" ry="4.5" fill="#2d2f45"/><ellipse cx="60" cy="46" rx="4" ry="4.5" fill="#2d2f45"/><path d="M33 37l10 3M67 37l-10 3" stroke="#2d2f45" stroke-width="3" stroke-linecap="round"/>'
+      : '<ellipse cx="40" cy="44" rx="4.5" ry="6" fill="#2d2f45"/><ellipse cx="60" cy="44" rx="4.5" ry="6" fill="#2d2f45"/><circle cx="41.5" cy="41.5" r="1.6" fill="#fff"/><circle cx="61.5" cy="41.5" r="1.6" fill="#fff"/>';
+  const mouth = mood === 'sad' ? '<path d="M43 58q7-5 14 0" stroke="#2d2f45" stroke-width="3.2" fill="none" stroke-linecap="round"/>'
+    : mood === 'cheer' ? '<path d="M41 52q9 12 18 0z" fill="#2d2f45"/><path d="M45 56q5 3 10 0" fill="#ff7c9a"/>'
+    : '<path d="M43 53q7 6 14 0" stroke="#2d2f45" stroke-width="3.2" fill="none" stroke-linecap="round"/>';
+  const arms = mood === 'cheer'
+    ? `<path d="M32 86 16 68M68 86l16-18" stroke="${c}" stroke-width="8" stroke-linecap="round"/>`
+    : mood === 'wave'
+      ? `<path d="M32 86l-12 10M68 86l14-18" stroke="${c}" stroke-width="8" stroke-linecap="round"/>`
+      : `<path d="M32 86l-12 10M68 86l12 10" stroke="${c}" stroke-width="8" stroke-linecap="round"/>`;
+  return `<svg width="${size}" height="${size * 1.1}" viewBox="0 0 100 110" aria-hidden="true">
+    <line x1="50" y1="9" x2="50" y2="21" stroke="${c}" stroke-width="4"/><circle cx="50" cy="8" r="6" fill="#ffc53d"/>
+    ${arms}
+    <rect x="31" y="80" width="38" height="26" rx="11" style="fill:${d}"/><rect x="31" y="78" width="38" height="24" rx="11" fill="${c}"/>
+    <rect x="14" y="22" width="72" height="60" rx="22" style="fill:${d}"/><rect x="14" y="18" width="72" height="60" rx="22" fill="${c}"/>
+    <rect x="23" y="27" width="54" height="40" rx="14" fill="#fff"/>
+    ${eyes}${mouth}
+    <circle cx="30" cy="56" r="3.5" fill="#ff9eb5" opacity=".8"/><circle cx="70" cy="56" r="3.5" fill="#ff9eb5" opacity=".8"/>
+  </svg>`;
+}
+const say = (text, mood = 'happy', size = 70) => `<div class="say">${bit(mood, size)}<div class="bubble">${esc(text)}</div></div>`;
+
+/* ================= ui helpers ================= */
 let toastT;
 function toast(msg) {
   let t = $('.toast');
   if (!t) { t = document.createElement('div'); t.className = 'toast'; app.appendChild(t); }
   t.textContent = msg; requestAnimationFrame(() => t.classList.add('show'));
-  clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('show'), 1600);
+  clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('show'), 1700);
 }
-
-/* ---------- routing ---------- */
+function sheet(html, bind) {
+  const bg = document.createElement('div'); bg.className = 'sheet-bg';
+  bg.innerHTML = `<div class="sheet"><div class="grab"></div>${html}</div>`;
+  app.appendChild(bg);
+  const close = () => { bg.classList.remove('show'); setTimeout(() => bg.remove(), 250); };
+  bg.onclick = e => { if (e.target === bg) close(); };
+  requestAnimationFrame(() => bg.classList.add('show'));
+  bind && bind(bg, close);
+  return close;
+}
 let cleanup = null;
-function go(fn, ...args) {
-  if (cleanup) { cleanup(); cleanup = null; }
-  app.classList.toggle('dark', !!(S.track && TRACKS[S.track].dark));
-  document.querySelector('meta[name=theme-color]').content = app.classList.contains('dark') ? '#0e0e11' : '#ffffff';
-  fn(...args);
-}
-function tabs(active) {
-  const t = [['home', 'Home'], ['learn', 'Learn'], ['battle', 'Battle'], ['ranks', 'Ranks'], ['me', 'Me']];
-  return `<nav class="nav">${t.map(([k, l]) => `<button data-tab="${k}" class="${k === active ? 'on' : ''}">${icon(k)}${l}</button>`).join('')}</nav>`;
-}
-function bindTabs() {
-  app.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => { S.tab = b.dataset.tab; save(); go(TAB[S.tab]); });
-}
+function go(fn, ...a) { if (cleanup) { try { cleanup(); } catch (e) {} cleanup = null; } app.innerHTML = ''; fn(...a); }
 
-/* ---------- onboarding ---------- */
-function onboard(step = 0, pick = 'builder') {
+function topbar() {
+  const t = TRACKS[S.track];
+  return `<div class="topbar">
+    <button class="trk" id="trk"><i style="background:${t.color}">${ic(t.icon, 18)}</i>${t.name}</button>
+    <div class="row" style="gap:2px">
+      <button class="stat" id="st-fire" style="color:var(--fire)">${ic('flame', 24)}${streak()}</button>
+      <button class="stat" id="st-gem" style="color:var(--gem)">${ic('gem', 22)}${fmt(S.gems)}</button>
+      <button class="stat" id="st-heart" style="color:var(--bad)">${ic('heart', 24)}${S.hearts}</button>
+    </div></div>`;
+}
+function bindTop() {
+  $('#trk').onclick = trackSheet;
+  $('#st-fire').onclick = () => sheet(`<div class="col center" style="padding:6px 0 4px">${ic('flame', 64, 'var(--fire)')}<div class="h1">${streak()} day streak</div><div class="mute" style="font-weight:700">Do a lesson every day to keep your streak growing.</div></div>${weekRow()}<button class="b3" data-c>Got it</button>`, (b, c) => $('[data-c]', b).onclick = c);
+  $('#st-gem').onclick = () => sheet(`<div class="col center">${ic('gem', 56, 'var(--gem)')}<div class="h2">${fmt(S.gems)} gems</div><div class="mute" style="font-weight:700">Earn gems from quests and chests. Spend them to refill hearts.</div></div><button class="b3" data-c>OK</button>`, (b, c) => $('[data-c]', b).onclick = c);
+  $('#st-heart').onclick = heartsSheet;
+}
+function heartsSheet() {
+  sheet(`<div class="col center">${ic('heart', 56, 'var(--bad)')}<div class="h2">${S.hearts} of 5 hearts</div><div class="mute" style="font-weight:700">You lose a heart for each wrong answer in a lesson.</div></div>
+    <button class="b3 ${S.hearts >= 5 ? '' : 'gold'}" data-r ${S.hearts >= 5 ? 'disabled' : ''}>${S.hearts >= 5 ? 'Hearts are full' : S.gems >= 50 ? 'Refill for 50 gems' : 'Refill (demo)'}</button><button class="b3 text" data-c>Close</button>`,
+    (b, c) => { $('[data-c]', b).onclick = c; $('[data-r]', b).onclick = () => { if (S.gems >= 50) S.gems -= 50; S.hearts = 5; save(); c(); go(TABS[S.tab]); toast('Hearts refilled'); }; });
+}
+function trackSheet() {
+  sheet(`<div class="h2" style="text-align:center">Switch track</div>${Object.entries(TRACKS).map(([k, t]) => `<button class="opt ${k === S.track ? 'sel' : ''}" data-k="${k}"><span class="ico" style="background:${t.color}">${ic(t.icon, 24)}</span><span><b>${t.name}</b><span>${t.who} · ${t.sub}</span></span></button>`).join('')}`,
+    (b, c) => $$('[data-k]', b).forEach(x => x.onclick = () => { S.track = x.dataset.k; save(); c(); go(TABS[S.tab]); }));
+}
+function weekRow() {
+  const s = new Set(S.days); const idx = (new Date().getDay() + 6) % 7;
+  return `<div class="week">${'MTWTFSS'.split('').map((l, i) => { const d = day(i - idx); return `<div class="${i === idx ? 'today' : ''}"><i class="${s.has(d) ? 'on' : ''}">${s.has(d) ? ic('check', 16) : ''}</i>${l}</div>`; }).join('')}</div>`;
+}
+function nav(active) {
+  const t = [['learn', 'Learn', 'home'], ['battle', 'Battle', 'bolt'], ['quests', 'Quests', 'target'], ['league', 'League', 'shield'], ['profile', 'Profile', 'user']];
+  return `<nav class="nav">${t.map(([k, l, i]) => `<button data-tab="${k}" class="${k === active ? 'on' : ''}">${ic(i, 26)}${l}</button>`).join('')}</nav>`;
+}
+function bindNav() { $$('[data-tab]').forEach(b => b.onclick = () => { S.tab = b.dataset.tab; save(); sfx.tap(); go(TABS[S.tab]); }); bindTop(); }
+
+/* ================= onboarding ================= */
+function onboard(step = 0, sel = {}) {
+  const prog = p => `<div class="lhead"><button class="xbtn" id="back">${ic('x', 26)}</button><div class="bar"><i style="width:${p}%;background:var(--pri)"></i></div></div>`;
   if (step === 0) {
-    app.innerHTML = `<div class="view">
-      <div class="spacer"></div>
-      <div class="ed" style="font-size:15px"><div class="ln"><span class="kw">while</span> learning:</div><div class="ln">    <span class="fn">play</span>()</div></div>
-      <h1 class="t1" style="font-size:34px">Learn to code by playing.</h1>
-      <p class="m" style="margin:0;font-size:15px">Short puzzles, daily challenges and 1v1 battles. Built for your phone.</p>
-      <div class="spacer"></div>
-      <button class="btn" id="go">Get started</button>
-      <p class="m s" style="text-align:center;margin:0">Prototype · sample content</p>
-    </div>`;
-    $('#go').onclick = () => onboard(1, pick);
+    app.innerHTML = `<div class="scroll col center pad" style="justify-content:center;padding-top:40px">
+        <div class="pop-in">${bit('wave', 150)}</div>
+        <div class="h1" style="font-size:32px">Learn to code<br>by playing</div>
+        <div class="mute" style="font-weight:700;font-size:16px;max-width:320px">Bite-size coding puzzles, daily streaks and 1v1 battles. Made for your phone.</div>
+      </div>
+      <div class="foot" style="border:0"><button class="b3" id="go">Get started</button><div class="mute small" style="text-align:center;font-weight:700">Prototype · sample content</div></div>`;
+    $('#go').onclick = () => { sfx.tap(); onboard(1, sel); };
     return;
   }
-  app.innerHTML = `<div class="view">
-    <div class="top"><button class="x" id="back">‹</button><div class="prog" style="flex:1"><i style="width:60%"></i></div></div>
-    <h1 class="t1">What's your goal?</h1>
-    <p class="m" style="margin:0">We'll pick the right track. You can switch at any time.</p>
-    <div class="pick">${Object.entries(TRACKS).map(([k, t]) => `
-      <button class="opt ${k === pick ? 'on' : ''}" data-k="${k}"><span class="ic">${esc(UNITS[k][0].icon)}</span><span><b>${t.name}</b><span class="m s">${t.who} · ${esc(t.sub)}</span></span></button>`).join('')}
-    </div>
-    <div class="spacer"></div>
-    <button class="btn" id="go">Continue</button>
-  </div>`;
-  app.querySelectorAll('.opt').forEach(b => b.onclick = () => onboard(1, b.dataset.k));
-  $('#back').onclick = () => onboard(0, pick);
-  $('#go').onclick = () => {
-    const first = !S.track;
-    S.track = pick; S.tab = 'home';
-    if (first && !S.days.length) seedDemo();
-    save(); go(home);
+  if (step === 1) {
+    const k = sel.track || null;
+    app.innerHTML = `${prog(33)}<div class="scroll col pad" style="padding-top:10px;padding-bottom:20px">
+      ${say("Hi, I'm Bit! What's your goal?", 'wave')}
+      ${Object.entries(TRACKS).map(([key, t]) => `<button class="opt ${key === k ? 'sel' : ''}" data-k="${key}"><span class="ico" style="background:${t.color}">${ic(t.icon, 26)}</span><span><b>${t.name}</b><span>${t.who} · ${t.sub}</span></span></button>`).join('')}
+    </div><div class="foot"><button class="b3" id="go" ${k ? '' : 'disabled'}>Continue</button></div>`;
+    $$('[data-k]').forEach(b => b.onclick = () => { sfx.tap(); onboard(1, { ...sel, track: b.dataset.k }); });
+    $('#back').onclick = () => onboard(0, sel);
+    $('#go').onclick = () => onboard(2, sel);
+    return;
+  }
+  if (step === 2) {
+    const g = sel.goal || 10;
+    const goals = [[5, 'Casual'], [10, 'Regular'], [15, 'Serious'], [20, 'Intense']];
+    app.innerHTML = `${prog(66)}<div class="scroll col pad" style="padding-top:10px">
+      ${say("How much time can you code each day?", 'happy')}
+      <div class="card" style="padding:0 16px">${goals.map(([m, l]) => `<button class="li" data-g="${m}" style="${m === g ? 'color:var(--pri)' : ''}"><b style="flex:1;font-size:16px">${m} min / day</b><span style="font-weight:800;${m === g ? '' : 'color:var(--mute)'}">${l}</span></button>`).join('')}</div>
+    </div><div class="foot"><button class="b3" id="go">Continue</button></div>`;
+    $$('[data-g]').forEach(b => b.onclick = () => { sfx.tap(); onboard(2, { ...sel, goal: +b.dataset.g }); });
+    $('#back').onclick = () => onboard(1, sel);
+    $('#go').onclick = () => onboard(3, { ...sel, goal: g });
+    return;
+  }
+  app.innerHTML = `${prog(100)}<div class="scroll col center pad" style="justify-content:center">
+      <div class="pop-in">${bit('cheer', 140, TRACKS[sel.track].color)}</div>
+      <div class="h1">You're all set!</div>
+      <div class="mute" style="font-weight:700;font-size:16px;max-width:320px">${TRACKS[sel.track].name} track · ${sel.goal} min a day. Let's start your first lesson.</div>
+    </div><div class="foot" style="border:0"><button class="b3" id="go">Start learning</button></div>`;
+  $('#back').onclick = () => onboard(2, sel);
+  $('#go').onclick = () => { const first = !S.track; S.track = sel.track; S.goal = sel.goal; S.tab = 'learn'; if (first) seed(); save(); go(learn); };
+}
+
+/* ================= learn (path) ================= */
+const OFFS = [0, 52, 78, 52, 0, -52, -78, -52];
+let openNode = null;
+function nodeList() {
+  // flatten lessons + a chest after each unit, with lock state
+  const out = []; let prevDone = true;
+  units().forEach((u, ui) => {
+    u.lessons.forEach((l, li) => {
+      const id = lid(ui, li), done = !!S.done[id];
+      out.push({ kind: 'lesson', ui, li, id, l, u, done, open: prevDone && !done, locked: !prevDone && !done });
+      prevDone = prevDone && done;
+    });
+    const cid = `${S.track}:chest:${ui}`;
+    out.push({ kind: 'chest', ui, id: cid, u, done: !!S.chests[cid], open: prevDone && !S.chests[cid], locked: !prevDone });
+  });
+  return out;
+}
+function learn() {
+  const nodes = nodeList();
+  const cur = nodes.find(n => n.open && n.kind === 'lesson');
+  app.innerHTML = `${topbar()}<div class="scroll pad" id="pathScroll">
+    ${units().map((u, ui) => {
+      const [c, d] = UNIT_COLORS[ui % UNIT_COLORS.length];
+      const ns = nodes.filter(n => n.ui === ui);
+      return `<section style="--u:${c};--ud:${d}">
+        <div class="unit"><div class="k">Unit ${ui + 1}</div><div class="t">${esc(u.title)}</div><div class="d">${esc(u.desc)}</div></div>
+        <div class="nodes">
+          <div class="deco" style="${ui % 2 ? 'left:4%' : 'right:4%'};top:${ns.length > 3 ? 110 : 70}px">${bit(ui % 2 ? 'happy' : 'wave', 92, c)}</div>
+          ${ns.map((n, i) => {
+            const off = OFFS[(i + (ui % 2 ? 4 : 0)) % OFFS.length] * (ui % 2 ? 1 : -1);
+            const isCur = n === cur;
+            const inner = n.kind === 'chest' ? ic('chest', 58, n.locked ? '#c9cbd8' : n.done ? '#d2d4e0' : '#e2a300')
+              : n.done ? ic('check', 34) : n.locked ? ic('lock', 28) : ic('star', 34);
+            return `<div class="nw ${isCur && n.kind === 'lesson' && i > 0 ? 'hs' : ''}" style="transform:translateX(${off}px)">
+              ${isCur && n.kind === 'lesson' ? '<div class="startb">START</div>' : ''}
+              <button class="node ${n.kind === 'chest' ? 'chest' : ''} ${n.locked ? 'lock' : ''} ${isCur && n.kind === 'lesson' ? 'cur' : ''}" data-n="${esc(n.id)}" aria-label="${n.kind === 'chest' ? 'Chest' : esc(n.l.title)}">${inner}</button>
+              <div class="popslot" data-p="${esc(n.id)}" data-off="${off}"></div>
+            </div>`;
+          }).join('')}
+        </div></section>`;
+    }).join('')}
+    <div class="col center" style="padding:10px 0 40px">${ic('trophy', 54, '#e2a300')}<div class="h3">More units coming soon</div></div>
+  </div>${nav('learn')}`;
+  bindNav();
+  openNode = null;
+  $$('[data-n]').forEach(b => b.onclick = e => { e.stopPropagation(); sfx.tap(); showPop(nodes.find(n => n.id === b.dataset.n)); });
+  $('#pathScroll').onclick = () => closePop();
+  // scroll current node into view
+  if (cur) { const el = $(`[data-n="${CSS.escape(cur.id)}"]`); const sc = $('#pathScroll'); if (el && sc) sc.scrollTop = Math.max(0, el.getBoundingClientRect().top - sc.getBoundingClientRect().top + sc.scrollTop - sc.clientHeight / 2 + 40); }
+}
+function closePop() { $$('.pop').forEach(p => p.remove()); $$('.nw.open').forEach(n => n.classList.remove('open')); openNode = null; }
+function showPop(n) {
+  if (openNode === n.id) return closePop();
+  closePop(); openNode = n.id;
+  const slot = $(`[data-p="${CSS.escape(n.id)}"]`); const off = +slot.dataset.off;
+  const p = document.createElement('div');
+  p.className = `pop pop-in ${n.locked ? 'lock' : ''}`;
+  p.style.left = `calc(50% - ${off}px)`; p.style.transform = 'translateX(-50%)';
+  p.style.setProperty('--ax', `calc(50% + ${off}px)`);
+  p.onclick = e => e.stopPropagation();
+  if (n.kind === 'chest') {
+    p.innerHTML = n.locked ? `<div class="t">Treasure chest</div><div class="s">Finish every lesson in this unit to open it.</div>`
+      : n.done ? `<div class="t">Chest opened</div><div class="s">You already collected this reward.</div>`
+      : `<div class="t">Treasure chest</div><div class="s">You finished the unit. Claim your reward!</div><button class="b3 white" id="pgo">Open +20 gems</button>`;
+  } else {
+    const total = n.u.lessons.length;
+    p.innerHTML = n.locked ? `<div class="t">${esc(n.l.title)}</div><div class="s">Complete the lessons above to unlock this.</div>`
+      : `<div class="t">${esc(n.l.title)}</div><div class="s">Lesson ${n.li + 1} of ${total} · ${n.l.ex.length} exercises</div><button class="b3 white" id="pgo">${n.done ? 'Practice +5 XP' : 'Start +15 XP'}</button>`;
+  }
+  slot.appendChild(p); slot.parentElement.classList.add('open');
+  const r = p.getBoundingClientRect(), sc = $('#pathScroll').getBoundingClientRect();
+  if (r.bottom > sc.bottom) $('#pathScroll').scrollBy({ top: r.bottom - sc.bottom + 20, behavior: 'smooth' });
+  const g = $('#pgo', p);
+  if (g) g.onclick = () => {
+    if (n.kind === 'chest') { S.chests[n.id] = true; S.gems += 20; save(); sfx.win(); go(learn); toast('+20 gems'); return; }
+    if (S.hearts <= 0) return outOfHearts();
+    go(lesson, n.ui, n.li);
   };
 }
 
-/* ---------- home ---------- */
-function home() {
-  const t = TRACKS[S.track];
-  const today = new Date().getDay(); // 0 Sun
-  const monIdx = (today + 6) % 7;
-  const set = new Set(S.days);
-  const week = 'MTWTFSS'.split('').map((l, i) => {
-    const off = i - monIdx; const d = day(off);
-    const cls = off === 0 ? (set.has(d) ? 'd' : 'n') : (off < 0 && set.has(d) ? 'd' : '');
-    return `<i class="${cls}">${l}</i>`;
-  }).join('');
-  const lv = allLevels();
-  const daily = lv[new Date().getDate() % lv.length];
-  const u = units().find(u => unitDone(u) < u.levels.length) || units()[0];
-  const doneToday = set.has(day());
-  app.innerHTML = `<div class="view">
-    <div><div class="m s">${t.name} · ${t.lang}</div><h1 class="t1">Today</h1></div>
-    <div>
-      <div class="row" style="margin-bottom:8px"><b>${streak()}-day streak</b><span class="m s">${doneToday ? 'Done for today' : 'Play once to keep it'}</span></div>
-      <div class="week">${week}</div>
-    </div>
-    <div class="box">
-      <div class="m s">Daily challenge · +50 XP</div>
-      <div class="t2" style="margin:4px 0 12px">${esc(daily.title)}</div>
-      <button class="btn" id="daily">${S.done['daily-' + day()] ? 'Play again' : 'Start'}</button>
-    </div>
-    <div>
-      <div class="m s" style="margin-bottom:2px">Continue</div>
-      <button class="li" id="cont"><span class="ic">${esc(u.icon)}</span><span style="flex:1"><b>${esc(u.title)}</b><div class="prog" style="margin-top:7px"><i style="width:${unitDone(u) / u.levels.length * 100}%"></i></div></span><span class="m s">${unitDone(u)}/${u.levels.length}</span></button>
-      <button class="li" id="qb"><span class="ic">1v1</span><span style="flex:1"><b>${S.track === 'explorer' ? 'Play a bot' : 'Quick battle'}</b><div class="m s">3 rounds · ${S.track === 'explorer' ? 'practice' : 'ranked · ' + S.rating.toLocaleString('en-IN')}</div></span><span class="chev">›</span></button>
-    </div>
-    <div class="row m s" style="margin-top:auto"><span>${S.xp.toLocaleString('en-IN')} XP</span><span>Prototype · sample content</span></div>
-  </div>${tabs('home')}`;
-  bindTabs();
-  $('#daily').onclick = () => go(level, daily, { daily: true });
-  $('#cont').onclick = () => go(level, nextIn(u));
-  $('#qb').onclick = () => S.track === 'explorer' ? go(duel, 'easy') : go(matchmaking);
-}
-
-/* ---------- learn ---------- */
-function learn() {
-  app.innerHTML = `<div class="view">
-    <div><div class="m s">${TRACKS[S.track].name} · ${TRACKS[S.track].lang}</div><h1 class="t1">Learn</h1></div>
-    ${units().map((u, ui) => `
-      <div>
-        <div class="row" style="margin-bottom:4px"><b style="font-size:16px">${ui + 1}. ${esc(u.title)}</b><span class="m s">${unitDone(u)}/${u.levels.length}</span></div>
-        ${u.levels.map((l, i) => `<button class="li" data-l="${l.id}"><span class="ic ${S.done[l.id] ? 'done' : ''}">${S.done[l.id] ? '✓' : i + 1}</span><span style="flex:1"><b>${esc(l.title)}</b><div class="m s">${{ grid: 'Blocks', slot: 'Fill the code', choice: 'Pick the answer' }[l.type]}</div></span><span class="chev">›</span></button>`).join('')}
-      </div>`).join('<div class="hr"></div>')}
-  </div>${tabs('learn')}`;
-  bindTabs();
-  app.querySelectorAll('[data-l]').forEach(b => b.onclick = () => go(level, allLevels().find(l => l.id === b.dataset.l)));
-}
-
-/* ---------- code highlighting ---------- */
-const TOK = /("[^"]*"|'[^']*')|(\b\d+\b)|(\b(?:for|in|if|else|elif|def|return|while|not|and|or|is|True|False|None)\b)|(\b[A-Za-z_]\w*(?=\())/g;
+/* ================= code helpers ================= */
+const TOK = /("[^"]*"|'[^']*')|(\b\d+\b)|(\b(?:for|in|if|else|elif|def|return|while|not|and|or|is|True|False|None|set)\b)|(\b[A-Za-z_]\w*(?=\())/g;
 function hl(src) {
   let out = '', last = 0;
-  src.replace(TOK, (m, str, num, kw, fn, idx) => {
-    out += esc(src.slice(last, idx));
-    const c = str || num ? 'nu' : kw ? 'kw' : 'fn';
-    out += `<span class="${c}">${esc(m)}</span>`;
-    last = idx + m.length; return m;
-  });
+  src.replace(TOK, (m, str, num, kw, fn, idx) => { out += esc(src.slice(last, idx)); out += `<span class="${str || num ? 'nu' : kw ? 'kw' : 'fn'}">${esc(m)}</span>`; last = idx + m.length; return m; });
   return out + esc(src.slice(last));
 }
-function codeHTML(lines, slots) {
-  return `<div class="ed">${lines.map(line => `<div class="ln">${line.split(/(\{\d\})/).map(part => {
-    const m = part.match(/^\{(\d)\}$/);
-    return m && slots ? slots(+m[1]) : hl(part);
-  }).join('')}</div>`).join('')}</div>`;
+const codeBlock = (lines, slot, plain) => `<div class="code">${lines.map(l => `<span class="ln">${l.split(/(\{\d\})/).map(p => { const m = p.match(/^\{(\d)\}$/); return m && slot ? slot(+m[1]) : plain ? esc(p) : hl(p); }).join('')}</span>`).join('')}</div>`;
+
+/* ================= exercise renderers =================
+   mount(el, ex, onReady) → { check: async () => bool, reveal: () => html } */
+const HEAD = { grid: 'Guide the robot to the flag', slot: 'Fill in the blanks', choice: 'What does this code print?', order: 'Put the lines in order' };
+function mount(el, ex, onReady) {
+  const head = `<h2 class="ex-h">${esc(ex.q || HEAD[ex.type])}</h2>${say(ex.say)}`;
+  return ({ slot: mSlot, choice: mChoice, order: mOrder, grid: mGrid })[ex.type](el, ex, onReady, head);
 }
-
-/* ---------- puzzle renderers ----------
-   render(el, puzzle, { onSolve, onMiss, mode }) builds the puzzle body + dock inside el.
-   Returns a cleanup function. */
-function renderPuzzle(el, p, h) { return ({ slot: renderSlot, choice: renderChoice, grid: renderGrid })[p.type](el, p, h); }
-
-function renderSlot(el, p, h) {
-  const vals = p.answers.map(() => null); let sel = 0; let marks = null;
+function mSlot(el, ex, ready, head) {
+  const vals = ex.answers.map(() => null); let locked = false, marks = null;
   const draw = () => {
-    el.querySelector('.pz').innerHTML = `
-      <div><div class="m s">${esc(p.title)}</div><div class="t2">${esc(p.prompt)}</div></div>
-      ${codeHTML(p.code, i => `<button class="slot ${vals[i] ? 'full' : ''} ${i === sel ? 'sel' : ''} ${marks ? (marks[i] ? 'right' : 'wrong') : ''}" data-s="${i}">${vals[i] ? esc(vals[i]) : ''}</button>`)}
-      <div class="out"><div class="m s">Expected output</div><pre>${esc(p.output)}</pre></div>`;
-    el.querySelectorAll('[data-s]').forEach(b => b.onclick = () => { sel = +b.dataset.s; marks = null; draw(); });
-    el.querySelector('#check').disabled = vals.some(v => !v);
-  };
-  el.innerHTML = `<div class="view pz"></div><div class="dock"><button class="btn a" id="check">Check</button>
-    <div class="keys">${p.keys.map(k => `<button data-k="${esc(k)}">${esc(k)}</button>`).join('')}<button data-k="⌫">⌫</button></div></div>`;
-  el.querySelectorAll('[data-k]').forEach(b => b.onclick = () => {
-    marks = null;
-    if (b.dataset.k === '⌫') { vals[sel] = null; }
-    else { vals[sel] = b.dataset.k; const nx = vals.findIndex(v => !v); if (nx >= 0) sel = nx; }
-    buzz(8); draw();
-  });
-  el.querySelector('#check').onclick = () => {
-    marks = vals.map((v, i) => v === p.answers[i]);
-    draw();
-    if (marks.every(Boolean)) h.onSolve(); else { el.querySelector('.ed').classList.add('shake'); h.onMiss('Check the highlighted gaps.'); }
+    el.innerHTML = `<div class="ex">${head}
+      ${codeBlock(ex.code, i => vals[i] == null ? '<span class="slot"></span>' : `<button class="slot full ${marks ? (marks[i] ? 'right' : 'wrong') : ''}" data-s="${i}"><span class="chip">${esc(ex.keys[vals[i]])}</span></button>`)}
+      ${ex.output ? `<div class="out"><div class="l">Output</div><pre>${esc(ex.output)}</pre></div>` : ''}
+      <div class="bank">${ex.keys.map((k, i) => `<button class="tile ${vals.includes(i) ? 'used' : ''}" data-k="${i}">${esc(k)}</button>`).join('')}</div>
+    </div>`;
+    $$('[data-k]', el).forEach(b => b.onclick = () => { if (locked) return; const e = vals.indexOf(null); if (e < 0) return; vals[e] = +b.dataset.k; sfx.tap(); buzz(6); draw(); });
+    $$('[data-s]', el).forEach(b => b.onclick = () => { if (locked) return; vals[+b.dataset.s] = null; sfx.tap(); draw(); });
+    ready(vals.every(v => v != null));
   };
   draw();
-  return () => {};
-}
-
-function renderChoice(el, p, h) {
-  let pick = null, mark = false;
-  el.innerHTML = `<div class="view pz"></div><div class="dock"><button class="btn a" id="check" disabled>Check</button></div>`;
-  const draw = () => {
-    el.querySelector('.pz').innerHTML = `
-      <div><div class="m s">${esc(p.title)}</div><div class="t2">${esc(p.prompt)}</div></div>
-      ${codeHTML(p.code)}
-      <div class="opts">${p.options.map(o => `<button data-o="${esc(o)}" class="${o === pick ? (mark ? (o === p.answer ? 'right' : 'wrong') : 'on') : ''}">${esc(o)}</button>`).join('')}</div>`;
-    el.querySelectorAll('[data-o]').forEach(b => b.onclick = () => { pick = b.dataset.o; mark = false; buzz(8); draw(); });
-    el.querySelector('#check').disabled = !pick;
+  return {
+    async check() { locked = true; marks = vals.map((v, i) => ex.keys[v] === ex.answers[i]); draw(); return marks.every(Boolean); },
+    reveal() { let k = 0; const filled = ex.code.filter(l => /\{\d\}/.test(l)).map(l => l.replace(/\{(\d)\}/g, (_, n) => ex.answers[+n]).trim()); return `<pre>${esc(filled.join('\n'))}</pre>`; },
   };
-  el.querySelector('#check').onclick = () => {
-    mark = true; draw();
-    if (pick === p.answer) h.onSolve(); else { el.querySelector('.opts').classList.add('shake'); h.onMiss('Trace it line by line.'); }
+}
+function mChoice(el, ex, ready, head) {
+  let sel = null, mark = false;
+  const draw = () => {
+    el.innerHTML = `<div class="ex">${head}${codeBlock(ex.code, null, ex.plain)}
+      <div class="opts">${ex.options.map((o, i) => `<button class="tile ${o === sel ? (mark ? (o === ex.answer ? 'right' : 'wrong') : 'sel') : ''} ${mark && o === ex.answer ? 'right' : ''}" data-o="${i}"><span class="n">${i + 1}</span>${esc(o)}</button>`).join('')}</div></div>`;
+    $$('[data-o]', el).forEach(b => b.onclick = () => { if (mark) return; sel = ex.options[+b.dataset.o]; sfx.tap(); buzz(6); draw(); });
+    ready(sel != null);
   };
   draw();
-  return () => {};
+  return { async check() { mark = true; draw(); return sel === ex.answer; }, reveal: () => esc(ex.answer) };
 }
-
+function mOrder(el, ex, ready, head) {
+  let bank = shuffle(ex.lines.map((_, i) => i)); if (bank.every((v, i) => v === i)) bank.reverse();
+  const picked = []; let mark = null;
+  const draw = () => {
+    el.innerHTML = `<div class="ex">${head}
+      <div class="answer">${picked.length ? picked.map((i, p) => `<button class="tile ${mark ? (mark[p] ? 'right' : 'wrong') : ''}" data-u="${p}" style="white-space:pre;text-align:left;font-size:13.5px;padding:9px 12px">${hl(ex.lines[i])}</button>`).join('') : '<div class="ph">Tap the lines below in order</div>'}</div>
+      <div class="lines">${bank.map(i => `<button class="tile ${picked.includes(i) ? 'used' : ''}" data-l="${i}">${hl(ex.lines[i])}</button>`).join('')}</div>
+      ${ex.output ? `<div class="out"><div class="l">Output</div><pre>${esc(ex.output)}</pre></div>` : ''}
+    </div>`;
+    $$('[data-l]', el).forEach(b => b.onclick = () => { if (mark) return; picked.push(+b.dataset.l); sfx.tap(); buzz(6); draw(); });
+    $$('[data-u]', el).forEach(b => b.onclick = () => { if (mark) return; picked.splice(+b.dataset.u, 1); sfx.tap(); draw(); });
+    ready(picked.length === ex.lines.length);
+  };
+  draw();
+  return { async check() { mark = picked.map((v, i) => ex.lines[v] === ex.lines[i]); draw(); return mark.every(Boolean); }, reveal: () => `<pre>${esc(ex.lines.join('\n'))}</pre>` };
+}
 const DX = [0, 1, 0, -1], DY = [-1, 0, 1, 0];
-const ROBOT = '<svg viewBox="0 0 24 24"><path d="M12 3 20 20 12 16 4 20z" fill="currentColor"/></svg>';
-function renderGrid(el, p, h) {
-  let prog = [], running = false, timer = null;
-  const wall = (x, y) => p.walls.some(w => w[0] === x && w[1] === y);
-  el.innerHTML = `<div class="view pz">
-      <div><div class="m s">${esc(p.title)}</div><div class="t2">${esc(p.prompt)}</div></div>
-      <div class="board">${Array.from({ length: 25 }, (_, i) => { const x = i % 5, y = (i / 5) | 0; return `<div class="cell ${wall(x, y) ? 'wall' : ''} ${p.goal[0] === x && p.goal[1] === y ? 'goal' : ''}"></div>`; }).join('')}<div class="bot">${ROBOT}</div></div>
-      <div><div class="row m s" style="margin-bottom:6px"><span>Your program</span><span id="cnt"></span></div><div class="prgm"></div></div>
-    </div>
-    <div class="dock"><button class="btn a" id="check">Run</button>
-      <div class="keys"><button data-k="F">Forward</button><button data-k="L">Turn left</button><button data-k="R">Turn right</button><button data-k="C" style="grid-column:span 2">Clear</button><button data-k="⌫">⌫</button></div></div>`;
-  const bot = el.querySelector('.bot');
-  const place = (x, y, d) => {
-    bot.style.left = `calc(6px + ${x} * (100% - 12px + 4px) / 5)`;
-    bot.style.top = `calc(6px + ${y} * (100% - 12px + 4px) / 5)`;
-    bot.style.transform = `rotate(${d * 90}deg)`;
+function mGrid(el, ex, ready, head) {
+  let prog = [], running = false;
+  const wall = (x, y) => ex.walls.some(w => w[0] === x && w[1] === y);
+  el.innerHTML = `<div class="ex">${head}
+    <div class="board">${Array.from({ length: 25 }, (_, i) => { const x = i % 5, y = (i / 5) | 0; const g = ex.goal[0] === x && ex.goal[1] === y; return `<div class="cell ${wall(x, y) ? 'wall' : ''} ${g ? 'goal' : ''}">${g ? ic('flag', 28, 'var(--good)') : ''}</div>`; }).join('')}
+      <div class="robot"><div class="dir"><svg viewBox="0 0 40 40" width="100%" height="100%"><path d="M20 1 25 8H15z" fill="#ffc53d"/></svg></div>${bit('happy', 40)}</div></div>
+    <div class="prog" id="prg"></div>
+    <div class="cmds"><button class="tile" data-c="F">${ic('up', 26)}Forward</button><button class="tile" data-c="L">${ic('left', 26)}Turn left</button><button class="tile" data-c="R">${ic('right', 26)}Turn right</button></div>
+    <div class="cmdx"><button id="undo">Undo</button><button id="clr">Clear</button><span class="mute small" style="font-weight:700;padding:4px" id="cnt"></span></div>
+  </div>`;
+  const robot = $('.robot', el), dir = $('.dir', el);
+  let rot = ex.start[2];
+  const place = (x, y) => { robot.style.left = `calc(7px + ${x} * (100% - 14px + 5px) / 5)`; robot.style.top = `calc(7px + ${y} * (100% - 14px + 5px) / 5)`; dir.style.transform = `rotate(${rot * 90}deg)`; };
+  const reset = () => { rot = ex.start[2]; place(ex.start[0], ex.start[1]); };
+  const NM = { F: ['up', 'Forward'], L: ['left', 'Left'], R: ['right', 'Right'] };
+  const drawProg = (a = -1) => {
+    $('#prg', el).innerHTML = prog.length ? prog.map((b, i) => `<span class="blk ${i === a ? 'run' : ''}">${ic(NM[b][0], 16)}${NM[b][1]}</span>`).join('') : '<span class="ph">Tap the blocks below to build a program</span>';
+    $('#cnt', el).textContent = `${prog.length}/${ex.max}`;
+    ready(prog.length > 0 && !running);
   };
-  const NAMES = { F: 'Forward', L: 'Left', R: 'Right' };
-  const drawProg = (active = -1) => {
-    el.querySelector('.prgm').innerHTML = prog.length ? prog.map((b, i) => `<span class="blk ${i === active ? 'run' : ''}">${NAMES[b]}</span>`).join('') : '<span class="empty">Tap blocks below to build a program</span>';
-    el.querySelector('#cnt').textContent = `${prog.length}/${p.max} blocks`;
-    el.querySelector('#check').disabled = !prog.length || running;
-  };
-  place(p.start[0], p.start[1], p.start[2]); drawProg();
-  el.querySelectorAll('[data-k]').forEach(b => b.onclick = () => {
-    if (running) return;
-    const k = b.dataset.k;
-    if (k === '⌫') prog.pop(); else if (k === 'C') prog = []; else if (prog.length < p.max) prog.push(k); else toast(`Max ${p.max} blocks`);
-    place(p.start[0], p.start[1], p.start[2]); buzz(8); drawProg();
-  });
-  el.querySelector('#check').onclick = () => {
-    running = true; let [x, y, d] = p.start; let rot = d; let i = 0; drawProg();
-    const fail = msg => { running = false; bot.classList.add('shake'); setTimeout(() => { bot.classList.remove('shake'); place(p.start[0], p.start[1], p.start[2]); drawProg(); }, 450); h.onMiss(msg); };
-    const step = () => {
-      if (i >= prog.length) { running = false; drawProg(); return fail('The robot stopped before the flag.'); }
-      const b = prog[i]; drawProg(i);
-      if (b === 'L') { d = (d + 3) % 4; rot -= 1; }
-      else if (b === 'R') { d = (d + 1) % 4; rot += 1; }
-      else {
-        const nx = x + DX[d], ny = y + DY[d];
-        if (nx < 0 || ny < 0 || nx > 4 || ny > 4 || wall(nx, ny)) return fail('Bumped into a wall. Try another path.');
-        x = nx; y = ny;
+  reset(); drawProg();
+  $$('[data-c]', el).forEach(b => b.onclick = () => { if (running) return; if (prog.length >= ex.max) return toast(`Max ${ex.max} blocks`); prog.push(b.dataset.c); sfx.tap(); buzz(6); reset(); drawProg(); });
+  $('#undo', el).onclick = () => { if (!running) { prog.pop(); reset(); drawProg(); } };
+  $('#clr', el).onclick = () => { if (!running) { prog = []; reset(); drawProg(); } };
+  return {
+    async check() {
+      running = true; ready(false);
+      let [x, y, d] = ex.start; rot = d;
+      for (let i = 0; i < prog.length; i++) {
+        drawProg(i); const b = prog[i];
+        if (b === 'L') { d = (d + 3) % 4; rot--; } else if (b === 'R') { d = (d + 1) % 4; rot++; }
+        else { const nx = x + DX[d], ny = y + DY[d]; if (nx < 0 || ny < 0 || nx > 4 || ny > 4 || wall(nx, ny)) { robot.classList.add('shake'); await wait(400); robot.classList.remove('shake'); running = false; reset(); drawProg(); return false; } x = nx; y = ny; }
+        place(x, y); await wait(380);
+        if (x === ex.goal[0] && y === ex.goal[1]) { running = false; drawProg(); return true; }
       }
-      bot.style.left = `calc(6px + ${x} * (100% - 12px + 4px) / 5)`;
-      bot.style.top = `calc(6px + ${y} * (100% - 12px + 4px) / 5)`;
-      bot.style.transform = `rotate(${rot * 90}deg)`;
-      i++;
-      if (x === p.goal[0] && y === p.goal[1]) { timer = setTimeout(() => { running = false; h.onSolve(); }, 300); return; }
-      timer = setTimeout(step, 360);
-    };
-    timer = setTimeout(step, 100);
+      await wait(200); running = false; reset(); drawProg(); return false;
+    },
+    reveal: () => `<div class="sub">Try: ${esc(ex.hint)}</div>`,
   };
-  return () => clearTimeout(timer);
 }
 
-/* ---------- level screen ---------- */
-function level(p, opts = {}) {
-  const lv = allLevels(); const idx = lv.indexOf(p);
-  app.innerHTML = `<div class="top" style="padding:max(14px,env(safe-area-inset-top)) var(--gx) 0"><button class="x" id="close">✕</button><div class="prog" style="flex:1"><i style="width:${opts.daily ? 100 : (idx + 1) / lv.length * 100}%"></i></div><span class="m s">${opts.daily ? 'Daily' : `${idx + 1}/${lv.length}`}</span></div>
-    <div id="pz" style="flex:1;display:flex;flex-direction:column;min-height:0"></div>
-    <div class="fb" id="fb"></div>`;
-  const fb = $('#fb');
-  let tries = 0;
-  const stop = renderPuzzle($('#pz'), p, {
-    onSolve() {
-      buzz([20, 40, 20]);
-      const xp = opts.daily ? 50 : 20;
-      const first = !S.done[p.id];
-      S.done[p.id] = true; if (opts.daily) S.done['daily-' + day()] = true;
-      S.xp += xp; markToday(); save();
-      const nxt = lv[idx + 1];
-      fb.className = 'fb good';
-      fb.innerHTML = `<div class="h">✓ Correct</div><div class="m">+${xp} XP${first ? '' : ' · replayed'}${tries ? ` · solved in ${tries + 1} tries` : ' · first try'}</div>
-        <button class="btn" id="nx">${opts.daily || !nxt ? 'Done' : 'Next level'}</button>`;
-      requestAnimationFrame(() => fb.classList.add('show'));
-      $('#nx').onclick = () => (opts.daily || !nxt) ? go(TAB[S.tab] || home) : go(level, nxt);
-    },
-    onMiss(msg) {
-      tries++; buzz(60);
-      fb.className = 'fb bad';
-      fb.innerHTML = `<div class="h">Not quite</div><div class="m">${esc(msg)}</div><button class="btn o" id="tr">Try again</button>`;
-      requestAnimationFrame(() => fb.classList.add('show'));
-      $('#tr').onclick = () => { fb.classList.remove('show'); app.querySelectorAll('.shake').forEach(e => e.classList.remove('shake')); };
-    },
+/* ================= lesson ================= */
+const PRAISE = ['Nice work!', 'Awesome!', 'Correct!', 'Great job!', 'You got it!'];
+function lesson(ui, li) {
+  const L = units()[ui].lessons[li];
+  const queue = L.ex.map(e => ({ e, retry: false }));
+  const total = L.ex.length; let right = 0, mistakes = 0; const t0 = Date.now();
+  app.innerHTML = `<div class="lhead"><button class="xbtn" id="quit">${ic('x', 26)}</button><div class="bar"><i id="pb" style="width:0%"></i></div><div class="hearts">${ic('heart', 26)}<span id="hc">${S.hearts}</span></div></div>
+    <div class="scroll" id="body"></div><div class="foot" id="foot"></div>`;
+  const body = $('#body'), foot = $('#foot');
+  let cur, ctl;
+  const showCheck = () => {
+    foot.className = 'foot';
+    foot.innerHTML = `<button class="b3 good" id="chk" disabled>Check</button>`;
+    $('#chk').onclick = async () => {
+      $('#chk').disabled = true;
+      const ok = await ctl.check();
+      if (ok) {
+        right++; sfx.good(); buzz([15, 30, 15]);
+        foot.className = 'foot good';
+        foot.innerHTML = `<div class="fmsg"><span class="ic">${ic('check', 26, 'var(--good)')}</span><div><div class="t">${pick(PRAISE)}</div></div></div><button class="b3 good" id="cont">Continue</button>`;
+      } else {
+        mistakes++; sfx.bad(); buzz(80);
+        S.hearts = Math.max(0, S.hearts - 1); save(); $('#hc').textContent = S.hearts;
+        if (!cur.retry) queue.push({ e: cur.e, retry: true });
+        foot.className = 'foot bad';
+        foot.innerHTML = `<div class="fmsg"><span class="ic">${ic('x', 22, 'var(--bad)')}</span><div style="min-width:0"><div class="t">Correct answer:</div><div class="sub">${ctl.reveal()}</div></div></div><button class="b3 bad" id="cont">Got it</button>`;
+      }
+      $('#pb').style.width = `${right / total * 100}%`;
+      $('#cont').onclick = next;
+    };
+  };
+  const next = () => {
+    if (S.hearts <= 0 && right < total) return outOfHearts();
+    cur = queue.shift();
+    if (!cur) return finish();
+    body.scrollTop = 0;
+    showCheck();
+    ctl = mount(body, cur.e, ok => { const c = $('#chk'); if (c) c.disabled = !ok; });
+    if (cur.retry) body.querySelector('.ex').insertAdjacentHTML('afterbegin', `<div class="tag" style="align-self:flex-start;background:var(--bad-l);color:var(--bad-d)">PREVIOUS MISTAKE</div>`);
+  };
+  const finish = () => {
+    const id = lid(ui, li), first = !S.done[id];
+    const xp = first ? 10 + (mistakes ? 0 : 5) : 5;
+    S.done[id] = true; addXp(xp); const t = today(); t.lessons++; if (!mistakes) t.perfect++;
+    const newDay = markToday(); save();
+    go(complete, { xp, acc: Math.round(total / (total + mistakes) * 100), secs: Math.round((Date.now() - t0) / 1000), newDay });
+  };
+  $('#quit').onclick = () => sheet(`<div class="col center">${bit('sad', 90)}<div class="h2">Wait, don't go!</div><div class="mute" style="font-weight:700">You'll lose your progress in this lesson.</div></div><button class="b3" data-k>Keep learning</button><button class="b3 text" data-e style="color:var(--bad)">End session</button>`,
+    (b, c) => { $('[data-k]', b).onclick = c; $('[data-e]', b).onclick = () => { c(); go(learn); }; });
+  next();
+}
+function complete(r) {
+  sfx.win();
+  const mm = Math.floor(r.secs / 60), ss = String(r.secs % 60).padStart(2, '0');
+  app.innerHTML = `<div class="scroll col center pad" style="justify-content:center;gap:18px">
+      <div class="pop-in">${bit('cheer', 150, '#ffc53d')}</div>
+      <div class="h1" style="color:var(--gold-d)">Lesson complete!</div>
+      <div class="stats3" style="width:100%">
+        <div class="sc" style="--c:var(--gold)"><div class="l">Total XP</div><div class="v">${ic('bolt', 20)}${r.xp}</div></div>
+        <div class="sc" style="--c:var(--good)"><div class="l">${r.acc === 100 ? 'Perfect' : 'Accuracy'}</div><div class="v">${ic('target', 20)}${r.acc}%</div></div>
+        <div class="sc" style="--c:var(--gem)"><div class="l">Time</div><div class="v">${ic('clock', 20)}${mm}:${ss}</div></div>
+      </div>
+    </div><div class="foot" style="border:0"><button class="b3" id="go">Continue</button></div>`;
+  $('#go').onclick = () => r.newDay ? go(streakScreen) : go(learn);
+}
+function streakScreen() {
+  sfx.win();
+  app.innerHTML = `<div class="scroll col center pad" style="justify-content:center;gap:16px">
+      <div class="pop-in">${ic('flame', 120, 'var(--fire)')}</div>
+      <div style="font-size:72px;font-weight:900;line-height:1;color:var(--fire)">${streak()}</div>
+      <div class="h2" style="color:var(--fire)">day streak!</div>
+      <div class="card" style="width:100%">${weekRow()}<div class="mute" style="font-weight:700;margin-top:12px;text-align:center">Come back tomorrow to keep it going.</div></div>
+    </div><div class="foot" style="border:0"><button class="b3" id="go" style="background:var(--fire);box-shadow:0 4px 0 #d96d06">Continue</button></div>`;
+  $('#go').onclick = () => go(learn);
+}
+function outOfHearts() {
+  go(() => {
+    app.innerHTML = `<div class="scroll col center pad" style="justify-content:center;gap:16px">
+        ${bit('sad', 140)}<div class="h1">You ran out of hearts</div>
+        <div class="mute" style="font-weight:700;max-width:320px">Hearts refill over time. In this prototype you can refill them now.</div>
+      </div><div class="foot" style="border:0"><button class="b3 gold" id="r">${S.gems >= 50 ? 'Refill for 50 gems' : 'Refill (demo)'}</button><button class="b3 text" id="n">No thanks</button></div>`;
+    $('#r').onclick = () => { if (S.gems >= 50) S.gems -= 50; S.hearts = 5; save(); go(learn); toast('Hearts refilled'); };
+    $('#n').onclick = () => go(learn);
   });
-  $('#close').onclick = () => go(TAB[S.tab] || home);
-  cleanup = stop;
 }
 
-/* ---------- battle tab ---------- */
-let botPick = null;
+/* ================= battle ================= */
 function battle() {
-  const list = TRACK_BOTS[S.track];
-  if (!list.includes(botPick)) botPick = recommendBot();
   const kid = S.track === 'explorer';
-  app.innerHTML = `<div class="view">
-    <div><div class="m s">${TRACKS[S.track].name}</div><h1 class="t1">Battle</h1></div>
-    ${kid ? `<div class="box"><b>Practice mode</b><div class="m s" style="margin-top:2px">Explorer players battle bots and friends only.</div></div>` : `
-    <div class="box">
-      <div class="row"><div><div class="m s">Your rating</div><div class="mono" style="font-size:26px;font-weight:600">${S.rating.toLocaleString('en-IN')}</div></div><span class="m s" style="text-align:right">3 rounds<br>90 s per round</span></div>
-      <button class="btn a" id="qm" style="margin-top:12px">Quick match</button>
-      <div class="m s" style="margin-top:8px;text-align:center">Ranked · we'll offer a bot if no one is found in 15 s</div>
-    </div>`}
-    <div>
-      <div class="row" style="margin-bottom:8px"><b>Practice against a bot</b><span class="tag">UNRANKED</span></div>
-      <div class="seg">${list.map(k => `<button data-b="${k}" class="${k === botPick ? 'on' : ''}">${BOTS[k].name.replace(' bot', '')}</button>`).join('')}</div>
-      <div class="m s" style="margin:8px 0 10px">About ${(S.rating + BOTS[botPick].delta).toLocaleString('en-IN')} · solves in ~${BOTS[botPick].t[0]}–${BOTS[botPick].t[1]} s</div>
-      <button class="btn" id="pb">Play ${BOTS[botPick].name.toLowerCase()}</button>
+  app.innerHTML = `${topbar()}<div class="scroll pad col" style="padding-top:16px;padding-bottom:24px">
+    <div class="card" style="background:var(--pri);border:0;color:#fff;box-shadow:0 5px 0 var(--pri-d);display:flex;gap:12px;align-items:center">
+      <div style="flex:1">
+        <div style="font-size:12px;font-weight:900;letter-spacing:.08em;opacity:.85">${kid ? 'PRACTICE MODE' : `RATING ${fmt(S.rating)}`}</div>
+        <div class="h2" style="margin:2px 0 4px">${kid ? 'Battle a friendly bot' : '1v1 code battle'}</div>
+        <div style="font-weight:700;opacity:.92;font-size:14px">${kid ? 'Race a bot through 3 puzzles.' : "Race another player through 3 puzzles. If no one's free in 15 seconds, you can play a bot."}</div>
+        <button class="b3 white" id="qm" style="margin-top:12px">${kid ? 'Play a bot' : 'Quick match'}</button>
+      </div>
+      <div style="flex:none">${bit('cheer', 84, '#ffc53d')}</div>
     </div>
-    <button class="li" id="fr" style="opacity:.55"><span class="ic">@</span><span style="flex:1"><b>Challenge a friend</b><div class="m s">Send a puzzle, they try to beat your time</div></span><span class="tag">SOON</span></button>
-    <div class="hr"></div>
-    <div><div class="m s" style="margin-bottom:2px">Recent</div>
-      ${S.history.length ? S.history.slice(-5).reverse().map(m => `<div class="li"><span class="ic">${m.me > m.them ? 'W' : m.me < m.them ? 'L' : 'D'}</span><span style="flex:1"><b>${esc(m.opp)}</b> ${m.bot ? '<span class="tag">BOT</span>' : ''}<div class="m s">${m.when === day() ? 'Today' : esc(m.when)}</div></span><span class="mono">${m.me}–${m.them}</span></div>`).join('') : '<p class="m">No matches yet.</p>'}
-    </div>
-  </div>${tabs('battle')}`;
-  bindTabs();
-  app.querySelectorAll('[data-b]').forEach(b => b.onclick = () => { botPick = b.dataset.b; battle(); });
-  $('#pb').onclick = () => go(duel, botPick);
-  $('#fr').onclick = () => toast('Friend challenges are coming in v1');
-  if (!kid) $('#qm').onclick = () => go(matchmaking);
+    <div class="row between"><div class="h3">Practice with a bot</div><span class="tag">UNRANKED</span></div>
+    <div class="botcards">${TRACK_BOTS[S.track].map(k => { const B = BOTS[k]; return `<button class="press botcard" data-b="${k}">${bit('happy', 54, B.color)}<b>${B.name.replace(' Bot', '')}</b><span>~${fmt(S.rating + B.delta)}</span></button>`; }).join('')}</div>
+    <button class="press li" id="fr" style="padding:12px 14px;border-top-width:2px"><span class="av" style="background:var(--gem)">${ic('user', 24)}</span><span style="flex:1"><b style="font-size:16px">Challenge a friend</b><div class="mute small" style="font-weight:700">Send a puzzle and race their time</div></span><span class="tag pri">SOON</span></button>
+    <div class="h3">Recent battles</div>
+    <div>${S.history.length ? S.history.slice(-5).reverse().map(m => { const w = m.me > m.them, d = m.me === m.them; return `<div class="li"><span class="av" style="background:${w ? 'var(--good)' : d ? 'var(--mute)' : 'var(--bad)'}">${w ? 'W' : d ? 'D' : 'L'}</span><span style="flex:1"><b>${esc(m.opp)}</b> ${m.bot ? '<span class="tag">BOT</span>' : ''}<div class="mute small" style="font-weight:700">${m.when === day() ? 'Today' : esc(m.when)}</div></span><b style="font-size:18px">${m.me}–${m.them}</b></div>`; }).join('') : '<div class="mute">No battles yet.</div>'}</div>
+  </div>${nav('battle')}`;
+  bindNav();
+  $('#qm').onclick = () => kid ? go(vsIntro, 'easy') : go(matchmaking);
+  $$('[data-b]').forEach(b => b.onclick = () => go(vsIntro, b.dataset.b));
+  $('#fr').onclick = () => toast('Friend challenges are coming soon');
 }
-function recommendBot() { const l = TRACK_BOTS[S.track]; return l[Math.min(1, l.length - 1)]; }
-
-/* ---------- matchmaking ---------- */
+const recBot = () => TRACK_BOTS[S.track][Math.min(1, TRACK_BOTS[S.track].length - 1)];
 function matchmaking() {
-  const lo = S.rating - 100, hi = S.rating + 100;
-  let sec = 0, offerAt = 15;
-  const rec = recommendBot();
-  app.innerHTML = `<div class="view" style="text-align:center">
-      <div class="top"><button class="x" id="close">✕</button></div>
-      <div class="spin"></div>
-      <div class="t2">Finding an opponent</div>
-      <div class="m">${TRACKS[S.track].name} · rating ${lo.toLocaleString('en-IN')} – ${hi.toLocaleString('en-IN')}</div>
-      <div class="mono" id="sec" style="font-size:16px;font-weight:600">0:00</div>
-      <div class="m s" id="hint">Searching players at your level…</div>
-    </div>
-    <div class="sheet" id="sheet">
-      <div class="grab"></div>
-      <div class="t2">No one's available right now</div>
-      <div class="m">Practice against a bot at your level while you wait. It won't change your rating.</div>
-      <div class="li"><span class="ic">bot</span><span style="flex:1"><b>${BOTS[rec].name}</b> <span class="tag">BOT</span><div class="m s">About ${(S.rating + BOTS[rec].delta).toLocaleString('en-IN')} · solves in ~${BOTS[rec].t[0]}–${BOTS[rec].t[1]} s</div></span></div>
-      <button class="btn" id="play">Play bot</button>
-      <button class="btn o" id="wait">Keep searching</button>
+  let sec = 0, offerAt = 15, closeSheet = null; const rec = recBot(), B = BOTS[rec];
+  app.innerHTML = `<div class="lhead"><button class="xbtn" id="x">${ic('x', 26)}</button></div>
+    <div class="scroll col center pad" style="justify-content:center;gap:18px">
+      <div class="vs" style="width:100%;max-width:340px">
+        <div class="col center" style="gap:6px">${bit('happy', 84)}<b>You</b></div>
+        <div class="h2" style="color:var(--mute)">VS</div>
+        <div class="col center pulse" style="gap:6px"><div style="width:84px;height:92px;border-radius:24px;border:3px dashed var(--line-d);display:grid;place-items:center;font-size:36px;font-weight:900;color:var(--line-d)">?</div><b class="mute">Searching</b></div>
+      </div>
+      <div class="h2">Finding an opponent…</div>
+      <div class="mute" style="font-weight:700">${TRACKS[S.track].name} · rating ${fmt(S.rating - 100)}–${fmt(S.rating + 100)}</div>
+      <div class="tag" style="font-size:15px;padding:6px 12px" id="sec">0:00</div>
     </div>`;
   const iv = setInterval(() => {
-    sec++;
-    $('#sec').textContent = `0:${String(sec).padStart(2, '0')}`;
-    if (sec === 8) $('#hint').textContent = 'Widening the search…';
-    if (sec >= offerAt && !$('#sheet').classList.contains('show')) { $('#sheet').classList.add('show'); buzz(15); }
+    sec++; const s = $('#sec'); if (s) s.textContent = `0:${String(sec).padStart(2, '0')}`;
+    if (sec >= offerAt && !closeSheet) {
+      buzz(20);
+      closeSheet = sheet(`<div class="say">${bit('happy', 64, B.color)}<div class="bubble">No one's free right now. Want to play me instead?</div></div>
+        <div class="card row"><div style="flex:1"><b style="font-size:16px">${B.name}</b> <span class="tag">BOT</span><div class="mute small" style="font-weight:700">About ${fmt(S.rating + B.delta)} · solves in ~${B.t[0]}–${B.t[1]} s · won't change your rating</div></div></div>
+        <button class="b3" data-p>Play ${B.name}</button><button class="b3 ghost" data-w>Keep searching</button>`,
+        (b, c) => { $('[data-p]', b).onclick = () => { c(); go(vsIntro, rec); }; $('[data-w]', b).onclick = () => { c(); closeSheet = null; offerAt = sec + 15; }; });
+    }
   }, 1000);
-  cleanup = () => clearInterval(iv);
-  $('#close').onclick = () => go(battle);
-  $('#play').onclick = () => go(duel, rec);
-  $('#wait').onclick = () => { $('#sheet').classList.remove('show'); offerAt = sec + 15; $('#hint').textContent = 'Still searching. We’ll check back in 15 s.'; };
+  cleanup = () => { clearInterval(iv); $$('.sheet-bg').forEach(e => e.remove()); };
+  $('#x').onclick = () => go(battle);
 }
-
-/* ---------- duel ---------- */
+function vsIntro(botKey) {
+  const B = BOTS[botKey];
+  app.innerHTML = `<div class="scroll col center pad" style="justify-content:center;gap:20px;background:var(--pri);color:#fff">
+    <div class="vs pop-in" style="width:100%;max-width:360px">
+      <div class="col center" style="gap:6px">${bit('cheer', 96, '#ffc53d')}<b style="font-size:17px">You</b></div>
+      <div style="font-size:40px;font-weight:900">VS</div>
+      <div class="col center" style="gap:6px">${bit('happy', 96, B.color)}<b style="font-size:17px">${B.name}</b><span class="tag" style="background:rgba(255,255,255,.2);color:#fff">BOT</span></div>
+    </div>
+    <div style="font-weight:800;opacity:.9">3 rounds · first to solve wins the round</div>
+  </div>`;
+  const t = setTimeout(() => go(duel, botKey), 1800);
+  cleanup = () => clearTimeout(t);
+}
 function duel(botKey) {
   const B = BOTS[botKey];
-  const rounds = shuffle(allLevels()).slice(0, 3);
-  const res = []; // 'me' | 'bot' | 'draw'
-  let r = 0, left = 90, t0 = Date.now(), myTime = 0, botTimer = null, tick = null, stopPz = null, locked = false;
-  app.innerHTML = `<div style="padding:max(14px,env(safe-area-inset-top)) var(--gx) 10px;display:flex;flex-direction:column;gap:10px;border-bottom:1px solid var(--line)">
+  const rounds = shuffle(allEx()).slice(0, 3);
+  const res = []; let r = 0, left = 90, myTime = 0, t0 = 0, botT = null, tick = null, locked = false, ctl;
+  app.innerHTML = `<div style="padding:max(12px,env(safe-area-inset-top)) var(--gx) 10px;display:flex;flex-direction:column;gap:10px;border-bottom:2px solid var(--line)">
       <div class="vs">
-        <div class="pl"><span>You</span><div class="segs" id="sm"></div></div>
-        <div><div class="score" id="score">0–0</div><div class="m s mono" style="text-align:center" id="clock">1:30</div></div>
-        <div class="pl r"><span>${B.name} <span class="tag">BOT</span></span><div class="segs" id="sb"></div></div>
+        <div class="row">${bit('happy', 40)}<div><b>You</b><div class="pips" id="pm"></div></div></div>
+        <div class="col center" style="gap:0"><div class="h2" id="score">0–0</div><button class="mute small" id="quit" style="font-weight:800">Leave</button></div>
+        <div class="row" style="justify-content:flex-end;text-align:right"><div><b>${B.name.replace(' Bot', '')}</b> <span class="tag">BOT</span><div class="pips" id="pb2" style="justify-content:flex-end"></div></div>${bit('happy', 40, B.color)}</div>
       </div>
-      <div class="row"><span class="status" id="st"><i class="dot live"></i>Bot is working…</span><button class="m s" id="quit">Leave</button></div>
+      <div class="row"><div class="timer" style="flex:1"><i id="tm" style="width:100%"></i></div><b class="small" id="clock" style="width:34px;text-align:right">1:30</b></div>
+      <div class="mute small" id="st" style="font-weight:800">${B.name} is solving…</div>
     </div>
-    <div id="pz" style="flex:1;display:flex;flex-direction:column;min-height:0"></div>`;
-  const segs = who => rounds.map((_, i) => `<i class="${res[i] === who ? (who === 'me' ? 'f' : 'b') : ''} ${i === r && !res[i] ? 'cur' : ''}"></i>`).join('');
-  const hud = () => {
-    $('#sm').innerHTML = segs('me'); $('#sb').innerHTML = segs('bot');
-    $('#score').textContent = `${res.filter(x => x === 'me').length}–${res.filter(x => x === 'bot').length}`;
-  };
-  const status = (msg, live = true) => { $('#st').innerHTML = `<i class="dot ${live ? 'live' : ''}"></i>${esc(msg)}`; };
-  const endRound = who => {
-    if (locked) return; locked = true;
-    clearTimeout(botTimer); clearInterval(tick); if (stopPz) stopPz();
+    <div class="scroll" id="body"></div><div class="foot" id="foot"></div>`;
+  const body = $('#body'), foot = $('#foot');
+  const pips = who => rounds.map((_, i) => `<i class="${res[i] === who ? who : ''}"></i>`).join('');
+  const hud = () => { $('#pm').innerHTML = pips('me'); $('#pb2').innerHTML = pips('bot'); $('#score').textContent = `${res.filter(x => x === 'me').length}–${res.filter(x => x === 'bot').length}`; };
+  const end = who => {
+    if (locked) return; locked = true; clearTimeout(botT); clearInterval(tick);
     res[r] = who; hud();
-    if (who === 'me') { myTime += (Date.now() - t0) / 1000; buzz([20, 40, 20]); toast(`Round ${r + 1} to you`); }
-    else if (who === 'bot') { myTime += 90 - left; buzz(60); toast(`${B.name} took round ${r + 1}`); }
-    else toast(`Round ${r + 1}: time's up`);
-    const meW = res.filter(x => x === 'me').length, botW = res.filter(x => x === 'bot').length;
-    setTimeout(() => {
-      if (r === rounds.length - 1 || meW === 2 || botW === 2) return finish();
-      r++; startRound();
-    }, 1300);
+    const secs = (Date.now() - t0) / 1000; myTime += secs;
+    foot.className = `foot ${who === 'me' ? 'good' : 'bad'}`;
+    foot.innerHTML = `<div class="fmsg"><span class="ic">${ic(who === 'me' ? 'check' : 'x', 24, who === 'me' ? 'var(--good)' : 'var(--bad)')}</span><div><div class="t">${who === 'me' ? `Round ${r + 1} is yours!` : who === 'bot' ? `${B.name} solved it first` : "Time's up"}</div><div class="sub">${who === 'me' ? `Solved in ${Math.round(secs)} s` : 'On to the next round'}</div></div></div>`;
+    who === 'me' ? (sfx.good(), buzz([15, 30, 15])) : (sfx.bad(), buzz(80));
+    const meW = res.filter(x => x === 'me').length, bW = res.filter(x => x === 'bot').length;
+    setTimeout(() => { if (r === 2 || meW === 2 || bW === 2) return finish(); r++; start(); }, 1600);
   };
   const scheduleBot = () => {
-    const t = rnd(B.t[0], B.t[1]) * 1000;
-    botTimer = setTimeout(() => {
-      if (Math.random() < B.miss) { status('Bot submitted · failed a test'); setTimeout(() => status('Bot is working…'), 1500); botTimer = setTimeout(() => endRound('bot'), rnd(8, 14) * 1000); }
-      else endRound('bot');
-    }, t);
+    botT = setTimeout(() => {
+      if (Math.random() < B.miss) { $('#st').textContent = `${B.name} submitted a wrong answer!`; botT = setTimeout(() => end('bot'), rnd(8, 14) * 1000); setTimeout(() => { const s = $('#st'); if (s && !locked) s.textContent = `${B.name} is trying again…`; }, 1800); }
+      else end('bot');
+    }, rnd(B.t[0], B.t[1]) * 1000);
   };
-  const startRound = () => {
-    locked = false; left = 90; t0 = Date.now(); hud(); status('Bot is working…');
-    $('#clock').textContent = '1:30';
-    const el = $('#pz');
-    stopPz = renderPuzzle(el, rounds[r], {
-      onSolve: () => endRound('me'),
-      onMiss: msg => { buzz(60); toast(msg); setTimeout(() => el.querySelectorAll('.shake').forEach(e => e.classList.remove('shake')), 400); },
-    });
-    el.querySelector('.pz').insertAdjacentHTML('afterbegin', `<div class="m s">Round ${r + 1} of ${rounds.length}</div>`);
-    const chk = el.querySelector('#check'); if (chk && chk.textContent === 'Check') chk.textContent = 'Submit';
-    tick = setInterval(() => {
-      left--; $('#clock').textContent = `${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`;
-      if (left <= 0) endRound('draw');
-    }, 1000);
+  const showCheck = () => {
+    foot.className = 'foot'; foot.innerHTML = `<button class="b3 good" id="chk" disabled>Submit</button>`;
+    $('#chk').onclick = async () => {
+      $('#chk').disabled = true; const ok = await ctl.check();
+      if (locked) return;
+      if (ok) return end('me');
+      sfx.bad(); buzz(80);
+      foot.className = 'foot bad';
+      foot.innerHTML = `<div class="fmsg"><span class="ic">${ic('x', 22, 'var(--bad)')}</span><div><div class="t">Not quite</div><div class="sub">The clock is still running. Try again!</div></div></div><button class="b3 bad" id="again">Try again</button>`;
+      $('#again').onclick = () => { showCheck(); ctl = mount(body, rounds[r], ok => { const c = $('#chk'); if (c) c.disabled = !ok; }); };
+    };
+  };
+  const start = () => {
+    locked = false; left = 90; t0 = Date.now(); hud(); body.scrollTop = 0;
+    $('#st').textContent = `Round ${r + 1} of 3 · ${B.name} is solving…`;
+    $('#tm').style.width = '100%'; $('#clock').textContent = '1:30';
+    showCheck();
+    ctl = mount(body, rounds[r], ok => { const c = $('#chk'); if (c) c.disabled = !ok; });
+    tick = setInterval(() => { left--; $('#tm').style.width = `${left / 90 * 100}%`; $('#clock').textContent = `${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`; if (left <= 0) end('draw'); }, 1000);
     scheduleBot();
   };
   const finish = () => {
     const me = res.filter(x => x === 'me').length, them = res.filter(x => x === 'bot').length;
-    const won = me > them;
-    const xp = 15 + me * 10;
-    S.xp += xp; markToday();
+    const xp = 5 + me * 5; addXp(xp); if (me > them) today().wins++;
+    const newDay = markToday();
     S.history.push({ opp: B.name, bot: true, me, them, when: day() }); save();
-    go(result, { botKey, me, them, xp, time: myTime, rounds, res });
+    go(result, { botKey, me, them, xp, time: myTime, rounds, res, newDay });
   };
-  cleanup = () => { clearTimeout(botTimer); clearInterval(tick); if (stopPz) stopPz(); };
-  $('#quit').onclick = () => go(battle);
-  startRound();
+  cleanup = () => { clearTimeout(botT); clearInterval(tick); };
+  $('#quit').onclick = () => sheet(`<div class="col center">${bit('sad', 80)}<div class="h2">Leave the battle?</div><div class="mute" style="font-weight:700">This match won't count.</div></div><button class="b3" data-k>Keep playing</button><button class="b3 text" data-e style="color:var(--bad)">Leave</button>`,
+    (b, c) => { $('[data-k]', b).onclick = c; $('[data-e]', b).onclick = () => { c(); go(battle); }; });
+  start();
 }
-
-/* ---------- result ---------- */
 function result(m) {
-  const B = BOTS[m.botKey];
-  const won = m.me > m.them, draw = m.me === m.them;
-  const withAlt = m.rounds.find(p => p.alt);
+  const B = BOTS[m.botKey]; const won = m.me > m.them, draw = m.me === m.them;
+  won ? sfx.win() : sfx.bad();
+  const alt = m.rounds.find(e => e.alt);
   const mm = Math.floor(m.time / 60), ss = String(Math.round(m.time % 60)).padStart(2, '0');
-  app.innerHTML = `<div class="view">
-    <div style="margin-top:20px"><div class="m s">Practice match · unranked</div><h1 class="t1" style="font-size:32px">${won ? 'You won' : draw ? 'Draw' : 'You lost'} ${m.me}–${m.them}</h1><div class="m">vs ${B.name} <span class="tag">BOT</span></div></div>
-    <div class="stats"><div><b>${mm}:${ss}</b><span class="m s">Your time</span></div><div><b>${m.me}/${m.res.length}</b><span class="m s">Rounds won</span></div><div><b>+${m.xp}</b><span class="m s">XP</span></div></div>
-    <div><div class="m s" style="margin-bottom:2px">Rounds</div>
-      ${m.res.map((w, i) => `<div class="li"><span class="ic">${i + 1}</span><span style="flex:1"><b>${esc(m.rounds[i].title)}</b></span><span class="m s">${w === 'me' ? 'You' : w === 'bot' ? 'Bot' : "Time's up"}</span></div>`).join('')}
+  app.innerHTML = `<div class="scroll col pad" style="padding-top:28px;padding-bottom:16px;gap:16px">
+      <div class="col center" style="gap:8px"><div class="pop-in">${won ? bit('cheer', 120, '#ffc53d') : bit('sad', 120)}</div>
+        <div class="h1" style="color:${won ? 'var(--gold-d)' : draw ? 'var(--ink)' : 'var(--bad)'}">${won ? 'You won!' : draw ? "It's a draw" : 'So close!'}</div>
+        <div class="mute" style="font-weight:800">${m.me}–${m.them} vs ${B.name} · practice match, unranked</div></div>
+      <div class="stats3">
+        <div class="sc" style="--c:var(--gold)"><div class="l">XP</div><div class="v">${ic('bolt', 20)}+${m.xp}</div></div>
+        <div class="sc" style="--c:var(--good)"><div class="l">Rounds</div><div class="v">${m.me}/${m.res.length}</div></div>
+        <div class="sc" style="--c:var(--gem)"><div class="l">Time</div><div class="v">${ic('clock', 20)}${mm}:${ss}</div></div>
+      </div>
+      ${alt ? `<div class="card col" style="gap:8px"><div class="h3">Another way to solve it</div>${codeBlock([alt.alt])}<div class="mute small" style="font-weight:700">A shorter answer using a Python built-in.</div></div>` : ''}
     </div>
-    ${withAlt ? `<div><div class="m s" style="margin-bottom:6px">Another way to solve “${esc(withAlt.title)}”</div>${codeHTML([withAlt.alt])}<div class="m s" style="margin-top:6px">A shorter solution using a built-in.</div></div>` : ''}
-    <div class="spacer"></div>
-    ${S.track === 'explorer' ? '' : '<button class="btn" id="human">Find a human opponent</button>'}
-    <button class="btn o" id="again">Rematch bot</button>
-    <button class="m" id="done" style="padding:6px">Back to Battle</button>
-  </div>`;
-  if ($('#human')) $('#human').onclick = () => go(matchmaking);
-  $('#again').onclick = () => go(duel, m.botKey);
-  $('#done').onclick = () => { S.tab = 'battle'; save(); go(battle); };
+    <div class="foot" style="border:0">${S.track === 'explorer' ? '' : '<button class="b3" id="h">Find a human opponent</button>'}<button class="b3 ghost" id="re">Rematch</button><button class="b3 text" id="bk">Back to Battle</button></div>`;
+  if ($('#h')) $('#h').onclick = () => go(matchmaking);
+  $('#re').onclick = () => go(vsIntro, m.botKey);
+  $('#bk').onclick = () => m.newDay ? go(streakScreen) : (S.tab = 'battle', go(battle));
 }
 
-/* ---------- ranks ---------- */
-let board = 'friends';
-function ranks() {
-  const n = { friends: 6, college: 9, india: 10 }[board];
-  const base = { friends: 1300, college: 1420, india: 2350 }[board];
-  const others = PEOPLE.slice(0, n).map((p, i) => ({ name: p, r: base - i * (board === 'india' ? 45 : 38) }));
-  const rows = [...others, { name: S.name + ' (you)', r: S.rating, me: true }].sort((a, b) => b.r - a.r);
-  app.innerHTML = `<div class="view">
-    <div><div class="m s">${TRACKS[S.track].name}</div><h1 class="t1">Ranks</h1></div>
-    <div class="seg">${[['friends', 'Friends'], ['college', 'College'], ['india', 'India']].map(([k, l]) => `<button data-r="${k}" class="${k === board ? 'on' : ''}">${l}</button>`).join('')}</div>
-    <div class="lb">${rows.map((x, i) => `<div class="li ${x.me ? 'me' : ''}"><span class="rank">${board === 'india' && x.me ? '1.2k' : i + 1}</span><span class="ic">${esc(x.name[0])}</span><span style="flex:1">${esc(x.name)}</span><span class="mono">${x.r.toLocaleString('en-IN')}</span></div>`).join('')}</div>
-    <p class="m s" style="margin:0">Only ranked human duels change rating. Sample names.</p>
-  </div>${tabs('ranks')}`;
-  bindTabs();
-  app.querySelectorAll('[data-r]').forEach(b => b.onclick = () => { board = b.dataset.r; ranks(); });
+/* ================= quests ================= */
+function quests() {
+  const t = today();
+  const Q = [
+    { id: 'xp', label: `Earn ${S.goal * 3} XP`, goal: S.goal * 3, val: t.xp, icon: 'bolt', c: 'var(--gold-d)' },
+    { id: 'lessons', label: 'Complete 2 lessons', goal: 2, val: t.lessons, icon: 'star', c: 'var(--pri)' },
+    { id: 'win', label: 'Win a battle', goal: 1, val: t.wins, icon: 'trophy', c: 'var(--fire)' },
+    { id: 'perfect', label: 'Finish a lesson with no mistakes', goal: 1, val: t.perfect, icon: 'target', c: 'var(--good)' },
+  ];
+  const h = 24 - new Date().getHours();
+  app.innerHTML = `${topbar()}<div class="scroll pad col" style="padding-top:16px;padding-bottom:24px">
+    <div class="card row" style="background:var(--fire);border:0;color:#fff;box-shadow:0 5px 0 #d96d06"><div style="flex:1"><div class="h2">Daily quests</div><div style="font-weight:700;opacity:.92">Finish quests to earn gems. Resets in ${h} hours.</div></div>${bit('cheer', 70, '#ffc53d')}</div>
+    <div class="card" style="padding:4px 14px">${Q.map(q => { const v = Math.min(q.val, q.goal), done = v >= q.goal, claimed = t.claimed[q.id]; return `<div class="li" style="align-items:center"><span style="color:${q.c}">${ic(q.icon, 34)}</span><div style="flex:1"><b style="font-size:15.5px">${esc(q.label)}</b><div class="qbar" style="margin-top:6px"><i style="width:${v / q.goal * 100}%"></i><span>${v} / ${q.goal}</span></div></div>
+      <button data-q="${q.id}" ${done && !claimed ? '' : 'disabled'} style="width:58px;display:grid;place-items:center">${claimed ? ic('check', 28, 'var(--good)') : ic('chest', 40, done ? '#e2a300' : '#d2d4e0')}</button></div>`; }).join('')}</div>
+    <div class="mute small" style="font-weight:700;text-align:center">Tap a gold chest to claim +10 gems.</div>
+  </div>${nav('quests')}`;
+  bindNav();
+  $$('[data-q]').forEach(b => b.onclick = () => { t.claimed[b.dataset.q] = true; S.gems += 10; save(); sfx.win(); go(quests); toast('+10 gems'); });
 }
 
-/* ---------- me ---------- */
-function me() {
-  const done = allLevels().filter(l => S.done[l.id]).length, total = allLevels().length;
+/* ================= league ================= */
+function league() {
+  const rows = [...LEAGUE.map(([n, x]) => ({ n, x })), { n: S.name, x: S.weekXp, me: true }].sort((a, b) => b.x - a.x);
+  const medal = ['#ffc53d', '#b8c0cc', '#e09a5a'];
+  app.innerHTML = `${topbar()}<div class="scroll pad col" style="padding-top:16px;padding-bottom:24px;gap:10px">
+    <div class="col center" style="gap:4px">${ic('shield', 72, '#e09a5a')}<div class="h1">Bronze League</div><div class="mute" style="font-weight:700">Top 5 move up to Silver · 3 days left</div></div>
+    <div>${rows.map((r, i) => `${i === 5 ? '<div class="zone">PROMOTION ZONE</div>' : ''}<div class="lrow ${r.me ? 'me' : ''}"><span class="lrank" style="${i < 3 ? `color:${medal[i]}` : ''}">${i + 1}</span><span class="av" style="background:${r.me ? 'var(--pri)' : AV_COLORS[i % AV_COLORS.length]}">${esc(r.n[0])}</span><b style="flex:1;${r.me ? 'color:var(--pri)' : ''}">${esc(r.n)}${r.me ? ' (you)' : ''}</b><span style="font-weight:800;color:var(--mute)">${fmt(r.x)} XP</span></div>`).join('')}</div>
+    <div class="mute small" style="font-weight:700;text-align:center">Earn XP from lessons and battles. Sample players.</div>
+  </div>${nav('league')}`;
+  bindNav();
+}
+
+/* ================= profile ================= */
+function profile() {
+  const nDone = Object.keys(S.done).filter(k => k.startsWith(S.track + ':')).length;
+  const nAll = units().reduce((a, u) => a + u.lessons.length, 0);
   const wins = S.history.filter(m => m.me > m.them).length;
-  app.innerHTML = `<div class="view">
-    <div class="row" style="justify-content:flex-start;gap:14px;margin-top:6px"><span class="ic" style="width:56px;height:56px;border-radius:50%;font-size:20px;font-family:Inter">${esc(S.name[0])}</span><div><h1 class="t1" style="font-size:24px">${esc(S.name)}</h1><div class="m">${TRACKS[S.track].name} track · ${TRACKS[S.track].lang}</div></div></div>
-    <div class="stats"><div><b>${S.xp.toLocaleString('en-IN')}</b><span class="m s">XP</span></div><div><b>${streak()}</b><span class="m s">Day streak</span></div><div><b>${S.track === 'explorer' ? wins : S.rating.toLocaleString('en-IN')}</b><span class="m s">${S.track === 'explorer' ? 'Wins' : 'Rating'}</span></div></div>
-    <div><div class="row" style="margin-bottom:8px"><b>Progress</b><span class="m s">${done}/${total} levels</span></div><div class="prog"><i style="width:${done / total * 100}%"></i></div></div>
-    ${S.track === 'pro' ? `<div class="box"><div class="row"><b>Job-ready score</b><span class="mono" style="font-size:20px;font-weight:600">${Math.min(100, 40 + done * 8)}</span></div><div class="m s" style="margin-top:4px">Based on levels solved, duel results and speed. Sample calculation.</div></div>` : ''}
-    <div class="hr"></div>
-    <button class="li" id="sw"><span class="ic">⇄</span><span style="flex:1"><b>Switch track</b><div class="m s">Explorer, Builder or Pro</div></span><span class="chev">›</span></button>
-    <button class="li" id="rs"><span class="ic">↺</span><span style="flex:1"><b>Reset demo</b><div class="m s">Clear progress on this device</div></span><span class="chev">›</span></button>
-    <p class="m s" style="margin-top:auto">Prototype. Progress is saved only in this browser.</p>
-  </div>${tabs('me')}`;
-  bindTabs();
-  $('#sw').onclick = () => go(onboard, 1, S.track);
-  let armed = false;
-  $('#rs').onclick = () => {
-    if (!armed) { armed = true; $('#rs b').textContent = 'Tap again to reset'; return; }
-    S = blank(); save(); go(onboard);
-  };
+  const ach = [['Wildfire', 'Reach a 14-day streak', streak(), 14, 'flame', 'var(--fire)'], ['Scholar', `Finish all ${nAll} lessons`, nDone, nAll, 'star', 'var(--pri)'], ['Duelist', 'Win 5 battles', wins, 5, 'trophy', 'var(--gold-d)']];
+  app.innerHTML = `${topbar()}<div class="scroll pad col" style="padding-top:16px;padding-bottom:24px">
+    <div class="row" style="gap:16px"><span class="av" style="width:76px;height:76px;font-size:32px;background:var(--pri)">${esc(S.name[0])}</span><div><div class="h1">${esc(S.name)}</div><div class="mute" style="font-weight:700">${TRACKS[S.track].name} track · ${S.goal} min a day</div></div></div>
+    <div class="h3">Statistics</div>
+    <div class="sgrid">
+      <div class="sbox">${ic('flame', 30, 'var(--fire)')}<div><b>${streak()}</b><span>Day streak</span></div></div>
+      <div class="sbox">${ic('bolt', 30, 'var(--gold-d)')}<div><b>${fmt(S.xp)}</b><span>Total XP</span></div></div>
+      <div class="sbox">${ic('shield', 30, '#e09a5a')}<div><b>Bronze</b><span>League</span></div></div>
+      <div class="sbox">${ic(S.track === 'pro' ? 'brief' : 'trophy', 30, 'var(--gem)')}<div><b>${S.track === 'pro' ? Math.min(100, 40 + nDone * 9) : wins}</b><span>${S.track === 'pro' ? 'Job-ready score' : 'Battles won'}</span></div></div>
+    </div>
+    <div class="h3">Achievements</div>
+    <div class="card" style="padding:4px 14px">${ach.map(([t, d, v, g, i, c]) => `<div class="li"><span style="color:${c}">${ic(i, 36)}</span><div style="flex:1"><div class="row between"><b>${t}</b><span class="mute small" style="font-weight:800">${Math.min(v, g)}/${g}</span></div><div class="qbar" style="margin:6px 0 4px;height:12px"><i style="width:${Math.min(v, g) / g * 100}%"></i></div><div class="mute small" style="font-weight:700">${d}</div></div></div>`).join('')}</div>
+    <div class="h3">Settings</div>
+    <div class="card" style="padding:0 14px">
+      <button class="li" id="sw">${ic('swap', 24, 'var(--pri)')}<b style="flex:1">Switch track</b><span class="mute">${TRACKS[S.track].name}</span></button>
+      <button class="li" id="snd">${ic('sound', 24, 'var(--pri)')}<b style="flex:1">Sound effects</b><span class="mute">${S.sound ? 'On' : 'Off'}</span></button>
+      <button class="li" id="rs">${ic('reset', 24, 'var(--bad)')}<b style="flex:1;color:var(--bad)">Reset demo</b></button>
+    </div>
+    <div class="mute small" style="font-weight:700;text-align:center">Prototype · progress is saved only in this browser</div>
+  </div>${nav('profile')}`;
+  bindNav();
+  $('#sw').onclick = trackSheet;
+  $('#snd').onclick = () => { S.sound = !S.sound; save(); go(profile); };
+  $('#rs').onclick = () => sheet(`<div class="col center"><div class="h2">Reset the demo?</div><div class="mute" style="font-weight:700">This clears all progress in this browser.</div></div><button class="b3 bad" data-y>Reset</button><button class="b3 text" data-n>Cancel</button>`,
+    (b, c) => { $('[data-n]', b).onclick = c; $('[data-y]', b).onclick = () => { c(); S = blank(); save(); go(onboard); }; });
 }
 
-const TAB = { home, learn, battle, ranks, me };
-go(S.track ? (TAB[S.tab] || home) : onboard);
+const TABS = { learn, battle, quests, league, profile };
+go(S.track ? (TABS[S.tab] || learn) : onboard);
 })();

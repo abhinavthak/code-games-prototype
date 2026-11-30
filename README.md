@@ -5,14 +5,12 @@ A mobile-web prototype of a coding games app with three tracks and 1v1 battles.
 **Live:** https://abhinavthak.github.io/code-games-prototype/
 
 ## What's in it
-- **Onboarding:** pick a goal: Explorer (school kids), Builder (college) or Pro (job seekers).
-- **Five tabs:** Home, Learn, Battle, Ranks, Me.
-- **Playable levels:**
-  - Explorer: block-based robot puzzles on a 5×5 grid
-  - Builder: fill-the-gap Python using a code keyboard
-  - Pro: predict-the-output, debugging and complexity questions (dark theme)
-- **Battles:** 3-round duels with a 90-second round timer. Quick match searches for 15 seconds, then offers a labelled practice bot (unranked). Explorer players only face bots.
-- **Result:** rounds summary, XP, and an alternative solution to compare.
+- **Learning path:** units of lesson nodes on a winding path, with a START marker, a popup to begin each lesson, locked nodes ahead and a treasure chest at the end of each unit.
+- **Mascot:** Bit the robot guides each exercise in a speech bubble.
+- **Lessons:** four exercise types: fill-the-blank word tiles, multiple choice, put lines in order, and robot block puzzles (Explorer). Each answer gets a green or red feedback bar; wrong answers cost a heart and come back at the end of the lesson.
+- **Rewards:** XP, streak (with a streak celebration), gems, hearts, daily quests with chests, and a weekly Bronze League.
+- **Battles:** 3-round races. Quick match searches for 15 seconds, then offers a labelled practice bot (unranked). Explorer players only face bots.
+- **Tracks:** Explorer (school kids), Builder (college), Pro (job seekers). Switch from the top-left chip.
 
 ## Notes
 - Static HTML, CSS and JS with no build step. Content lives in `content.js`.
