@@ -105,11 +105,12 @@ const UNITS = {
 };
 
 const BOTS = {
-  easy:   { name: 'Easy Bot',   color: '#2bc46b', delta: -200, t: [38, 60], miss: 0.35 },
-  medium: { name: 'Medium Bot', color: '#ff8a1f', delta: 0,    t: [24, 40], miss: 0.2 },
-  hard:   { name: 'Hard Bot',   color: '#ff4b6e', delta: 150,  t: [15, 26], miss: 0.12 },
-  expert: { name: 'Expert Bot', color: '#2d2f45', delta: 300,  t: [9, 16],  miss: 0.06 },
+  easy:   { name: 'Blip',   level: 'Easy',   bio: 'A sleepy slime. Takes its time.',      color: '#2bc46b', delta: -200, t: [38, 60], miss: 0.35 },
+  medium: { name: 'Glitch', level: 'Medium', bio: 'One eye, zero chill.',                 color: '#ff8a1f', delta: 0,    t: [24, 40], miss: 0.2 },
+  hard:   { name: 'Crash',  level: 'Hard',   bio: 'Fast, spiky and hates losing.',        color: '#ff4b6e', delta: 150,  t: [15, 26], miss: 0.12 },
+  expert: { name: 'Kernel', level: 'Expert', bio: 'The boss of all bugs.',                color: '#4b3fa8', delta: 300,  t: [9, 16],  miss: 0.06 },
 };
+Object.keys(BOTS).forEach(k => { BOTS[k].kind = k; });
 const TRACK_BOTS = { explorer: ['easy', 'medium'], builder: ['easy', 'medium', 'hard'], pro: ['medium', 'hard', 'expert'] };
 
 const LEAGUE = [['Aarav K', 420], ['Diya M', 365], ['Kabir S', 310], ['Ananya R', 284], ['Vihaan P', 240], ['Ishita G', 198], ['Arjun T', 176], ['Meera N', 150], ['Rohan D', 122], ['Saanvi B', 95], ['Kunal V', 64], ['Tara J', 30]];

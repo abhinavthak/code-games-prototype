@@ -20,7 +20,7 @@ const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch
 function seed() {
   S.days = Array.from({ length: 11 }, (_, i) => day(-(i + 1)));
   S.xp = 860; S.weekXp = 205; S.gems = 120; S.hearts = 5;
-  S.history = [{ opp: 'Easy Bot', bot: true, me: 2, them: 0, when: day(-2) }, { opp: 'Medium Bot', bot: true, me: 2, them: 1, when: day(-1) }];
+  S.history = [{ opp: 'Blip', bot: true, me: 2, them: 0, when: day(-2) }, { opp: 'Glitch', bot: true, me: 2, them: 1, when: day(-1) }];
 }
 function today() { if (!S.t || S.t.d !== day()) S.t = { d: day(), xp: 0, lessons: 0, wins: 0, perfect: 0, claimed: {} }; return S.t; }
 function streak() { const s = new Set(S.days); let n = 0, i = s.has(day()) ? 0 : -1; while (s.has(day(i))) { n++; i--; } return n; }
@@ -115,30 +115,41 @@ function mascot(mood = 'happy', size = 80, c = '#ff6b57') {
   </svg>`;
 }
 
-// Battle bots keep a robot look so they're clearly not your buddy
-function robo(mood = 'happy', size = 80, c = '#7c5cff') {
-  const d = `color-mix(in srgb, ${c} 72%, #000)`;
-  const eyes = mood === 'cheer'
-    ? '<path d="M34 45q6-8 12 0M54 45q6-8 12 0" stroke="#2d2f45" stroke-width="4" fill="none" stroke-linecap="round"/>'
-    : mood === 'sad'
-      ? '<ellipse cx="40" cy="46" rx="4" ry="4.5" fill="#2d2f45"/><ellipse cx="60" cy="46" rx="4" ry="4.5" fill="#2d2f45"/><path d="M33 37l10 3M67 37l-10 3" stroke="#2d2f45" stroke-width="3" stroke-linecap="round"/>'
-      : '<ellipse cx="40" cy="44" rx="4.5" ry="6" fill="#2d2f45"/><ellipse cx="60" cy="44" rx="4.5" ry="6" fill="#2d2f45"/><circle cx="41.5" cy="41.5" r="1.6" fill="#fff"/><circle cx="61.5" cy="41.5" r="1.6" fill="#fff"/>';
-  const mouth = mood === 'sad' ? '<path d="M43 58q7-5 14 0" stroke="#2d2f45" stroke-width="3.2" fill="none" stroke-linecap="round"/>'
-    : mood === 'cheer' ? '<path d="M41 52q9 12 18 0z" fill="#2d2f45"/><path d="M45 56q5 3 10 0" fill="#ff7c9a"/>'
-    : '<path d="M43 53q7 6 14 0" stroke="#2d2f45" stroke-width="3.2" fill="none" stroke-linecap="round"/>';
-  const arms = mood === 'cheer'
-    ? `<path d="M32 86 16 68M68 86l16-18" stroke="${c}" stroke-width="8" stroke-linecap="round"/>`
-    : mood === 'wave'
-      ? `<path d="M32 86l-12 10M68 86l14-18" stroke="${c}" stroke-width="8" stroke-linecap="round"/>`
-      : `<path d="M32 86l-12 10M68 86l12 10" stroke="${c}" stroke-width="8" stroke-linecap="round"/>`;
-  return `<svg width="${size}" height="${size * 1.1}" viewBox="0 0 100 110" aria-hidden="true">
-    <line x1="50" y1="9" x2="50" y2="21" stroke="${c}" stroke-width="4"/><circle cx="50" cy="8" r="6" fill="#ffc53d"/>
-    ${arms}
-    <rect x="31" y="80" width="38" height="26" rx="11" style="fill:${d}"/><rect x="31" y="78" width="38" height="24" rx="11" fill="${c}"/>
-    <rect x="14" y="22" width="72" height="60" rx="22" style="fill:${d}"/><rect x="14" y="18" width="72" height="60" rx="22" fill="${c}"/>
-    <rect x="23" y="27" width="54" height="40" rx="14" fill="#fff"/>
-    ${eyes}${mouth}
-    <circle cx="30" cy="56" r="3.5" fill="#ff9eb5" opacity=".8"/><circle cx="70" cy="56" r="3.5" fill="#ff9eb5" opacity=".8"/>
+// Practice bots are "glitch monsters" — the bugs Bugsy squashes. One character per difficulty.
+function monster(mood = 'happy', size = 80, B = BOTS.medium) {
+  const c = B.color, k = B.kind, ink = '#2d2f45', d = `color-mix(in srgb, ${c} 68%, #000)`;
+  const body = 'M18 98C14 56 30 26 60 26s46 30 42 72q-6 8-14 0-8 10-16 0-6 8-12 0-6 8-12 0-8 10-16 0-8 8-14 0z';
+  const sad = mood === 'sad';
+  let top = '', face = '';
+  if (k === 'easy') { // Blip: sleepy little slime with a sprout
+    top = `<path d="M60 27q-1-10 3-15" stroke="#1f9f55" stroke-width="3" fill="none" stroke-linecap="round"/><ellipse cx="68" cy="12" rx="7" ry="4" fill="#7be3a2" transform="rotate(-20 68 12)"/><ellipse cx="55" cy="14" rx="6" ry="3.5" fill="#7be3a2" transform="rotate(25 55 14)"/>`;
+    face = `<circle cx="47" cy="60" r="6.5" fill="${ink}"/><circle cx="73" cy="60" r="6.5" fill="${ink}"/><path d="M39 59a8 8 0 0 1 16 0zM65 59a8 8 0 0 1 16 0z" fill="${c}"/><path d="M40 59h14M66 59h14" stroke="${d}" stroke-width="2.5" stroke-linecap="round"/>
+      ${sad ? `<path d="M53 80q7-5 14 0" stroke="${ink}" stroke-width="3" fill="none" stroke-linecap="round"/>` : `<path d="M54 75q6 5 12 0" stroke="${ink}" stroke-width="3" fill="none" stroke-linecap="round"/>`}
+      <text x="94" y="30" font-family="Nunito,sans-serif" font-weight="900" font-size="14" fill="${d}" opacity=".7">z</text><text x="102" y="20" font-family="Nunito,sans-serif" font-weight="900" font-size="10" fill="${d}" opacity=".5">z</text>`;
+  } else if (k === 'medium') { // Glitch: one-eyed cyclops with little horns
+    top = `<path d="M40 36 36 18l14 12zM80 36l4-18-14 12z" style="fill:${d}"/>`;
+    face = `<circle cx="60" cy="56" r="16" fill="#fff"/><circle cx="${sad ? 60 : 63}" cy="${sad ? 61 : 57}" r="8.5" fill="${ink}"/><circle cx="${sad ? 63 : 66}" cy="${sad ? 58 : 54}" r="3" fill="#fff"/>
+      ${sad ? `<path d="M44 52a16 16 0 0 1 32 0z" fill="${c}"/><path d="M52 84q8-6 16 0" stroke="${ink}" stroke-width="3" fill="none" stroke-linecap="round"/>`
+            : `<path d="M46 79q14 11 28 0" stroke="${ink}" stroke-width="3.2" fill="none" stroke-linecap="round"/><path d="M55 82.5h6v5h-6z" fill="#fff" stroke="${ink}" stroke-width="1.5"/>`}`;
+  } else if (k === 'hard') { // Crash: spiky and fired up
+    top = `<path d="M34 38 38 16l12 13 10-17 10 17 12-13 4 22z" style="fill:${d}"/>`;
+    face = `<circle cx="47" cy="60" r="9" fill="#fff"/><circle cx="73" cy="60" r="9" fill="#fff"/><circle cx="49" cy="62" r="4.5" fill="${ink}"/><circle cx="71" cy="62" r="4.5" fill="${ink}"/>
+      <path d="${sad ? 'M37 52l17-4M83 52l-17-4' : 'M37 47l18 7M83 47l-18 7'}" stroke="${ink}" stroke-width="4" stroke-linecap="round"/>
+      ${sad ? `<path d="M52 84q8-6 16 0" stroke="${ink}" stroke-width="3" fill="none" stroke-linecap="round"/>`
+            : `<rect x="46" y="76" width="28" height="9" rx="4" fill="${ink}"/><path d="M50 76l3 5 3-5zM64 76l3 5 3-5z" fill="#fff"/>`}`;
+  } else { // Kernel: the boss, with a crown and a visor
+    top = `<path d="M44 30V15l8 6 8-10 8 10 8-6v15z" fill="#ffc53d"/><circle cx="60" cy="15" r="2.4" fill="#ff4b6e"/>`;
+    face = `<rect x="30" y="48" width="60" height="20" rx="10" fill="#15172a"/><rect x="${sad ? 43 : 42}" y="${sad ? 57 : 53}" width="9" height="${sad ? 5 : 9}" fill="#5ef0ff"/><rect x="${sad ? 68 : 69}" y="${sad ? 57 : 53}" width="9" height="${sad ? 5 : 9}" fill="#5ef0ff"/>
+      ${sad ? `<path d="M52 84q8-6 16 0" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round" opacity=".85"/>` : `<path d="M50 79q10 6 20-2" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round" opacity=".85"/>`}`;
+  }
+  return `<svg width="${size}" height="${size}" viewBox="0 0 120 120" aria-hidden="true">
+    <ellipse cx="60" cy="112" rx="34" ry="4.5" fill="#000" opacity=".07"/>
+    ${top}
+    <path d="${body}" transform="translate(0 4)" style="fill:${d}"/><path d="${body}" fill="${c}"/>
+    <rect x="102" y="48" width="8" height="8" fill="${c}"/><rect x="111" y="58" width="5" height="5" fill="${c}" opacity=".7"/><rect x="5" y="68" width="7" height="7" fill="${c}" opacity=".8"/><rect x="11" y="80" width="4" height="4" fill="${c}" opacity=".6"/>
+    <ellipse cx="42" cy="42" rx="9" ry="5" fill="#fff" opacity=".25" transform="rotate(-30 42 42)"/>
+    ${face}
+    ${k !== 'expert' ? '<ellipse cx="36" cy="72" rx="5" ry="3" fill="#ff9eb5" opacity=".8"/><ellipse cx="84" cy="72" rx="5" ry="3" fill="#ff9eb5" opacity=".8"/>' : ''}
   </svg>`;
 }
 const say = (text, mood = 'happy', size = 70) => `<div class="say">${mascot(mood, size)}<div class="bubble">${esc(text)}</div></div>`;
@@ -527,7 +538,7 @@ function battle() {
       <div style="flex:none">${mascot('cheer', 84)}</div>
     </div>
     <div class="row between"><div class="h3">Practice with a bot</div><span class="tag">UNRANKED</span></div>
-    <div class="botcards">${TRACK_BOTS[S.track].map(k => { const B = BOTS[k]; return `<button class="press botcard" data-b="${k}">${robo('happy', 54, B.color)}<b>${B.name.replace(' Bot', '')}</b><span>~${fmt(S.rating + B.delta)}</span></button>`; }).join('')}</div>
+    <div class="botcards">${TRACK_BOTS[S.track].map(k => { const B = BOTS[k]; return `<button class="press botcard" data-b="${k}">${monster('happy', 76, B)}<b>${B.name}</b><span>${B.level} · ~${fmt(S.rating + B.delta)}</span></button>`; }).join('')}</div>
     <button class="press li" id="fr" style="padding:12px 14px;border-top-width:2px"><span class="av" style="background:var(--gem)">${ic('user', 24)}</span><span style="flex:1"><b style="font-size:16px">Challenge a friend</b><div class="mute small" style="font-weight:700">Send a puzzle and race their time</div></span><span class="tag pri">SOON</span></button>
     <div class="h3">Recent battles</div>
     <div>${S.history.length ? S.history.slice(-5).reverse().map(m => { const w = m.me > m.them, d = m.me === m.them; return `<div class="li"><span class="av" style="background:${w ? 'var(--good)' : d ? 'var(--mute)' : 'var(--bad)'}">${w ? 'W' : d ? 'D' : 'L'}</span><span style="flex:1"><b>${esc(m.opp)}</b> ${m.bot ? '<span class="tag">BOT</span>' : ''}<div class="mute small" style="font-weight:700">${m.when === day() ? 'Today' : esc(m.when)}</div></span><b style="font-size:18px">${m.me}–${m.them}</b></div>`; }).join('') : '<div class="mute">No battles yet.</div>'}</div>
@@ -555,8 +566,8 @@ function matchmaking() {
     sec++; const s = $('#sec'); if (s) s.textContent = `0:${String(sec).padStart(2, '0')}`;
     if (sec >= offerAt && !closeSheet) {
       buzz(20);
-      closeSheet = sheet(`<div class="say">${robo('happy', 64, B.color)}<div class="bubble">No one's free right now. Want to play me instead?</div></div>
-        <div class="card row"><div style="flex:1"><b style="font-size:16px">${B.name}</b> <span class="tag">BOT</span><div class="mute small" style="font-weight:700">About ${fmt(S.rating + B.delta)} · solves in ~${B.t[0]}–${B.t[1]} s · won't change your rating</div></div></div>
+      closeSheet = sheet(`<div class="say">${monster('happy', 76, B)}<div class="bubble">No one's free right now. I'm ${esc(B.name)} — want to race me instead?</div></div>
+        <div class="card row"><div style="flex:1"><b style="font-size:16px">${B.name}</b> <span class="tag">BOT</span> <span class="tag pri">${B.level.toUpperCase()}</span><div class="mute small" style="font-weight:700">About ${fmt(S.rating + B.delta)} · solves in ~${B.t[0]}–${B.t[1]} s · won't change your rating</div></div></div>
         <button class="b3" data-p>Play ${B.name}</button><button class="b3 ghost" data-w>Keep searching</button>`,
         (b, c) => { $('[data-p]', b).onclick = () => { c(); go(vsIntro, rec); }; $('[data-w]', b).onclick = () => { c(); closeSheet = null; offerAt = sec + 15; }; });
     }
@@ -570,7 +581,7 @@ function vsIntro(botKey) {
     <div class="vs pop-in" style="width:100%;max-width:360px">
       <div class="col center" style="gap:6px">${mascot('cheer', 96)}<b style="font-size:17px">You</b></div>
       <div style="font-size:40px;font-weight:900">VS</div>
-      <div class="col center" style="gap:6px">${robo('happy', 96, B.color)}<b style="font-size:17px">${B.name}</b><span class="tag" style="background:rgba(255,255,255,.2);color:#fff">BOT</span></div>
+      <div class="col center" style="gap:6px">${monster('happy', 110, B)}<b style="font-size:17px">${B.name}</b><span class="tag" style="background:rgba(255,255,255,.2);color:#fff">${B.level.toUpperCase()} BOT</span><span style="font-weight:700;opacity:.85;font-size:13px;max-width:150px;text-align:center">${esc(B.bio)}</span></div>
     </div>
     <div style="font-weight:800;opacity:.9">3 rounds · first to solve wins the round</div>
   </div>`;
@@ -585,7 +596,7 @@ function duel(botKey) {
       <div class="vs">
         <div class="row">${mascot('happy', 40)}<div><b>You</b><div class="pips" id="pm"></div></div></div>
         <div class="col center" style="gap:0"><div class="h2" id="score">0–0</div><button class="mute small" id="quit" style="font-weight:800">Leave</button></div>
-        <div class="row" style="justify-content:flex-end;text-align:right"><div><b>${B.name.replace(' Bot', '')}</b> <span class="tag">BOT</span><div class="pips" id="pb2" style="justify-content:flex-end"></div></div>${robo('happy', 40, B.color)}</div>
+        <div class="row" style="justify-content:flex-end;text-align:right"><div><b>${B.name}</b> <span class="tag">BOT</span><div class="pips" id="pb2" style="justify-content:flex-end"></div></div>${monster('happy', 40, B)}</div>
       </div>
       <div class="row"><div class="timer" style="flex:1"><i id="tm" style="width:100%"></i></div><b class="small" id="clock" style="width:34px;text-align:right">1:30</b></div>
       <div class="mute small" id="st" style="font-weight:800">${B.name} is solving…</div>

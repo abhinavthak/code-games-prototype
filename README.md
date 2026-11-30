@@ -6,7 +6,7 @@ A mobile-web prototype of a coding games app with three tracks and 1v1 battles.
 
 ## What's in it
 - **Learning path:** units of lesson nodes on a winding path, with a START marker, a popup to begin each lesson, locked nodes ahead and a treasure chest at the end of each unit.
-- **Mascot:** Bugsy, a friendly bug in nerdy glasses with `{ }` on its shell, guides each exercise and reacts to how you do. Battle bots keep a robot look so they read as opponents.
+- **Mascot:** Bugsy, a friendly bug in nerdy glasses with `{ }` on its shell, guides each exercise and reacts to how you do. Practice bots are "glitch monsters", one per difficulty: Blip (easy), Glitch (medium), Crash (hard) and Kernel (expert).
 - **Lessons:** four exercise types: fill-the-blank word tiles, multiple choice, put lines in order, and robot block puzzles (Explorer). Each answer gets a green or red feedback bar; wrong answers cost a heart and come back at the end of the lesson.
 - **Rewards:** XP, streak (with a streak celebration), gems, hearts, daily quests with chests, and a weekly Bronze League.
 - **Battles:** 3-round races. Quick match searches for 15 seconds, then offers a labelled practice bot (unranked). Explorer players only face bots.
