@@ -16,6 +16,9 @@ A mobile-web prototype of a coding games app with three tracks and 1v1 battles.
   - **Bug Hunt:** 5 buggy programs in 2 minutes. Tap the broken line, then pick the fix. Wrong taps cost 5 s.
 - **Boss battles:** each unit ends with a glitch-monster boss instead of a chest. Correct answers deal damage (critical hits under 10 s), wrong or slow answers cost you one of 3 hearts. Beat the boss to unlock the next unit and earn 30 gems.
 - **Bug exercises in lessons:** "find the bug" questions are mixed into the regular lessons.
+- **PvP timer:** a countdown clock sits between the players in every match and turns orange at 20 s and red (pulsing, with ticks) in the last 10 s.
+- **Match report:** after every PvP match: average solve times, first-try solves, wrong submits, a round-by-round breakdown, strong points and weak points by topic and skill, plus a button to practise the weakest unit.
+- **Pro track:** every lesson and boss is unlocked from the start.
 - **Tracks:** Explorer (school kids), Builder (college), Pro (job seekers). Switch from the top-left chip.
 
 ## Notes

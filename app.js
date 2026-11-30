@@ -27,6 +27,7 @@ function streak() { const s = new Set(S.days); let n = 0, i = s.has(day()) ? 0 :
 function addXp(n) { S.xp += n; S.weekXp += n; today().xp += n; }
 function markToday() { const first = !S.days.includes(day()); if (first) S.days.push(day()); return first; }
 const units = () => UNITS[S.track];
+Object.values(UNITS).forEach(us => us.forEach((u, ui) => u.lessons.forEach(l => l.ex.forEach(e => { e._unit = u.title; e._ui = ui; }))));
 const allEx = () => units().flatMap(u => u.lessons.flatMap(l => l.ex));
 const lid = (ui, li) => `${S.track}:${ui}:${li}`;
 
@@ -261,14 +262,15 @@ let openNode = null;
 function nodeList() {
   // flatten lessons + a chest after each unit, with lock state
   const out = []; let prevDone = true;
+  const all = S.track === 'pro'; // Pro: every stage is open, so job seekers can jump to any topic
   units().forEach((u, ui) => {
     u.lessons.forEach((l, li) => {
       const id = lid(ui, li), done = !!S.done[id];
-      out.push({ kind: 'lesson', ui, li, id, l, u, done, open: prevDone && !done, locked: !prevDone && !done });
+      out.push({ kind: 'lesson', ui, li, id, l, u, done, open: (prevDone || all) && !done, locked: !all && !prevDone && !done });
       prevDone = prevDone && done;
     });
     const cid = `${S.track}:chest:${ui}`;
-    out.push({ kind: 'boss', ui, id: cid, u, done: !!S.chests[cid], open: prevDone && !S.chests[cid], locked: !prevDone });
+    out.push({ kind: 'boss', ui, id: cid, u, done: !!S.chests[cid], open: (prevDone || all) && !S.chests[cid], locked: !all && !prevDone });
     prevDone = prevDone && !!S.chests[cid];
   });
   return out;
@@ -277,6 +279,7 @@ function learn() {
   const nodes = nodeList();
   const cur = nodes.find(n => n.open && n.kind === 'lesson');
   app.innerHTML = `${topbar()}<div class="scroll pad" id="pathScroll">
+    ${S.track === 'pro' ? `<div class="card row" style="margin-top:14px;padding:10px 14px;background:var(--pri-l);border-color:#d9cfff">${ic('bolt', 22, 'var(--pri)')}<b style="flex:1;color:var(--pri-d)">All stages unlocked. Jump to any topic or boss.</b></div>` : ''}
     ${units().map((u, ui) => {
       const [c, d] = UNIT_COLORS[ui % UNIT_COLORS.length];
       const ns = nodes.filter(n => n.ui === ui);
@@ -628,15 +631,15 @@ function duel(botKey, opp) {
   const B = BOTS[botKey];
   const oName = opp ? first(opp.name) : B.name;
   const rounds = shuffle(allEx()).slice(0, 3);
-  const res = []; let r = 0, left = 90, myTime = 0, t0 = 0, botT = null, tick = null, locked = false, ctl;
+  const res = [], log = []; let r = 0, left = 90, myTime = 0, t0 = 0, botT = null, tick = null, locked = false, ctl, wrong = 0;
   app.innerHTML = `<div style="padding:max(12px,env(safe-area-inset-top)) var(--gx) 10px;display:flex;flex-direction:column;gap:10px;border-bottom:2px solid var(--line)">
       <div class="vs">
         <div class="row">${mascot('happy', 40)}<div><b>You</b><div class="pips" id="pm"></div></div></div>
-        <div class="col center" style="gap:0"><div class="h2" id="score">0–0</div><button class="mute small" id="quit" style="font-weight:800">Leave</button></div>
+        <div class="col center" style="gap:4px"><div class="h2" id="score">0–0</div><div class="clockp" id="clockp">${ic('clock', 16)}<span id="clock">1:30</span></div></div>
         <div class="row" style="justify-content:flex-end;text-align:right"><div><b>${esc(oName)}</b> ${opp ? '' : '<span class="tag">BOT</span>'}<div class="pips" id="pb2" style="justify-content:flex-end"></div></div>${opp ? avatar(opp, 40) : monster('happy', 40, B)}</div>
       </div>
-      <div class="row"><div class="timer" style="flex:1"><i id="tm" style="width:100%"></i></div><b class="small" id="clock" style="width:34px;text-align:right">1:30</b></div>
-      <div class="mute small" id="st" style="font-weight:800">${esc(oName)} is solving…</div>
+      <div class="timer"><i id="tm" style="width:100%"></i></div>
+      <div class="row between"><div class="mute small" id="st" style="font-weight:800">${esc(oName)} is solving…</div><button class="mute small" id="quit" style="font-weight:800">Leave</button></div>
     </div>
     <div class="scroll" id="body"></div><div class="foot" id="foot"></div>`;
   const body = $('#body'), foot = $('#foot');
@@ -646,6 +649,7 @@ function duel(botKey, opp) {
     if (locked) return; locked = true; clearTimeout(botT); clearInterval(tick);
     res[r] = who; hud();
     const secs = (Date.now() - t0) / 1000; myTime += secs;
+    log.push({ ex: rounds[r], who, secs, wrong });
     foot.className = `foot ${who === 'me' ? 'good' : 'bad'}`;
     foot.innerHTML = `<div class="fmsg"><span class="ic">${ic(who === 'me' ? 'check' : 'x', 24, who === 'me' ? 'var(--good)' : 'var(--bad)')}</span><div><div class="t">${who === 'me' ? `Round ${r + 1} is yours!` : who === 'bot' ? `${esc(oName)} solved it first` : "Time's up"}</div><div class="sub">${who === 'me' ? `Solved in ${Math.round(secs)} s` : 'On to the next round'}</div></div></div>`;
     who === 'me' ? (sfx.good(), buzz([15, 30, 15])) : (sfx.bad(), buzz(80));
@@ -668,19 +672,25 @@ function duel(botKey, opp) {
       $('#chk').disabled = true; const ok = await ctl.check();
       if (locked) return;
       if (ok) return end('me');
-      sfx.bad(); buzz(80);
+      wrong++; sfx.bad(); buzz(80);
       foot.className = 'foot bad';
       foot.innerHTML = `<div class="fmsg"><span class="ic">${ic('x', 22, 'var(--bad)')}</span><div><div class="t">Not quite</div><div class="sub">The clock is still running. Try again!</div></div></div><button class="b3 bad" id="again">Try again</button>`;
       $('#again').onclick = () => { showCheck(); ctl = mount(body, rounds[r], ok => { const c = $('#chk'); if (c) c.disabled = !ok; }); };
     };
   };
   const start = () => {
-    locked = false; left = 90; t0 = Date.now(); hud(); body.scrollTop = 0;
+    locked = false; left = 90; t0 = Date.now(); wrong = 0; hud(); body.scrollTop = 0;
+    $('#clockp').classList.remove('warn', 'danger');
     $('#st').textContent = `Round ${r + 1} of 3 · ${oName} is solving…`;
     $('#tm').style.width = '100%'; $('#clock').textContent = '1:30';
     showCheck();
     ctl = mount(body, rounds[r], ok => { const c = $('#chk'); if (c) c.disabled = !ok; });
-    tick = setInterval(() => { left--; $('#tm').style.width = `${left / 90 * 100}%`; $('#clock').textContent = `${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`; if (left <= 0) end('draw'); }, 1000);
+    tick = setInterval(() => {
+      left--; $('#tm').style.width = `${left / 90 * 100}%`; $('#clock').textContent = `${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`;
+      const cp = $('#clockp'); cp.classList.toggle('warn', left <= 20 && left > 10); cp.classList.toggle('danger', left <= 10);
+      if (left <= 5 && left > 0) tone([[880, .05, 'sine', .05]]);
+      if (left <= 0) end('draw');
+    }, 1000);
     scheduleBot();
   };
   const finish = () => {
@@ -692,12 +702,48 @@ function duel(botKey, opp) {
     // `ai` is an internal flag only (never shown in the UI) so analytics can tell these matches apart
     S.history.push(opp ? { opp: opp.name, bot: false, ranked: true, ai: true, delta, me, them, when: day() } : { opp: B.name, bot: true, me, them, when: day() });
     save();
-    go(result, { botKey, opp, delta, me, them, xp, time: myTime, rounds, res, newDay });
+    go(result, { botKey, opp, delta, me, them, xp, time: myTime, rounds, res, newDay, log, oName });
   };
   cleanup = () => { clearTimeout(botT); clearInterval(tick); };
   $('#quit').onclick = () => sheet(`<div class="col center">${mascot('sad', 80)}<div class="h2">Leave the battle?</div><div class="mute" style="font-weight:700">${opp ? 'Leaving a ranked match counts as a loss.' : "This match won't count."}</div></div><button class="b3" data-k>Keep playing</button><button class="b3 text" data-e style="color:var(--bad)">Leave</button>`,
     (b, c) => { $('[data-k]', b).onclick = c; $('[data-e]', b).onclick = () => { c(); if (opp) { S.rating -= 12; S.history.push({ opp: opp.name, bot: false, ranked: true, ai: true, delta: -12, me: 0, them: 2, when: day() }); save(); } go(battle); }; });
   start();
+}
+
+/* ----- post-match report: round breakdown, strong points, weak points ----- */
+const SKILL = { slot: 'Writing code', choice: 'Reading code', order: 'Code structure', bug: 'Debugging', grid: 'Planning steps' };
+function matchReport(m) {
+  const log = m.log || [], who = m.oName || 'Opponent';
+  if (!log.length) return '';
+  const strong = [], weak = [];
+  log.forEach((L, i) => {
+    const t = Math.round(L.secs), topic = `${L.ex._unit} · ${SKILL[L.ex.type]}`, tries = L.wrong;
+    if (L.who === 'me') {
+      if (tries >= 2) weak.push({ topic, ui: L.ex._ui, why: `Round ${i + 1}: you won, but it took ${tries + 1} tries` });
+      else strong.push({ topic, why: `Round ${i + 1}: solved in ${t} s${tries ? ' after one retry' : ' on the first try'}${t <= 20 ? ' (fast!)' : ''}` });
+    } else if (L.who === 'bot') weak.push({ topic, ui: L.ex._ui, why: `Round ${i + 1}: ${who} solved it first in ${t} s${tries ? ` · you had ${tries} wrong ${tries > 1 ? 'tries' : 'try'}` : ''}` });
+    else weak.push({ topic, ui: L.ex._ui, why: `Round ${i + 1}: nobody solved it in 90 s` });
+  });
+  const mine = log.filter(L => L.who === 'me'), theirs = log.filter(L => L.who === 'bot');
+  const avg = a => a.length ? Math.round(a.reduce((x, L) => x + L.secs, 0) / a.length) : null;
+  const firstTry = log.filter(L => L.who === 'me' && !L.wrong).length;
+  const totalWrong = log.reduce((x, L) => x + L.wrong, 0);
+  const tip = weak.length ? weak[0] : null;
+  const unitName = tip ? units()[tip.ui]?.title : '';
+  const row = (L, i) => `<div class="rrow"><span class="rn">${i + 1}</span><div style="flex:1;min-width:0"><b>${esc(L.ex._unit)}</b><div class="mute small" style="font-weight:700">${SKILL[L.ex.type]}</div></div><span class="mono small" style="font-weight:700">${Math.round(L.secs)} s</span><span class="rp ${L.who === 'me' ? 'w' : L.who === 'bot' ? 'l' : 'd'}">${L.who === 'me' ? 'You' : L.who === 'bot' ? esc(who) : 'Draw'}</span></div>`;
+  return `<div class="card col" style="gap:14px">
+    <div class="h3">Match report</div>
+    <div class="sgrid">
+      <div class="sbox">${ic('clock', 26, 'var(--gem)')}<div><b>${avg(mine) != null ? avg(mine) + ' s' : '–'}</b><span>Your avg solve</span></div></div>
+      <div class="sbox">${ic('clock', 26, 'var(--bad)')}<div><b>${avg(theirs) != null ? avg(theirs) + ' s' : '–'}</b><span>${esc(who)}'s avg</span></div></div>
+      <div class="sbox">${ic('target', 26, 'var(--good)')}<div><b>${firstTry}/${log.length}</b><span>First-try solves</span></div></div>
+      <div class="sbox">${ic('x', 22, 'var(--bad)')}<div><b>${totalWrong}</b><span>Wrong submits</span></div></div>
+    </div>
+    <div class="col" style="gap:0">${log.map(row).join('')}</div>
+    <div class="rep good"><div class="rh">${ic('check', 18)} Strong points</div>${strong.length ? strong.map(s => `<div class="ri"><b>${esc(s.topic)}</b><span>${esc(s.why)}</span></div>`).join('') : '<div class="ri"><span>No round won yet. Keep going, every match helps.</span></div>'}</div>
+    <div class="rep bad"><div class="rh">${ic('target', 18)} Work on</div>${weak.length ? weak.map(s => `<div class="ri"><b>${esc(s.topic)}</b><span>${esc(s.why)}</span></div>`).join('') : '<div class="ri"><span>No weak spots this match. Try a harder opponent!</span></div>'}</div>
+    ${tip ? `<button class="b3 ghost" id="prac" data-ui="${tip.ui}">Practice ${esc(unitName)}</button>` : ''}
+  </div>`;
 }
 function result(m) {
   const B = BOTS[m.botKey], o = m.opp; const won = m.me > m.them, draw = m.me === m.them;
@@ -715,11 +761,13 @@ function result(m) {
         <div class="sc" style="--c:var(--gem)"><div class="l">Time</div><div class="v">${ic('clock', 20)}${mm}:${ss}</div></div>
       </div>
       ${o ? `<div class="card row">${ic('shield', 30, 'var(--pri)')}<div style="flex:1"><b>New rating: ${fmt(S.rating)}</b><div class="mute small" style="font-weight:700">${d > 0 ? 'Nice climb. Keep the streak going!' : d < 0 ? 'Shake it off and queue again.' : 'Even match.'}</div></div></div>` : ''}
+      ${matchReport(m)}
       ${alt ? `<div class="card col" style="gap:8px"><div class="h3">Another way to solve it</div>${codeBlock([alt.alt])}<div class="mute small" style="font-weight:700">A shorter answer using a Python built-in.</div></div>` : ''}
     </div>
     <div class="foot" style="border:0">${o ? '<button class="b3" id="h">Play again</button>' : `${S.track === 'explorer' ? '' : '<button class="b3" id="h">Quick match</button>'}<button class="b3 ghost" id="re">Rematch</button>`}<button class="b3 text" id="bk">Back to Battle</button></div>`;
   if ($('#h')) $('#h').onclick = () => go(matchmaking);
   if ($('#re')) $('#re').onclick = () => go(vsIntro, m.botKey);
+  if ($('#prac')) $('#prac').onclick = () => go(lesson, +$('#prac').dataset.ui, 0);
   $('#bk').onclick = () => m.newDay ? go(streakScreen) : (S.tab = 'battle', go(battle));
 }
 

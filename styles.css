@@ -253,3 +253,21 @@ svg{display:block}
 @keyframes dmg{from{transform:translate(-50%,0) scale(.8);opacity:1}30%{transform:translate(-50%,-10px) scale(1.15)}to{transform:translate(-50%,-44px) scale(1);opacity:0}}
 .hit{animation:shake .35s}
 .opts .tile.fixt{display:block}
+
+/* pvp clock */
+.clockp{display:flex;align-items:center;gap:5px;padding:4px 10px;border-radius:99px;background:var(--soft);font:700 15px "JetBrains Mono",monospace;color:var(--ink);transition:background .2s,color .2s}
+.clockp.warn{background:#fff1dc;color:#c46a00}
+.clockp.danger{background:var(--bad-l);color:var(--bad-d)}
+@media(prefers-reduced-motion:no-preference){.clockp.danger{animation:pulse .9s ease-in-out infinite}}
+/* match report */
+.rrow{display:flex;align-items:center;gap:10px;padding:9px 0}
+.rrow+.rrow{border-top:2px solid var(--line)}
+.rn{width:26px;height:26px;border-radius:8px;background:var(--soft);display:grid;place-items:center;font-weight:900;font-size:13px;color:var(--mute);flex:none}
+.rp{font-size:12px;font-weight:900;border-radius:8px;padding:3px 8px;white-space:nowrap}
+.rp.w{background:var(--good-l);color:var(--good-d)}.rp.l{background:var(--bad-l);color:var(--bad-d)}.rp.d{background:var(--soft);color:var(--mute)}
+.rep{border-radius:14px;padding:12px 14px;display:flex;flex-direction:column;gap:8px}
+.rep.good{background:var(--good-l)}.rep.bad{background:var(--bad-l)}
+.rh{display:flex;align-items:center;gap:6px;font-weight:900;font-size:15px}
+.rep.good .rh{color:var(--good-d)}.rep.bad .rh{color:var(--bad-d)}
+.ri b{display:block;font-size:14.5px}
+.ri span{font-size:13px;font-weight:700;color:var(--mute)}
