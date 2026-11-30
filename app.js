@@ -287,7 +287,7 @@ function renderGrid(el, p, h) {
 /* ---------- level screen ---------- */
 function level(p, opts = {}) {
   const lv = allLevels(); const idx = lv.indexOf(p);
-  app.innerHTML = `<div class="top" style="padding:max(14px,env(safe-area-inset-top)) 18px 0"><button class="x" id="close">✕</button><div class="prog" style="flex:1"><i style="width:${opts.daily ? 100 : (idx + 1) / lv.length * 100}%"></i></div><span class="m s">${opts.daily ? 'Daily' : `${idx + 1}/${lv.length}`}</span></div>
+  app.innerHTML = `<div class="top" style="padding:max(14px,env(safe-area-inset-top)) var(--gx) 0"><button class="x" id="close">✕</button><div class="prog" style="flex:1"><i style="width:${opts.daily ? 100 : (idx + 1) / lv.length * 100}%"></i></div><span class="m s">${opts.daily ? 'Daily' : `${idx + 1}/${lv.length}`}</span></div>
     <div id="pz" style="flex:1;display:flex;flex-direction:column;min-height:0"></div>
     <div class="fb" id="fb"></div>`;
   const fb = $('#fb');
@@ -391,7 +391,7 @@ function duel(botKey) {
   const rounds = shuffle(allLevels()).slice(0, 3);
   const res = []; // 'me' | 'bot' | 'draw'
   let r = 0, left = 90, t0 = Date.now(), myTime = 0, botTimer = null, tick = null, stopPz = null, locked = false;
-  app.innerHTML = `<div style="padding:max(14px,env(safe-area-inset-top)) 18px 10px;display:flex;flex-direction:column;gap:10px;border-bottom:1px solid var(--line)">
+  app.innerHTML = `<div style="padding:max(14px,env(safe-area-inset-top)) var(--gx) 10px;display:flex;flex-direction:column;gap:10px;border-bottom:1px solid var(--line)">
       <div class="vs">
         <div class="pl"><span>You</span><div class="segs" id="sm"></div></div>
         <div><div class="score" id="score">0–0</div><div class="m s mono" style="text-align:center" id="clock">1:30</div></div>

@@ -1,14 +1,15 @@
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
 html,body{height:100%;margin:0}
-body{background:#e9e9ee;font:14px/1.45 Inter,system-ui,-apple-system,sans-serif;color:#0b0b0c;display:flex;justify-content:center}
+:root{--gx:max(18px,calc((100vw - 640px)/2))}
+body{background:#fff;font:14px/1.45 Inter,system-ui,-apple-system,sans-serif;color:#0b0b0c;display:flex;justify-content:center}
 button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
 
 .app{--bg:#fff;--ink:#0b0b0c;--mute:#6b6b72;--faint:#9a9aa3;--line:#ececf0;--soft:#f4f4f6;--key:#fff;--keybed:#f1f1f4;--edit:#fafafb;--acc:#2b59ff;--good:#16a34a;--bad:#dc2626;--kw:#c2185b;--fn:#2b59ff;--nu:#b26b00;--btn:#0b0b0c;--btnink:#fff;
-  width:100%;max-width:430px;height:100%;background:var(--bg);color:var(--ink);display:flex;flex-direction:column;position:relative;overflow:hidden}
+  width:100%;height:100%;height:100dvh;background:var(--bg);color:var(--ink);display:flex;flex-direction:column;position:relative;overflow:hidden}
 .app.dark{--bg:#0e0e11;--ink:#f2f2f3;--mute:#a0a0aa;--faint:#6f6f78;--line:#24242a;--soft:#17171b;--key:#26262c;--keybed:#17171b;--edit:#141418;--kw:#ff7ab2;--fn:#7aa2ff;--nu:#f0b45a;--btn:#f2f2f3;--btnink:#0b0b0c}
-@media(min-width:600px){body{align-items:center;padding:24px}.app{height:min(880px,100%);border-radius:28px;box-shadow:0 0 0 8px #0b0b0c,0 30px 60px #0003}}
+body:has(.app.dark){background:#0e0e11}
 
-.view{flex:1;overflow-y:auto;padding:max(14px,env(safe-area-inset-top)) 18px 16px;display:flex;flex-direction:column;gap:14px}
+.view{flex:1;overflow-y:auto;padding:max(14px,env(safe-area-inset-top)) var(--gx) 16px;display:flex;flex-direction:column;gap:14px}
 .view.fill{overflow:hidden}
 .mono{font-family:"JetBrains Mono",ui-monospace,monospace}
 .m{color:var(--mute)}.s{font-size:12px}
@@ -27,7 +28,7 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
 .tag{font-size:10px;font-weight:600;border:1px solid var(--line);border-radius:5px;padding:1px 5px;color:var(--mute);letter-spacing:.02em;vertical-align:middle}
 
 /* nav */
-.nav{display:flex;justify-content:space-around;padding:8px 4px max(12px,env(safe-area-inset-bottom));border-top:1px solid var(--line);background:var(--bg);flex:none}
+.nav{display:flex;justify-content:space-around;padding:8px max(4px,var(--gx)) max(12px,env(safe-area-inset-bottom));border-top:1px solid var(--line);background:var(--bg);flex:none}
 .nav button{display:flex;flex-direction:column;align-items:center;gap:3px;font-size:10.5px;font-weight:500;color:var(--faint);min-width:56px;padding:4px 0}
 .nav button.on{color:var(--ink)}
 .nav svg,.ico{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
@@ -72,8 +73,8 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
 .slot.right{border-color:var(--good);color:var(--good)}
 .out{border:1px solid var(--line);border-radius:12px;padding:10px 12px}
 .out pre{margin:4px 0 0;font:12.5px/1.6 "JetBrains Mono",monospace;white-space:pre-wrap}
-.dock{flex:none;display:flex;flex-direction:column;gap:10px;padding:10px 18px max(12px,env(safe-area-inset-bottom));border-top:1px solid var(--line);background:var(--bg)}
-.keys{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;background:var(--keybed);margin:0 -18px -12px;padding:10px 10px max(12px,env(safe-area-inset-bottom))}
+.dock{flex:none;display:flex;flex-direction:column;gap:10px;padding:10px var(--gx) max(12px,env(safe-area-inset-bottom));border-top:1px solid var(--line);background:var(--bg)}
+.keys{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;background:var(--keybed);margin:0 calc(-1*var(--gx)) -12px;padding:10px max(10px,var(--gx)) max(12px,env(safe-area-inset-bottom))}
 .keys button{background:var(--key);border-radius:9px;padding:11px 2px;text-align:center;font:600 13px "JetBrains Mono",monospace;box-shadow:0 1px 0 #0002}
 .keys button:active{transform:translateY(1px);box-shadow:none}
 .opts{display:flex;flex-direction:column;gap:8px}
@@ -95,7 +96,7 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
 .prgm .empty{color:var(--faint);font-size:12.5px;padding:6px 4px}
 
 /* feedback */
-.fb{position:absolute;left:0;right:0;bottom:0;padding:16px 18px max(16px,env(safe-area-inset-bottom));border-radius:20px 20px 0 0;background:var(--bg);box-shadow:0 -10px 30px #0000001a;display:flex;flex-direction:column;gap:10px;transform:translateY(110%);transition:transform .25s ease;z-index:5}
+.fb{position:absolute;left:0;right:0;bottom:0;padding:16px var(--gx) max(16px,env(safe-area-inset-bottom));border-radius:20px 20px 0 0;background:var(--bg);box-shadow:0 -10px 30px #0000001a;display:flex;flex-direction:column;gap:10px;transform:translateY(110%);transition:transform .25s ease;z-index:5}
 .fb.show{transform:none}
 .fb .h{font-size:17px;font-weight:700;display:flex;align-items:center;gap:8px}
 .fb.good .h{color:var(--good)}.fb.bad .h{color:var(--bad)}
@@ -116,7 +117,7 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
 @keyframes blink{50%{opacity:.2}}
 .spin{width:56px;height:56px;border-radius:50%;border:3px solid var(--line);border-top-color:var(--ink);margin:40px auto 10px}
 @keyframes sp{to{transform:rotate(360deg)}}
-.sheet{position:absolute;left:0;right:0;bottom:0;background:var(--bg);border-radius:22px 22px 0 0;box-shadow:0 -10px 30px #0000001f;padding:12px 18px max(18px,env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:10px;transform:translateY(110%);transition:transform .3s ease}
+.sheet{position:absolute;left:0;right:0;bottom:0;background:var(--bg);border-radius:22px 22px 0 0;box-shadow:0 -10px 30px #0000001f;padding:12px var(--gx) max(18px,env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:10px;transform:translateY(110%);transition:transform .3s ease}
 .sheet.show{transform:none}
 .grab{width:38px;height:4px;border-radius:4px;background:var(--line);margin:0 auto 6px}
 .toast{position:absolute;top:max(16px,env(safe-area-inset-top));left:50%;transform:translate(-50%,-150%);background:var(--ink);color:var(--bg);padding:9px 16px;border-radius:99px;font-weight:600;font-size:13px;transition:transform .25s;z-index:9;white-space:nowrap}
@@ -124,3 +125,4 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
 .lb .li{padding:9px 0}
 .rank{width:24px;text-align:center;font:600 13px "JetBrains Mono",monospace;color:var(--mute)}
 .me{font-weight:700}
+.fb:not(.show),.sheet:not(.show){box-shadow:none}
