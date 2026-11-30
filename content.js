@@ -115,3 +115,9 @@ const TRACK_BOTS = { explorer: ['easy', 'medium'], builder: ['easy', 'medium', '
 
 const LEAGUE = [['Aarav K', 420], ['Diya M', 365], ['Kabir S', 310], ['Ananya R', 284], ['Vihaan P', 240], ['Ishita G', 198], ['Arjun T', 176], ['Meera N', 150], ['Rohan D', 122], ['Saanvi B', 95], ['Kunal V', 64], ['Tara J', 30]];
 const AV_COLORS = ['#ff8a1f', '#2bc46b', '#2fa4ff', '#ff4b6e', '#7c5cff', '#e2a300'];
+
+// Matchmaking settings for the prototype.
+// disguisedBots: Quick match (Builder and Pro only) pairs you with a bot that is presented as a ranked human
+// opponent. Explorer (kids) always gets clearly labelled bots. Set to false to go back to the honest 15 s bot offer.
+const MATCH = { disguisedBots: true, findAfter: [4, 9] };
+const PLAYERS = [['Aarav Shah', 'Pune'], ['Diya Kapoor', 'Delhi'], ['Kabir Mehta', 'Mumbai'], ['Ananya Rao', 'Bengaluru'], ['Vihaan Patel', 'Ahmedabad'], ['Ishita Gupta', 'Jaipur'], ['Arjun Thakur', 'Chandigarh'], ['Meera Nair', 'Kochi'], ['Rohan Das', 'Kolkata'], ['Saanvi Bose', 'Hyderabad'], ['Kunal Verma', 'Lucknow'], ['Zoya Farooqui', 'Bhopal'], ['Neel Agarwal', 'Indore'], ['Riddhi Chawla', 'Noida']];

@@ -9,10 +9,11 @@ A mobile-web prototype of a coding games app with three tracks and 1v1 battles.
 - **Mascot:** Bugsy, a friendly bug in nerdy glasses with `{ }` on its shell, guides each exercise and reacts to how you do. Practice bots are "glitch monsters", one per difficulty: Blip (easy), Glitch (medium), Crash (hard) and Kernel (expert).
 - **Lessons:** four exercise types: fill-the-blank word tiles, multiple choice, put lines in order, and robot block puzzles (Explorer). Each answer gets a green or red feedback bar; wrong answers cost a heart and come back at the end of the lesson.
 - **Rewards:** XP, streak (with a streak celebration), gems, hearts, daily quests with chests, and a weekly Bronze League.
-- **Battles:** 3-round races. Quick match searches for 15 seconds, then offers a labelled practice bot (unranked). Explorer players only face bots.
+- **Battles:** 3-round races. On Builder and Pro, Quick match finds an "opponent" in 4–9 seconds: a bot shown as a ranked human player (name, city, rating) with human-like pacing, and the result changes your rating. Practice bots (the glitch monsters) stay clearly labelled and unranked. Explorer (kids) only ever gets labelled bots.
+- **Switch:** set `MATCH.disguisedBots = false` in `content.js` to go back to the honest flow (search for 15 seconds, then offer a labelled bot). Matches against disguised bots are flagged `ai: true` in saved history for analytics; this is never shown in the UI.
 - **Tracks:** Explorer (school kids), Builder (college), Pro (job seekers). Switch from the top-left chip.
 
 ## Notes
 - Static HTML, CSS and JS with no build step. Content lives in `content.js`.
 - Progress is stored in the browser's localStorage. "Reset demo" is under Me.
-- All names, ratings and leaderboards are sample data. There is no real matchmaking: every quick match falls back to a bot.
+- All names, ratings and leaderboards are sample data. There is no real matchmaking: every quick match opponent is a bot. If disguised bots ship in a real product, consider a general disclosure (e.g. "some opponents may be AI") in the terms or FAQ.
