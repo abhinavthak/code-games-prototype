@@ -1793,9 +1793,7 @@ function home() {
       <div class="card col" style="gap:10px">${demand.map(([k, v, topic]) => { const you = topic ? my(topic) : null; return `<div><div class="row between"><b style="font-size:14.5px">${esc(k)}</b><span class="small" style="font-weight:800;color:var(--mute)">in ${v}% of job posts</span></div><div class="dbar"><i style="width:${v}%"></i>${you != null ? `<em style="left:${you}%" title="You"></em>` : ''}</div>${you != null ? `<div class="small" style="font-weight:800;color:${you >= 70 ? 'var(--good-d)' : 'var(--bad-d)'}">You: ${you}% accuracy${you < 70 ? ` · <button class="linkb" data-gap="${esc(topic)}">practise</button>` : ''}</div>` : ''}</div>`; }).join('')}
         <div class="small mute" style="font-weight:700">Sample market data for this prototype.</div></div>
       ${secHead('What’s new', 'Innovations in AI, tech and product')}
-      <div class="hscroll">${WHATS_NEW.map((w, i) => `<button class="newcard" data-new="${i}" style="--nc:${w.color}"><span class="tag" style="background:rgba(255,255,255,.22);color:#fff">${w.tag}</span><b>${esc(w.title)}</b><span>${w.min} min read</span></button>`).join('')}
-        <button class="newcard" data-go="yt" style="--nc:#ff0033"><span class="tag" style="background:rgba(255,255,255,.22);color:#fff">VIDEO</span><b>Latest from upGrad on YouTube</b><span>Watch in the app</span></button></div>
-      <div id="ytbox"></div>
+      ${newsWidgets()}
       ${secHead('Friends’ activity', 'What friends play and learn', inbox.length ? `<button class="tag" data-go="chal" style="background:var(--bad-l);color:var(--bad-d)">${inbox.length} CHALLENGE${inbox.length > 1 ? 'S' : ''} WAITING</button>` : '')}
       <div class="card" style="padding:4px 14px">${inbox.map(c => `<button class="li" data-go="chal"><span class="av" style="background:var(--bad)">${ic('bolt', 20)}</span><span style="flex:1;min-width:0"><b>${esc(c.from)} challenged you</b><div class="small mute" style="font-weight:700">Beat ${c.wins} round${c.wins > 1 ? 's' : ''} in ${fmtT(c.time)} · ${hoursLeft(c.exp)} left</div></span><span class="tag pri">PLAY</span></button>`).join('')}
         ${friendsFeed().map(f => `<div class="li"><span class="av" style="background:${f.color}">${esc(f.n[0])}</span><span style="flex:1;min-width:0"><b style="font-weight:800">${esc(f.text)}</b><div class="small mute" style="font-weight:700">${f.ago}</div></span></div>`).join('')}</div>
@@ -1812,10 +1810,9 @@ function home() {
     chal: () => go(challenges), tour: () => go(tournaments), reels: () => go(reelViewer, 0), jobs: () => { S.tab = 'jobs'; go(jobs); },
     course: () => openCourses('swdev'), resume: () => { const cs = courseStats('swdev'); cs.next ? go(courseItem, 'swdev', cs.next.mi, cs.next.ii) : openCourses('swdev'); },
     rsvp: () => toast('RSVP saved (demo)'), referral: () => toast('Referral link copied (demo)'),
-    yt: () => { $('#ytbox').innerHTML = `<div class="video" style="border-radius:16px;overflow:hidden"><iframe src="https://www.youtube-nocookie.com/embed/videoseries?list=UU${UPGRAD_SOCIAL.youtubeChannel.slice(2)}&autoplay=1" title="upGrad on YouTube" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe></div>`; $('#ytbox').scrollIntoView({ behavior: 'smooth', block: 'center' }); },
   };
   $$('[data-go]').forEach(b => b.onclick = () => { sfx.tap(); (goMap[b.dataset.go] || (() => {}))(); });
-  $$('[data-new]').forEach(b => b.onclick = () => { const w = WHATS_NEW[+b.dataset.new]; sheet(`<span class="tag pri" style="align-self:flex-start">${w.tag}</span><div class="h2">${esc(w.title)}</div><div style="font-weight:700;font-size:16px">${esc(w.body)}</div><div class="small mute" style="font-weight:700">Explainer · ${w.min} min</div><button class="b3" data-c>Got it</button>`, (sb, c) => $('[data-c]', sb).onclick = c); });
+  bindNewsWidgets();
   $$('[data-gap]').forEach(b => b.onclick = e => { e.stopPropagation(); const ui = units().findIndex(u => u.title === b.dataset.gap); ui >= 0 ? go(lesson, ui, 0) : go(bugHunt); });
   if (fresh.length) pushBanner(fresh[0]);
 }
@@ -2119,6 +2116,65 @@ function resumeBuilder() {
   $('#x').onclick = () => go(jobs);
   $('#dl').onclick = () => { persist(); try { window.print(); } catch (e) { toast('Use your browser’s Print to save as PDF'); } };
   $('#lin').onclick = () => shareCard(`${L} developer`, S.resume.headline, `${fmt(S.rating)}`, '#0a66c2');
+}
+
+/* ================= What's new: video + article widgets ================= */
+const ART_ICON = { AI: 'spark', TECH: 'code', PRODUCT: 'target' };
+function newsWidgets() {
+  const read = S.read || {};
+  return `<button class="vidcard" id="vid" aria-label="Play the latest upGrad videos">
+      <div class="vposter2"><span class="vtag">${ic('play', 12)} VIDEO</span><span class="vbig">${ic('play', 30)}</span><span class="vlive">Latest uploads</span></div>
+      <div class="vmeta"><span class="pav" style="background:#ff0033;color:#fff;font-weight:900;width:36px;height:36px;font-size:12px">uG</span><div style="flex:1;min-width:0;text-align:left"><b>Latest from upGrad</b><div class="small mute" style="font-weight:700">upGrad · YouTube · plays in the app</div></div><span class="chev">›</span></div>
+    </button>
+    <div class="hscroll">${WHATS_NEW.map((w, i) => `<button class="artcard" data-art="${i}">
+      <div class="arthero" style="--nc:${w.color}"><span class="artblob"></span>${ic(ART_ICON[w.tag] || 'book', 40, '#fff')}${read[i] ? `<span class="artread">${ic('check', 12)} Read</span>` : ''}</div>
+      <div class="artbody"><span class="tag" style="background:color-mix(in srgb,${w.color} 14%,#fff);color:${w.color}">${w.tag}</span><b>${esc(w.title)}</b><span class="artsum">${esc(w.body)}</span><span class="artmeta">${ic('clock', 13)} ${w.min} min read · ${esc(w.author)}</span></div>
+    </button>`).join('')}</div>`;
+}
+function bindNewsWidgets() {
+  $('#vid').onclick = () => go(videoView);
+  $$('[data-art]').forEach(b => b.onclick = () => go(articleView, +b.dataset.art));
+}
+function videoView() {
+  const list = UPGRAD_SOCIAL.youtubeChannel.slice(2);
+  app.innerHTML = `<div class="vtop"><button class="xbtn" id="x" style="color:#fff">${ic('x', 26)}</button><b style="color:#fff">Watch</b><span></span></div>
+    <div class="vframe"><iframe src="https://www.youtube-nocookie.com/embed/videoseries?list=UU${list}&autoplay=1&rel=0" title="Latest videos from upGrad" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe></div>
+    <div class="scroll pad col" style="padding-top:14px;padding-bottom:24px">
+      <div class="h2">Latest from upGrad</div>
+      <div class="row" style="gap:10px"><span class="pav" style="background:#ff0033;color:#fff;font-weight:900;width:40px;height:40px;font-size:13px">uG</span><div style="flex:1"><b>upGrad</b><div class="small mute" style="font-weight:700">Use ⏭ in the player for the next video</div></div><a class="tag pri" href="https://www.youtube.com/channel/${UPGRAD_SOCIAL.youtubeChannel}" target="_blank" rel="noopener" style="text-decoration:none">YOUTUBE ↗</a></div>
+      <div class="hr2"></div>
+      ${secHead('Up next', 'Keep learning')}
+      ${WHATS_NEW.map((w, i) => `<button class="li" data-art="${i}"><span class="minithumb" style="--nc:${w.color}">${ic(ART_ICON[w.tag] || 'book', 22, '#fff')}</span><span style="flex:1;min-width:0"><b>${esc(w.title)}</b><div class="small mute" style="font-weight:700">${w.tag} · ${w.min} min read</div></span><span class="chev">›</span></button>`).join('')}
+      <button class="li" id="reels"><span class="minithumb" style="--nc:#ff3355">${ic('play', 22, '#fff')}</span><span style="flex:1;min-width:0"><b>Bite-size reels</b><div class="small mute" style="font-weight:700">Short lessons from educators</div></span><span class="chev">›</span></button>
+    </div>`;
+  $('#x').onclick = () => { S.tab = 'home'; go(home); };
+  $$('[data-art]').forEach(b => b.onclick = () => go(articleView, +b.dataset.art));
+  $('#reels').onclick = () => go(reelViewer, 0);
+}
+function articleView(i) {
+  const w = WHATS_NEW[i], read = !!(S.read || {})[i], next = (i + 1) % WHATS_NEW.length;
+  const tryGo = { scn: () => go(scenarioGame), swipe: () => go(swipeRush), path: () => { S.tab = 'learn'; S.learnView = 'path'; go(learn); } };
+  app.innerHTML = `<div class="lhead"><button class="xbtn" id="x">${ic('x', 26)}</button><div class="bar"><i id="rp" style="width:0%;background:${w.color}"></i></div><button class="xbtn" id="sv" aria-label="Save">${ic('bookmark', 24, (S.saved || {})['art' + i] ? 'var(--pri)' : '#b9bccc')}</button></div>
+    <div class="scroll" id="rd">
+      <div class="arthero big" style="--nc:${w.color}"><span class="artblob"></span>${ic(ART_ICON[w.tag] || 'book', 64, '#fff')}</div>
+      <article class="pad col reader" style="padding-top:16px;padding-bottom:24px">
+        <span class="tag" style="align-self:flex-start;background:color-mix(in srgb,${w.color} 14%,#fff);color:${w.color}">${w.tag}</span>
+        <h1 class="h1" style="font-size:28px;margin:0">${esc(w.title)}</h1>
+        <div class="row" style="gap:10px"><span class="pav" style="background:#ff0033;color:#fff;font-weight:900;width:34px;height:34px;font-size:12px">uG</span><div><b class="small">${esc(w.author)}</b><div class="small mute" style="font-weight:700">${w.min} min read</div></div></div>
+        <p class="lead">${esc(w.body)}</p>
+        ${w.paras.map(p => `<p>${esc(p)}</p>`).join('')}
+        <div class="takeaways" style="--nc:${w.color}"><b>Key takeaways</b>${w.takeaways.map(t => `<div class="row" style="align-items:flex-start;gap:10px"><span style="color:${w.color};flex:none;margin-top:2px">${ic('check', 18)}</span><span>${esc(t)}</span></div>`).join('')}</div>
+        <button class="card row tryit" id="try">${ic('bolt', 26, 'var(--pri)')}<div style="flex:1;text-align:left"><b>Try it</b><div class="small mute" style="font-weight:700">${esc(w.tryLabel)}</div></div><span class="chev">›</span></button>
+        <div class="small mute" style="font-weight:700">Sample article for this prototype.</div>
+      </article>
+    </div>
+    <div class="foot"><button class="b3 ${read ? 'ghost' : ''}" id="done" style="${read ? '' : `background:${w.color};box-shadow:0 4px 0 color-mix(in srgb,${w.color} 70%,#000)`}">${read ? 'Next: ' + esc(WHATS_NEW[next].title) : 'Mark as read · +5 XP'}</button></div>`;
+  const rd = $('#rd');
+  rd.onscroll = () => { const max = rd.scrollHeight - rd.clientHeight; $('#rp').style.width = `${max > 0 ? Math.min(100, rd.scrollTop / max * 100) : 100}%`; };
+  $('#x').onclick = () => { S.tab = 'home'; go(home); };
+  $('#sv').onclick = () => { S.saved = S.saved || {}; S.saved['art' + i] = !S.saved['art' + i]; save(); toast(S.saved['art' + i] ? 'Saved' : 'Removed'); go(articleView, i); };
+  $('#try').onclick = () => (tryGo[w.tryGo] || tryGo.path)();
+  $('#done').onclick = () => { if (!read) { S.read = { ...(S.read || {}), [i]: true }; addXp(5); markToday(); save(); sfx.good(); toast('+5 XP'); go(articleView, i); } else go(articleView, next); };
 }
 
 const TABS = { home, learn, battle, jobs, quests, league, profile };

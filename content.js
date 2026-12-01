@@ -469,9 +469,27 @@ const SKILLS_DEMAND = {
 };
 // What's new: evergreen explainers on AI, tech and product
 const WHATS_NEW = [
-  { tag: 'AI', title: 'What is an AI agent?', body: 'A model that plans steps, uses tools like search or code, and checks its own work.', min: 2, color: '#7c5cff' },
-  { tag: 'TECH', title: 'Vector databases in 2 minutes', body: 'They store meaning as numbers, so apps can find similar text, images or products.', min: 2, color: '#2fa4ff' },
-  { tag: 'PRODUCT', title: 'How A/B tests decide features', body: 'Show two versions to similar users and keep the one that moves the metric.', min: 3, color: '#ff8a1f' },
+  { tag: 'AI', title: 'What is an AI agent?', color: '#7c5cff', min: 3, author: 'upGrad editorial',
+    body: 'A model that plans steps, uses tools like search or code, and checks its own work.',
+    paras: ['An AI agent is a language model that does more than answer once. It is given a goal, breaks it into steps, and uses tools such as web search, a code runner or an app’s API to complete them.',
+      'After each step it looks at the result and decides what to do next, so it can recover from mistakes. That loop of plan, act and check is what makes it an agent rather than a chatbot.',
+      'For developers, building agents is mostly about good tools and guardrails: clear function definitions, limits on what the agent may do, and logs so you can see why it acted.'],
+    takeaways: ['Agents plan, use tools and check their work in a loop', 'Tools are functions the model is allowed to call', 'Guardrails and logging matter as much as the model'],
+    tryLabel: 'Think like an engineer in a scenario puzzle', tryGo: 'scn' },
+  { tag: 'TECH', title: 'Vector databases in 2 minutes', color: '#2fa4ff', min: 2, author: 'upGrad editorial',
+    body: 'They store meaning as numbers, so apps can find similar text, images or products.',
+    paras: ['A vector database stores embeddings: lists of numbers that capture the meaning of text, images or products. Items with similar meaning end up close together.',
+      'Instead of matching exact keywords, you search by distance, so “cheap running shoes” can find “budget jogging sneakers”. This powers semantic search, recommendations and retrieval for AI chatbots.',
+      'Under the hood they use approximate nearest-neighbour indexes, so searches stay fast across millions of vectors: the same idea as building an index instead of looping over everything.'],
+    takeaways: ['Embeddings turn meaning into numbers', 'Search by similarity, not exact words', 'Indexes keep it fast at scale'],
+    tryLabel: 'Practise lookups and hashing on your skill path', tryGo: 'path' },
+  { tag: 'PRODUCT', title: 'How A/B tests decide features', color: '#ff8a1f', min: 3, author: 'upGrad editorial',
+    body: 'Show two versions to similar users and keep the one that moves the metric.',
+    paras: ['An A/B test shows two versions of a feature to similar groups of users at the same time, then compares a metric such as sign-ups or checkout rate.',
+      'Random assignment is the key: it makes the groups alike, so a difference in the metric is likely caused by the change and not by who happened to see it.',
+      'Good tests pick one main metric before starting, run long enough to reach enough users, and watch guardrail metrics so a win in one place does not hurt another.'],
+    takeaways: ['Randomly split similar users into A and B', 'Decide the main metric before you start', 'Run long enough, and watch guardrail metrics'],
+    tryLabel: 'Test your instincts in a quick-fire round', tryGo: 'swipe' },
 ];
 // Scenario puzzles: real-world situations with 3 decisions each (2 = best, 1 = okay, 0 = poor)
 const SCENARIOS = [
