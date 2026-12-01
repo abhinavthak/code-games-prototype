@@ -1426,12 +1426,13 @@ function courses() {
   const others = COURSES.filter(c => !mine.includes(c.id));
   app.innerHTML = `${topbar()}<div class="scroll pad col" id="cScroll" style="padding-bottom:24px">
     ${learnSeg('courses')}
+    ${reelsRow()}
     ${mine.length ? `<div class="h3">${st === 'alumni' ? 'Your courses' : 'Continue learning'}</div>${mine.map(card).join('')}` : `<div class="card col center" style="gap:8px">${mascot('wave', 90)}<div class="h3">No courses yet</div><div class="mute small" style="font-weight:700">Start a free course below, or explore upGrad programs.</div></div>`}
     <div class="h3">${st === 'new' ? 'Start for free' : 'Explore more'}</div>
     ${others.map(c => `<button class="press li clist" data-open="${c.id}"><span class="cic" style="background:${c.color}">${ic(c.price === 'Free' ? 'play' : 'book', 22)}</span><span style="flex:1;min-width:0"><b>${esc(c.name)}</b><div class="small mute" style="font-weight:700">${esc(c.dur)} · ${esc(c.mode)}</div></span><span class="tag ${c.price === 'Free' ? '' : 'pri'}" style="${c.price === 'Free' ? 'background:var(--good-l);color:var(--good-d)' : ''}">${c.price === 'Free' ? 'FREE' : 'PROGRAM'}</span></button>`).join('')}
     <div class="mute small" style="font-weight:700;text-align:center">Sample catalogue for this prototype.</div>
   </div>${nav('learn')}`;
-  bindNav(); bindSeg();
+  bindNav(); bindSeg(); bindReels();
   $$('[data-open]').forEach(b => b.onclick = () => go(courseHome, b.dataset.open));
   $$('[data-resume]').forEach(b => b.onclick = () => { const s = courseStats(b.dataset.resume); go(courseItem, b.dataset.resume, s.next.mi, s.next.ii); });
   $$('[data-cert]').forEach(b => b.onclick = () => certificate(b.dataset.cert));
@@ -1741,6 +1742,61 @@ function tourRecord(ctx, me, them, myTime) {
   const pts = won ? TOUR_POINTS.win : draw ? TOUR_POINTS.draw : TOUR_POINTS.loss;
   e.pts += pts; e.played++; e.results.push({ opp: ctx.oppName, me, them, pts }); save();
   return `+${pts} tournament points · ${e.played}/${TOUR_MAX} played`;
+}
+
+/* ================= Bite-size reels (Courses) ================= */
+// Real upGrad Instagram reels are embedded when links are added to UPGRAD_REELS in content.js.
+// Until then, sample bite-size reels are shown and clearly labelled.
+const reelId = url => (String(url).match(/instagram\.com\/(?:reel|reels|p)\/([A-Za-z0-9_-]+)/) || [])[1];
+function reelList() {
+  const real = (UPGRAD_REELS || []).map(u => reelId(u)).filter(Boolean).map(id => ({ id: 'ig:' + id, ig: id }));
+  return real.length ? real : SAMPLE_REELS.map((r, i) => ({ ...r, id: 's' + i }));
+}
+function reelsRow() {
+  const list = reelList(), seen = S.reelsSeen || {};
+  return `<div class="row between"><div><div class="h3">Bite-size learning</div><div class="small mute" style="font-weight:700">${list[0].ig ? 'Reels from upGrad on Instagram' : 'Reels from upGrad · sample until links are added'}</div></div><span class="tag pri">${list.length} REELS</span></div>
+    <div class="reelrow">${list.map((r, i) => `<button class="rthumb ${seen[r.id] ? 'seen' : ''}" data-reel="${i}" style="--rc:${r.color || '#ff3355'}">
+      ${r.ig ? `<span class="rtop">${ic('play', 26)}</span><b>upGrad reel</b><span>Instagram</span>` : `<span class="rtag">${esc(r.tag)}</span><b>${esc(r.title)}</b><span>${esc(r.len)}</span>`}
+      <i class="rplay">${ic('play', 18)}</i></button>`).join('')}</div>`;
+}
+function bindReels() { $$('[data-reel]').forEach(b => b.onclick = () => go(reelViewer, +b.dataset.reel)); }
+function reelViewer(start = 0) {
+  const list = reelList();
+  app.innerHTML = `<div class="reels" id="reels">${list.map((r, i) => r.ig
+      ? `<section class="reel ig" data-i="${i}"><iframe src="https://www.instagram.com/reel/${encodeURIComponent(r.ig)}/embed/" title="upGrad reel" allow="autoplay; encrypted-media; picture-in-picture" loading="lazy"></iframe></section>`
+      : `<section class="reel" data-i="${i}" style="--rc:${r.color}">
+          <div class="rbars">${r.beats.map(() => '<i><b></b></i>').join('')}</div>
+          <div class="rcontent"><span class="rtag big">${esc(r.tag)}</span><div class="rtitle">${esc(r.title)}</div><div class="rbeat"></div></div>
+          <div class="ractions"><button data-like="${r.id}">${ic('heart', 30)}<span>Like</span></button><button data-save="${r.id}">${ic('bookmark', 28)}<span>Save</span></button><button data-share="${r.id}">${ic('swap', 28)}<span>Share</span></button></div>
+          <div class="rfoot"><span class="pav" style="background:#ff0033;color:#fff;font-weight:900;width:34px;height:34px;font-size:12px">uG</span><div><b>upGrad</b><div class="small" style="opacity:.85;font-weight:700">${esc(r.caption)}</div></div></div>
+          <div class="rsample">Sample reel · add upGrad Instagram links to show real reels</div>
+        </section>`).join('')}</div>
+    <button class="xbtn rclose" id="x" aria-label="Close">${ic('x', 28)}</button>
+    <div class="rhint" id="hint">Swipe up for the next reel</div>`;
+  const box = $('#reels'); let timer = null, active = -1;
+  const play = i => {
+    if (i === active) return; active = i; clearInterval(timer);
+    const r = list[i]; S.reelsSeen = S.reelsSeen || {};
+    if (!S.reelsSeen[r.id]) { S.reelsSeen[r.id] = true; addXp(2); markToday(); save(); }
+    if (r.ig) return;
+    const sec = box.children[i], bars = $$('.rbars b', sec), beat = $('.rbeat', sec);
+    let k = 0, t = 0;
+    const show = () => { const b = r.beats[k]; beat.innerHTML = b.code ? `<pre class="rcode">${hl(b.code)}</pre>${b.note ? `<div class="rnote">${esc(b.note)}</div>` : ''}` : `<div class="rtext">${esc(b.text)}</div>`; beat.classList.remove('pop-in'); void beat.offsetWidth; beat.classList.add('pop-in'); };
+    bars.forEach(b => b.style.width = '0%'); show();
+    timer = setInterval(() => {
+      t += 100; bars[k].style.width = `${Math.min(100, t / 3200 * 100)}%`;
+      if (t >= 3200) { t = 0; k++; if (k >= r.beats.length) { k = 0; bars.forEach(b => b.style.width = '0%'); } show(); }
+    }, 100);
+  };
+  const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting && e.intersectionRatio > .6) play(+e.target.dataset.i); }), { root: box, threshold: [.6] });
+  $$('.reel', box).forEach(s => io.observe(s));
+  requestAnimationFrame(() => { box.scrollTop = start * box.clientHeight; play(start); });
+  setTimeout(() => { const h = $('#hint'); if (h) h.classList.add('gone'); }, 2600);
+  cleanup = () => { clearInterval(timer); io.disconnect(); };
+  $('#x').onclick = () => openCourses();
+  $$('[data-like]').forEach(b => { S.likes = S.likes || {}; b.classList.toggle('on', !!S.likes[b.dataset.like]); b.onclick = () => { const id = b.dataset.like; S.likes[id] = !S.likes[id]; save(); b.classList.toggle('on', S.likes[id]); if (S.likes[id]) buzz(10); }; });
+  $$('[data-save]').forEach(b => b.onclick = () => { S.saved = S.saved || {}; const id = b.dataset.save; S.saved[id] = !S.saved[id]; save(); toast(S.saved[id] ? 'Saved' : 'Removed'); });
+  $$('[data-share]').forEach(b => b.onclick = () => toast('Share sheet opens here (demo)'));
 }
 
 const TABS = { home, learn, battle, jobs, quests, league, profile };

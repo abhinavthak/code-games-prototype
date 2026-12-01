@@ -257,3 +257,23 @@ const COURSES = [
 
 // Cities for City Cup tournaments
 const CITIES = ['Bengaluru', 'Mumbai', 'Delhi NCR', 'Pune', 'Hyderabad', 'Chennai', 'Kolkata', 'Ahmedabad', 'Jaipur', 'Lucknow', 'Kochi', 'Chandigarh'];
+
+// ---------- Bite-size reels in Courses ----------
+// Paste upGrad Instagram reel links here, e.g. 'https://www.instagram.com/reel/ABC123xyz/'.
+// When this list has links, Courses shows the real reels (embedded from Instagram) instead of the samples below.
+const UPGRAD_REELS = [];
+// Sample bite-size reels shown until real links are added (each beat shows for ~3 seconds)
+const SAMPLE_REELS = [
+  { tag: 'PYTHON', title: 'List comprehensions in 30 seconds', len: '0:30', color: '#7c5cff', caption: 'One line instead of four. #python #bitesize',
+    beats: [{ text: 'Loops that build a list can be one line.' }, { code: 'squares = []\nfor n in nums:\n    squares.append(n * n)' }, { code: 'squares = [n * n for n in nums]', note: 'Same result. Read it as: n×n for every n in nums.' }] },
+  { tag: 'INTERVIEWS', title: '3 Big-O facts to remember', len: '0:25', color: '#ff8a1f', caption: 'Say these confidently in your next interview.',
+    beats: [{ text: 'Dict and set lookups: O(1) on average.' }, { text: 'Sorting a list: O(n log n).' }, { text: 'Two nested loops over n: O(n²).' }] },
+  { tag: 'PYTHON', title: 'f-strings, the clean way to format', len: '0:20', color: '#2bc46b', caption: 'Stop gluing strings with +.',
+    beats: [{ code: 'print("Hi " + name + ", you are " + str(age))' }, { code: 'print(f"Hi {name}, you are {age}")', note: 'Put an f before the quotes and variables in {}.' }] },
+  { tag: 'CAREERS', title: 'What makes a project stand out', len: '0:35', color: '#2fa4ff', caption: 'Recruiters skim. Make it easy for them.',
+    beats: [{ text: 'Solve a real problem you can explain in one line.' }, { text: 'Clean README with a demo GIF or link.' }, { text: 'Share one number: users, speed-up or time saved.' }] },
+  { tag: 'GIT', title: 'Git in 30 seconds', len: '0:30', color: '#ff4b6e', caption: 'The three commands you use every day.',
+    beats: [{ code: 'git add .', note: 'Stage your changes.' }, { code: 'git commit -m "Add login"', note: 'Save a snapshot with a message.' }, { code: 'git push', note: 'Send it to GitHub.' }] },
+  { tag: 'DEBUGGING', title: 'Read the error from the bottom', len: '0:20', color: '#e2a300', caption: 'The last line tells you what broke.',
+    beats: [{ text: 'Python tracebacks end with the actual error.' }, { code: 'KeyError: "email"', note: 'The key "email" is missing from the dict.' }, { text: 'Fix: use d.get("email") or check if the key exists.' }] },
+];
