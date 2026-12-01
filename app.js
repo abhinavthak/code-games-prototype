@@ -489,7 +489,7 @@ function lesson(ui, li) {
     foot.innerHTML = `<button class="b3 good" id="chk" disabled>Check</button>`;
     $('#chk').onclick = async () => {
       $('#chk').disabled = true;
-      const ok = await ctl.check();
+      const ok = await ctl.check(); trackEx(cur.e, ok);
       if (ok) {
         right++; sfx.good(); buzz([15, 30, 15]);
         foot.className = 'foot good';
@@ -681,7 +681,7 @@ function duel(botKey, opp, ctx) {
     if (locked) return; locked = true; clearTimeout(botT); clearInterval(tick);
     res[r] = who; hud();
     const secs = (Date.now() - t0) / 1000; myTime += secs;
-    log.push({ ex: rounds[r], who, secs, wrong });
+    log.push({ ex: rounds[r], who, secs, wrong }); trackEx(rounds[r], who === 'me' && !wrong);
     foot.className = `foot ${who === 'me' ? 'good' : 'bad'}`;
     foot.innerHTML = `<div class="fmsg"><span class="ic">${ic(who === 'me' ? 'check' : 'x', 24, who === 'me' ? 'var(--good)' : 'var(--bad)')}</span><div><div class="t">${who === 'me' ? `Round ${r + 1} is yours!` : who === 'bot' ? `${esc(oName)} solved it first` : "Time's up"}</div><div class="sub">${who === 'me' ? `Solved in ${Math.round(secs)} s` : 'On to the next round'}</div></div></div>`;
     who === 'me' ? (sfx.good(), buzz([15, 30, 15])) : (sfx.bad(), buzz(80));
@@ -849,7 +849,7 @@ function swipeRush() {
   const flash = good => { const f = document.createElement('div'); f.className = `flash ${good ? 'g' : ''}`; app.appendChild(f); setTimeout(() => f.remove(), 400); };
   const answer = val => {
     if (over || busy) return; busy = true;
-    const top = deckEl.lastElementChild, ok = val === cur[1];
+    const top = deckEl.lastElementChild, ok = val === cur[1]; rec('Quick concepts', 'Concept checks', ok);
     answered++;
     top.style.transform = `translateX(${val ? 520 : -520}px) rotate(${val ? 24 : -24}deg)`; top.style.opacity = '0';
     if (ok) { right++; combo++; bestCombo = Math.max(bestCombo, combo); score += 1 + Math.floor(combo / 5); sfx.good(); buzz(12); flash(true); }
@@ -914,18 +914,18 @@ function bugHunt() {
       if (over || stage !== 'line') return;
       const k = +b.dataset.bl;
       if (k === ex.bug) { sfx.good(); buzz(12); sel = k; marks = { [k]: 'sel' }; stage = 'fix'; fixes = shuffle([ex.fix, ...ex.opts]); draw(); }
-      else { marks = { [k]: 'wrong' }; draw(); $(`[data-bl="${k}"]`, body).classList.add('shake'); penalty('Not that line · −5 s'); setTimeout(() => { if (stage === 'line' && !over) { marks = null; draw(); } }, 500); }
+      else { marks = { [k]: 'wrong' }; draw(); $(`[data-bl="${k}"]`, body).classList.add('shake'); penalty('Not that line · −5 s'); rec('Debugging', 'Debugging', false); setTimeout(() => { if (stage === 'line' && !over) { marks = null; draw(); } }, 500); }
     });
     $$('[data-f]', body).forEach(b => b.onclick = () => {
       if (over) return;
       if (fixes[+b.dataset.f] === ex.fix) {
-        squashed++; sfx.good(); buzz([15, 30, 15]); marks = { [ex.bug]: 'right' };
+        squashed++; sfx.good(); buzz([15, 30, 15]); marks = { [ex.bug]: 'right' }; rec('Debugging', 'Debugging', true);
         b.classList.add('right');
         foot.className = 'foot good';
         foot.innerHTML = `<div class="fmsg"><span class="ic">${ic('check', 26, 'var(--good)')}</span><div><div class="t">Bug squashed!</div><div class="sub">${esc(ex.why)}</div></div></div><button class="b3 good" id="nx">${i + 1 < list.length ? 'Next bug' : 'Finish'}</button>`;
         $$('.bl', body).forEach(x => x.classList.remove('sel')); $(`[data-bl="${ex.bug}"]`, body).classList.add('right');
         $('#nx').onclick = nextBug;
-      } else { b.classList.add('wrong', 'shake'); penalty('Wrong fix · −5 s'); }
+      } else { b.classList.add('wrong', 'shake'); penalty('Wrong fix · −5 s'); rec('Debugging', 'Debugging', false); }
     });
   };
   const nextBug = () => { i++; stage = 'line'; marks = null; sel = null; if (i >= list.length) return end(); body.scrollTop = 0; draw(); };
@@ -980,7 +980,7 @@ function bossFight(ui) {
     ctl = mount(body, ex, ok => { const c = $('#chk'); if (c) c.disabled = !ok; });
     $('#chk').onclick = async () => {
       $('#chk').disabled = true; stopAtk();
-      const ok = await ctl.check(); if (locked) return;
+      const ok = await ctl.check(); if (locked) return; trackEx(ex, ok);
       if (!ok) return hurt(false);
       locked = true;
       const fast = (Date.now() - t0) / 1000 < 10, dmg = fast ? 35 : 25;
@@ -1043,11 +1043,97 @@ function league() {
   const rows = [...LEAGUE.map(([n, x]) => ({ n, x })), { n: S.name, x: S.weekXp, me: true }].sort((a, b) => b.x - a.x);
   const medal = ['#ffc53d', '#b8c0cc', '#e09a5a'];
   app.innerHTML = `${topbar()}<div class="scroll pad col" style="padding-top:16px;padding-bottom:24px;gap:10px">
-    <div class="col center" style="gap:4px">${ic('shield', 72, '#e09a5a')}<div class="h1">Bronze League</div><div class="mute" style="font-weight:700">Top 5 move up to Silver · 3 days left</div></div>
+    ${(() => { const g = leagueOf(langXp(S.track)); return `<div class="col center" style="gap:4px">${ic('shield', 72, g.color)}<div class="h1">${g.name} League</div><div class="mute" style="font-weight:700">${esc(TRACKS[S.track].name)} · ${g.next ? `Top 5 move up to ${g.next.name}` : 'Top league'} · 3 days left</div></div>`; })()}
     <div>${rows.map((r, i) => `${i === 5 ? '<div class="zone">PROMOTION ZONE</div>' : ''}<div class="lrow ${r.me ? 'me' : ''}"><span class="lrank" style="${i < 3 ? `color:${medal[i]}` : ''}">${i + 1}</span><span class="av" style="background:${r.me ? 'var(--pri)' : AV_COLORS[i % AV_COLORS.length]}">${esc(r.n[0])}</span><b style="flex:1;${r.me ? 'color:var(--pri)' : ''}">${esc(r.n)}${r.me ? ' (you)' : ''}</b><span style="font-weight:800;color:var(--mute)">${fmt(r.x)} XP</span></div>`).join('')}</div>
     <div class="mute small" style="font-weight:700;text-align:center">Earn XP from lessons and battles. Sample players.</div>
   </div>${nav('league')}`;
   bindNav();
+}
+
+/* ================= Skills: strengths, weak spots, leagues per language ================= */
+// Every answer in lessons, duels, boss fights, the skill test, Bug Hunt and Swipe Rush is recorded
+// per language, by topic (unit) and by skill type, so Profile can show strengths, weak spots and next steps.
+const LEAGUES = [['Bronze', 0, '#e09a5a'], ['Silver', 1000, '#9aa5b4'], ['Gold', 2500, '#e2a300'], ['Platinum', 5000, '#2fa4ff'], ['Diamond', 9000, '#7c5cff']];
+function leagueOf(xp) {
+  let i = 0; LEAGUES.forEach((l, k) => { if (xp >= l[1]) i = k; });
+  const [name, min, color] = LEAGUES[i], next = LEAGUES[i + 1];
+  return { name, color, next: next && { name: next[0], need: next[1] - xp, pct: (xp - min) / (next[1] - min) } };
+}
+const langXp = l => (S.lx || {})[l] || 0;
+function rec(topic, skill, ok, lang = S.track) {
+  S.sk = S.sk || {}; S.sk[lang] = S.sk[lang] || { topics: {}, skills: {} };
+  const b = S.sk[lang];
+  const add = (o, k) => { o[k] = o[k] || { ok: 0, n: 0 }; o[k].n++; if (ok) o[k].ok++; };
+  add(b.topics, topic); add(b.skills, skill); save();
+}
+function trackEx(ex, ok) { if (!ex) return; rec(ex._unit || (ex.type === 'bug' ? 'Debugging' : 'General'), SKILL[ex.type] || 'Other', ok); }
+function skillData(lang = S.track) {
+  S.sk = S.sk || {};
+  if (!S.sk[lang] || !Object.keys(S.sk[lang].topics).length) {
+    // demo history so a new profile isn't empty (marked in the UI)
+    const us = UNITS[lang], demo = [[9, 11], [4, 9], [6, 9]];
+    S.sk[lang] = { demo: true, topics: Object.fromEntries(us.map((u, i) => [u.title, { ok: demo[i % 3][0], n: demo[i % 3][1] }]).concat([['Debugging', { ok: 3, n: 6 }], ['Quick concepts', { ok: 14, n: 18 }]])),
+      skills: { 'Writing code': { ok: 8, n: 10 }, 'Reading code': { ok: 9, n: 13 }, 'Code structure': { ok: 3, n: 5 }, 'Debugging': { ok: 3, n: 6 }, 'Concept checks': { ok: 14, n: 18 } } };
+    save();
+  }
+  const d = S.sk[lang], pct = o => Math.round(o.ok / o.n * 100);
+  const topics = Object.entries(d.topics).map(([k, v]) => ({ k, n: v.n, p: pct(v) })).sort((a, b) => b.p - a.p);
+  const skills = Object.entries(d.skills).map(([k, v]) => ({ k, n: v.n, p: pct(v) })).sort((a, b) => b.p - a.p);
+  return { demo: !!d.demo, topics, skills, strong: topics.filter(t => t.n >= 3 && t.p >= 70), weak: topics.filter(t => t.n >= 3 && t.p < 60).reverse() };
+}
+// turn weak spots into concrete next steps inside the app
+function suggestions(sd) {
+  const out = [], lang = TRACKS[S.track].name, us = units();
+  sd.weak.forEach(w => {
+    const ui = us.findIndex(u => u.title === w.k);
+    if (ui >= 0) {
+      const li = Math.max(0, us[ui].lessons.findIndex((_, j) => !S.done[lid(ui, j)]));
+      out.push({ icon: 'book', c: 'var(--pri)', t: `Practise ${w.k}: “${us[ui].lessons[li].title}”`, why: `Your accuracy in ${w.k} is ${w.p}%`, go: () => go(lesson, ui, li) });
+      if (/complex/i.test(w.k)) {
+        const reel = reelList().findIndex(r => /Big-O/.test(r.title || ''));
+        if (reel >= 0) out.push({ icon: 'play', c: '#ff3355', t: 'Watch “3 Big-O facts to remember”', why: '25-second bite-size reel', go: () => go(reelViewer, reel) });
+        if (S.stage === 'learner') out.push({ icon: 'play', c: 'var(--pri)', t: 'Lecture: “Big-O for interviews”', why: 'Module 5 of your program', go: () => go(courseItem, 'swdev', 4, 1) });
+      }
+    } else if (w.k === 'Debugging') out.push({ icon: 'x', c: 'var(--bad)', t: 'Play Bug Hunt', why: `You fix ${w.p}% of bugs. Spotting bugs is a top interview skill`, go: () => go(bugHunt) });
+    else if (w.k === 'Quick concepts') out.push({ icon: 'check', c: 'var(--pri)', t: 'Play Swipe Rush', why: `Your quick-check accuracy is ${w.p}%`, go: () => go(swipeRush) });
+  });
+  const weakSkill = sd.skills.filter(s => s.n >= 3).slice(-1)[0];
+  if (weakSkill && weakSkill.p < 60) out.push({ icon: 'target', c: 'var(--good)', t: `Take the AI skill test`, why: `${weakSkill.k} is your weakest skill (${weakSkill.p}%). The test finds your level`, go: () => go(skillTest) });
+  const boss = nodeList().find(n => n.kind === 'boss' && !n.done && sd.strong.some(s => s.k === n.u.title));
+  if (boss) { const B = BOTS[BOSS_FOR[S.track][boss.ui]]; out.push({ icon: 'bolt', c: '#2d2f45', t: `Challenge ${B.name}, the ${boss.u.title} boss`, why: `You're strong in ${boss.u.title}. Beat the boss for 30 gems`, go: () => go(bossFight, boss.ui) }); }
+  const rc = courseById(LANG_META[S.track].course);
+  if (rc && !myCourses().includes(rc.id)) out.push({ icon: 'book', c: rc.color, t: rc.name, why: `Recommended for ${lang} learners`, go: () => go(courseHome, rc.id) });
+  if (!out.length) out.push({ icon: 'bolt', c: 'var(--pri)', t: 'Play a ranked match', why: 'No weak spots right now. Test yourself against others', go: () => go(matchmaking) });
+  return out.slice(0, 5);
+}
+function profileSkills() {
+  const sd = skillData(), L = TRACKS[S.track].name, lg = leagueOf(langXp(S.track));
+  const bar = x => `<div class="skr"><div class="row between"><b>${esc(x.k)}</b><span class="small" style="font-weight:800;color:${x.p >= 70 ? 'var(--good-d)' : x.p >= 60 ? 'var(--gold-d)' : 'var(--bad-d)'}">${x.p}% · ${x.n} answers</span></div><div class="qbar" style="height:10px;margin-top:6px"><i style="width:${x.p}%;background:${x.p >= 70 ? 'var(--good)' : x.p >= 60 ? 'var(--gold)' : 'var(--bad)'}"></i></div></div>`;
+  window.__sugg = suggestions(sd);
+  return `
+    <div class="card leaguec" style="--lc:${lg.color}">
+      <div class="row" style="gap:14px">${ic('shield', 58, lg.color)}<div style="flex:1;min-width:0"><div class="small" style="font-weight:900;letter-spacing:.06em;color:var(--mute)">${esc(L.toUpperCase())} LEAGUE</div><div class="h2" style="color:${lg.color}">${lg.name}</div><div class="small mute" style="font-weight:800">${fmt(langXp(S.track))} ${esc(L)} XP${lg.next ? ` · ${fmt(lg.next.need)} XP to ${lg.next.name}` : ' · top league'}</div></div></div>
+      ${lg.next ? `<div class="qbar" style="margin-top:10px;height:12px"><i style="width:${Math.max(3, lg.next.pct * 100)}%;background:${lg.color}"></i></div>` : ''}
+      <div class="lgrow">${LANGS.map(l => { const g = leagueOf(langXp(l)); return `<button class="lgchip ${l === S.track ? 'on' : ''}" data-lg="${l}"><span style="font:900 12px 'JetBrains Mono',monospace">${LANG_BADGE[l]}</span><span style="color:${g.color}">${ic('shield', 16)}</span><b>${g.name}</b></button>`; }).join('')}</div>
+    </div>
+    <div class="row between"><div class="h3">Strengths and weak spots</div>${sd.demo ? '<span class="tag">DEMO HISTORY</span>' : ''}</div>
+    <div class="card col" style="gap:12px">
+      <div class="sgrid2">
+        <div class="rep good" style="padding:10px 12px"><div class="rh">${ic('check', 16)} Strong</div>${sd.strong.length ? sd.strong.slice(0, 3).map(s => `<div class="ri"><b>${esc(s.k)}</b><span>${s.p}% correct</span></div>`).join('') : '<div class="ri"><span>Keep practising to find your strengths</span></div>'}</div>
+        <div class="rep bad" style="padding:10px 12px"><div class="rh">${ic('target', 16)} Needs work</div>${sd.weak.length ? sd.weak.slice(0, 3).map(s => `<div class="ri"><b>${esc(s.k)}</b><span>${s.p}% correct</span></div>`).join('') : '<div class="ri"><span>No weak spots. Nice!</span></div>'}</div>
+      </div>
+      <div class="small" style="font-weight:900;color:var(--mute);letter-spacing:.05em">BY TOPIC</div>
+      ${sd.topics.map(bar).join('')}
+      <div class="small" style="font-weight:900;color:var(--mute);letter-spacing:.05em;margin-top:4px">BY SKILL</div>
+      ${sd.skills.map(bar).join('')}
+      <div class="small mute" style="font-weight:700">Built from your ${esc(L)} lessons, battles, boss fights, Bug Hunt, Swipe Rush and skill test.</div>
+    </div>
+    <div class="h3">What to learn next</div>
+    <div class="card" style="padding:4px 14px">${window.__sugg.map((s, i) => `<button class="li" data-sg="${i}"><span class="av" style="width:40px;height:40px;border-radius:12px;background:${s.c}">${ic(s.icon, 20)}</span><span style="flex:1;min-width:0"><b>${esc(s.t)}</b><div class="small mute" style="font-weight:700">${esc(s.why)}</div></span><span class="chev">›</span></button>`).join('')}</div>`;
+}
+function bindProfileSkills() {
+  $$('[data-sg]').forEach(b => b.onclick = () => window.__sugg[+b.dataset.sg].go());
+  $$('[data-lg]').forEach(b => b.onclick = () => { if (b.dataset.lg !== S.track) { S.track = b.dataset.lg; save(); toast(`Switched to ${TRACKS[S.track].name}`); go(profile); } });
 }
 
 /* ================= profile: leaderboard for the chosen language ================= */
@@ -1086,9 +1172,10 @@ function profile() {
     <div class="sgrid">
       <div class="sbox">${ic('flame', 30, 'var(--fire)')}<div><b>${streak()}</b><span>Day streak</span></div></div>
       <div class="sbox">${ic('bolt', 30, 'var(--gold-d)')}<div><b>${fmt(S.xp)}</b><span>Total XP</span></div></div>
-      <div class="sbox">${ic('shield', 30, '#e09a5a')}<div><b>Bronze</b><span>League</span></div></div>
+      <div class="sbox">${ic('shield', 30, leagueOf(langXp(S.track)).color)}<div><b>${leagueOf(langXp(S.track)).name}</b><span>${esc(TRACKS[S.track].name)} league</span></div></div>
       <div class="sbox">${ic('brief', 30, 'var(--gem)')}<div><b>${jobReady()}</b><span>Job-ready score</span></div></div>
     </div>
+    ${profileSkills()}
     ${langBoard()}
     <div class="h3">Achievements</div>
     <div class="card" style="padding:4px 14px">${ach.map(([t, d, v, g, i, c]) => `<div class="li"><span style="color:${c}">${ic(i, 36)}</span><div style="flex:1"><div class="row between"><b>${t}</b><span class="mute small" style="font-weight:800">${Math.min(v, g)}/${g}</span></div><div class="qbar" style="margin:6px 0 4px;height:12px"><i style="width:${Math.min(v, g) / g * 100}%"></i></div><div class="mute small" style="font-weight:700">${d}</div></div></div>`).join('')}</div>
@@ -1106,6 +1193,7 @@ function profile() {
   bindNav();
   $('#stg2').onclick = stageSheet;
   $('#lang2').onclick = langSheet;
+  bindProfileSkills();
   $('#lbl').onclick = langSheet;
   $$('[data-pb]').forEach(b => b.onclick = () => { S.pboard = b.dataset.pb; save(); go(profile); setTimeout(() => $('#lboard')?.scrollIntoView({ block: 'start' }), 30); });
   $('#clmb').onclick = () => go(clmScreen);
@@ -1393,7 +1481,7 @@ function skillTest() {
     body.querySelector('.ex').insertAdjacentHTML('afterbegin', `<div class="tag" style="align-self:flex-start">${esc(us[lvl].title.toUpperCase())} · QUESTION ${n + 1} OF ${total}</div>`);
     $('#chk').onclick = async () => {
       $('#chk').disabled = true; const ok = await ctl.check();
-      log.push({ lvl, ok, unit: us[lvl].title, type: ex.type }); n++;
+      log.push({ lvl, ok, unit: us[lvl].title, type: ex.type }); n++; trackEx(ex, ok);
       $('#pb').style.width = `${n / total * 100}%`;
       ok ? sfx.good() : sfx.bad();
       const from = lvl; lvl = ok ? Math.min(us.length - 1, lvl + 1) : Math.max(0, lvl - 1);
