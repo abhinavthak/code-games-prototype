@@ -1,6 +1,6 @@
 # Code Games Prototype
 
-A mobile-web prototype of a coding games app with three tracks and 1v1 battles.
+A mobile-web prototype of a coding games app for job seekers: interview-style Python practice, 1v1 battles, courses and jobs.
 
 **Live:** https://abhinavthak.github.io/code-games-prototype/
 
@@ -13,9 +13,9 @@ A mobile-web prototype of a coding games app with three tracks and 1v1 battles.
 - **Lifecycle messaging (CLM):** rules (streak at risk, win-back, job unlock nudge, boss unlocked, quest reminder, course deadline, alumni event, masterclass) generate personalised notifications on app open. They show as an in-app push banner and in the bell inbox, and as real browser notifications if the learner turns on push in Profile. Profile → Lifecycle messages shows every rule and whether it is active.
 - **Learning path:** units of lesson nodes on a winding path, with a START marker, a popup to begin each lesson, locked nodes ahead and a treasure chest at the end of each unit.
 - **Mascot:** Bugsy, a friendly bug in nerdy glasses with `{ }` on its shell, guides each exercise and reacts to how you do. Practice bots are "glitch monsters", one per difficulty: Blip (easy), Glitch (medium), Crash (hard) and Kernel (expert).
-- **Lessons:** four exercise types: fill-the-blank word tiles, multiple choice, put lines in order, and robot block puzzles (Explorer). Each answer gets a green or red feedback bar; wrong answers cost a heart and come back at the end of the lesson.
+- **Lessons:** four exercise types: fill-the-blank word tiles, multiple choice, put lines in order, and find the bug. Each answer gets a green or red feedback bar; wrong answers cost a heart and come back at the end of the lesson.
 - **Rewards:** XP, streak (with a streak celebration), gems, hearts, daily quests with chests, and a weekly Bronze League.
-- **Battles:** 3-round races. On Builder and Pro, Quick match finds an "opponent" in 4–9 seconds: a bot shown as a ranked human player (name, city, rating) with human-like pacing, and the result changes your rating. Practice bots (the glitch monsters) stay clearly labelled and unranked. Explorer (kids) only ever gets labelled bots.
+- **Battles:** 3-round races. Quick match finds an "opponent" in 4–9 seconds: a bot shown as a ranked human player (name, city, rating) with human-like pacing, and the result changes your rating. Practice bots (the glitch monsters) stay clearly labelled and unranked.
 - **Switch:** set `MATCH.disguisedBots = false` in `content.js` to go back to the honest flow (search for 15 seconds, then offer a labelled bot). Matches against disguised bots are flagged `ai: true` in saved history for analytics; this is never shown in the UI.
 - **Arcade (Play tab):**
   - **Swipe Rush:** 60 seconds of true/false cards. Swipe right for true, left for false (or use the buttons or arrow keys). Combos multiply your score; wrong answers cost 3 s.
@@ -25,7 +25,7 @@ A mobile-web prototype of a coding games app with three tracks and 1v1 battles.
 - **PvP timer:** a countdown clock sits between the players in every match and turns orange at 20 s and red (pulsing, with ticks) in the last 10 s.
 - **Match report:** after every PvP match: average solve times, first-try solves, wrong submits, a round-by-round breakdown, strong points and weak points by topic and skill, plus a button to practise the weakest unit.
 - **Pro track:** every lesson and boss is unlocked from the start.
-- **Tracks:** Explorer (school kids), Builder (college), Pro (job seekers). Switch from the top-left chip.
+- **Single track:** Pro (job seekers), with every stage unlocked. The beginner Python questions are kept only as the quiz bank for course modules.
 
 ## Notes
 - Static HTML, CSS and JS with no build step. Content lives in `content.js`.

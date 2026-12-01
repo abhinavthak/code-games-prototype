@@ -16,6 +16,7 @@ const fmt = n => Number(n).toLocaleString('en-IN');
 /* ================= state ================= */
 function blank() { return { track: null, goal: 10, name: 'Riya', xp: 0, weekXp: 0, gems: 0, hearts: 5, rating: 1240, days: [], done: {}, chests: {}, best: {}, history: [], tab: 'home', sound: true, t: null, stage: 'learner', notifs: [], lastSeen: 0 }; }
 let S = (() => { try { return Object.assign(blank(), JSON.parse(localStorage.getItem(KEY)) || {}); } catch (e) { return blank(); } })();
+if (S.track && S.track !== 'pro') { S.track = 'pro'; }
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} };
 function seed() {
   S.days = Array.from({ length: 11 }, (_, i) => day(-(i + 1)));
@@ -187,7 +188,7 @@ function go(fn, ...a) { if (cleanup) { try { cleanup(); } catch (e) {} cleanup =
 function topbar() {
   const t = TRACKS[S.track];
   return `<div class="topbar">
-    <button class="trk" id="trk"><i style="background:${t.color}">${ic(t.icon, 18)}</i>${t.name}</button>
+    <span class="trk"><i style="background:${t.color}">${ic('code', 18)}</i>Python</span>
     <div class="row" style="gap:2px">
       <button class="stat" id="st-fire" style="color:var(--fire)">${ic('flame', 24)}${streak()}</button>
       <button class="stat" id="st-gem" style="color:var(--gem)">${ic('gem', 22)}${fmt(S.gems)}</button>
@@ -196,7 +197,6 @@ function topbar() {
     </div></div>`;
 }
 function bindTop() {
-  $('#trk').onclick = trackSheet;
   $('#st-fire').onclick = () => sheet(`<div class="col center" style="padding:6px 0 4px">${ic('flame', 64, 'var(--fire)')}<div class="h1">${streak()} day streak</div><div class="mute" style="font-weight:700">Do a lesson every day to keep your streak growing.</div></div>${weekRow()}<button class="b3" data-c>Got it</button>`, (b, c) => $('[data-c]', b).onclick = c);
   $('#st-gem').onclick = () => sheet(`<div class="col center">${ic('gem', 56, 'var(--gem)')}<div class="h2">${fmt(S.gems)} gems</div><div class="mute" style="font-weight:700">Earn gems from quests and chests. Spend them to refill hearts.</div></div><button class="b3" data-c>OK</button>`, (b, c) => $('[data-c]', b).onclick = c);
   $('#st-heart').onclick = heartsSheet;
@@ -206,10 +206,6 @@ function heartsSheet() {
   sheet(`<div class="col center">${ic('heart', 56, 'var(--bad)')}<div class="h2">${S.hearts} of 5 hearts</div><div class="mute" style="font-weight:700">You lose a heart for each wrong answer in a lesson.</div></div>
     <button class="b3 ${S.hearts >= 5 ? '' : 'gold'}" data-r ${S.hearts >= 5 ? 'disabled' : ''}>${S.hearts >= 5 ? 'Hearts are full' : S.gems >= 50 ? 'Refill for 50 gems' : 'Refill (demo)'}</button><button class="b3 text" data-c>Close</button>`,
     (b, c) => { $('[data-c]', b).onclick = c; $('[data-r]', b).onclick = () => { if (S.gems >= 50) S.gems -= 50; S.hearts = 5; save(); c(); go(TABS[S.tab]); toast('Hearts refilled'); }; });
-}
-function trackSheet() {
-  sheet(`<div class="h2" style="text-align:center">Switch track</div>${Object.entries(TRACKS).map(([k, t]) => `<button class="opt ${k === S.track ? 'sel' : ''}" data-k="${k}"><span class="ico" style="background:${t.color}">${ic(t.icon, 24)}</span><span><b>${t.name}</b><span>${t.who} · ${t.sub}</span></span></button>`).join('')}`,
-    (b, c) => $$('[data-k]', b).forEach(x => x.onclick = () => { S.track = x.dataset.k; save(); c(); go(TABS[S.tab]); }));
 }
 function weekRow() {
   const s = new Set(S.days); const idx = (new Date().getDay() + 6) % 7;
@@ -228,10 +224,10 @@ function onboard(step = 0, sel = {}) {
     app.innerHTML = `<div class="scroll col center pad" style="justify-content:center;padding-top:40px">
         <div class="pop-in">${mascot('wave', 150)}</div>
         <div class="h1" style="font-size:32px">Learn to code<br>by playing</div>
-        <div class="mute" style="font-weight:700;font-size:16px;max-width:320px">Bite-size coding puzzles, daily streaks and 1v1 battles. Made for your phone.</div>
+        <div class="mute" style="font-weight:700;font-size:16px;max-width:320px">Interview-ready coding with bite-size puzzles, daily streaks and 1v1 battles.</div>
       </div>
       <div class="foot" style="border:0"><button class="b3" id="go">Get started</button><div class="mute small" style="text-align:center;font-weight:700">Prototype · sample content</div></div>`;
-    $('#go').onclick = () => { sfx.tap(); onboard(1, sel); };
+    $('#go').onclick = () => { sfx.tap(); onboard(2, { ...sel, track: 'pro' }); };
     return;
   }
   if (step === 1) {
@@ -249,11 +245,11 @@ function onboard(step = 0, sel = {}) {
     const g = sel.goal || 10;
     const goals = [[5, 'Casual'], [10, 'Regular'], [15, 'Serious'], [20, 'Intense']];
     app.innerHTML = `${prog(66)}<div class="scroll col pad" style="padding-top:10px">
-      ${say("How much time can you code each day?", 'happy')}
+      ${say("Hi, I'm Bugsy! Let's get you interview-ready. How much time can you code each day?", 'wave')}
       <div class="card" style="padding:0 16px">${goals.map(([m, l]) => `<button class="li" data-g="${m}" style="${m === g ? 'color:var(--pri)' : ''}"><b style="flex:1;font-size:16px">${m} min / day</b><span style="font-weight:800;${m === g ? '' : 'color:var(--mute)'}">${l}</span></button>`).join('')}</div>
     </div><div class="foot"><button class="b3" id="go">Continue</button></div>`;
     $$('[data-g]').forEach(b => b.onclick = () => { sfx.tap(); onboard(2, { ...sel, goal: +b.dataset.g }); });
-    $('#back').onclick = () => onboard(1, sel);
+    $('#back').onclick = () => onboard(0, sel);
     $('#go').onclick = () => onboard(3, { ...sel, goal: g });
     return;
   }
@@ -271,7 +267,7 @@ function onboard(step = 0, sel = {}) {
   app.innerHTML = `${prog(100)}<div class="scroll col center pad" style="justify-content:center">
       <div class="pop-in">${mascot('cheer', 140)}</div>
       <div class="h1">You're all set!</div>
-      <div class="mute" style="font-weight:700;font-size:16px;max-width:320px">${TRACKS[sel.track].name} track · ${sel.goal} min a day. Your feed is ready.</div>
+      <div class="mute" style="font-weight:700;font-size:16px;max-width:320px">${sel.goal} min a day. Your feed is ready.</div>
     </div><div class="foot" style="border:0"><button class="b3" id="go">Let's go</button></div>`;
   $('#back').onclick = () => onboard(3, sel);
   $('#go').onclick = () => { const first = !S.track; S.track = sel.track; S.goal = sel.goal; S.stage = sel.stage || 'learner'; S.tab = 'home'; if (first) seed(); save(); go(home); };
@@ -554,14 +550,13 @@ function outOfHearts() {
 
 /* ================= battle ================= */
 function battle() {
-  const kid = S.track === 'explorer';
   app.innerHTML = `${topbar()}<div class="scroll pad col" style="padding-top:16px;padding-bottom:24px">
     <div class="card" style="background:var(--pri);border:0;color:#fff;box-shadow:0 5px 0 var(--pri-d);display:flex;gap:12px;align-items:center">
       <div style="flex:1">
-        <div style="font-size:12px;font-weight:900;letter-spacing:.08em;opacity:.85">${kid ? 'PRACTICE MODE' : `RATING ${fmt(S.rating)}`}</div>
-        <div class="h2" style="margin:2px 0 4px">${kid ? 'Battle a friendly bot' : '1v1 code battle'}</div>
-        <div style="font-weight:700;opacity:.92;font-size:14px">${kid ? 'Race a bot through 3 puzzles.' : disguiseOn() ? 'Race another player through 3 puzzles. Win to climb the ranks.' : "Race another player through 3 puzzles. If no one's free in 15 seconds, you can play a bot."}</div>
-        <button class="b3 white" id="qm" style="margin-top:12px">${kid ? 'Play a bot' : 'Quick match'}</button>
+        <div style="font-size:12px;font-weight:900;letter-spacing:.08em;opacity:.85">RATING ${fmt(S.rating)}</div>
+        <div class="h2" style="margin:2px 0 4px">1v1 code battle</div>
+        <div style="font-weight:700;opacity:.92;font-size:14px">${disguiseOn() ? 'Race another player through 3 puzzles. Win to climb the ranks.' : "Race another player through 3 puzzles. If no one's free in 15 seconds, you can play a bot."}</div>
+        <button class="b3 white" id="qm" style="margin-top:12px">Quick match</button>
       </div>
       <div style="flex:none">${mascot('cheer', 84)}</div>
     </div>
@@ -577,15 +572,15 @@ function battle() {
     <div>${S.history.length ? S.history.slice(-5).reverse().map(m => { const w = m.me > m.them, d = m.me === m.them; return `<div class="li"><span class="av" style="background:${w ? 'var(--good)' : d ? 'var(--mute)' : 'var(--bad)'}">${w ? 'W' : d ? 'D' : 'L'}</span><span style="flex:1"><b>${esc(m.opp)}</b> ${m.bot ? '<span class="tag">BOT</span>' : ''}${m.ranked ? `<span class="tag pri">RANKED ${m.delta >= 0 ? '+' : ''}${m.delta}</span>` : ''}<div class="mute small" style="font-weight:700">${m.when === day() ? 'Today' : esc(m.when)}</div></span><b style="font-size:18px">${m.me}–${m.them}</b></div>`; }).join('') : '<div class="mute">No battles yet.</div>'}</div>
   </div>${nav('battle')}`;
   bindNav();
-  $('#qm').onclick = () => kid ? go(vsIntro, 'easy') : go(matchmaking);
+  $('#qm').onclick = () => go(matchmaking);
   $$('[data-b]').forEach(b => b.onclick = () => go(vsIntro, b.dataset.b));
   $('#fr').onclick = () => toast('Friend challenges are coming soon');
   $('#g-swipe').onclick = () => go(swipeRush);
   $('#g-bug').onclick = () => go(bugHunt);
 }
 const recBot = () => TRACK_BOTS[S.track][Math.min(1, TRACK_BOTS[S.track].length - 1)];
-// Quick match: with MATCH.disguisedBots on (Builder and Pro only), a bot is presented as a ranked human opponent.
-const disguiseOn = () => MATCH.disguisedBots && S.track !== 'explorer';
+// Quick match: with MATCH.disguisedBots on, a bot is presented as a ranked human opponent.
+const disguiseOn = () => MATCH.disguisedBots;
 function makeOpponent() {
   const [name, city] = pick(PLAYERS);
   const list = TRACK_BOTS[S.track];
@@ -787,7 +782,7 @@ function result(m) {
       ${matchReport(m)}
       ${alt ? `<div class="card col" style="gap:8px"><div class="h3">Another way to solve it</div>${codeBlock([alt.alt])}<div class="mute small" style="font-weight:700">A shorter answer using a Python built-in.</div></div>` : ''}
     </div>
-    <div class="foot" style="border:0">${o ? '<button class="b3" id="h">Play again</button>' : `${S.track === 'explorer' ? '' : '<button class="b3" id="h">Quick match</button>'}<button class="b3 ghost" id="re">Rematch</button>`}<button class="b3 text" id="bk">Back to Battle</button></div>`;
+    <div class="foot" style="border:0">${o ? '<button class="b3" id="h">Play again</button>' : `<button class="b3" id="h">Quick match</button><button class="b3 ghost" id="re">Rematch</button>`}<button class="b3 text" id="bk">Back to Battle</button></div>`;
   if ($('#h')) $('#h').onclick = () => go(matchmaking);
   if ($('#re')) $('#re').onclick = () => go(vsIntro, m.botKey);
   if ($('#prac')) $('#prac').onclick = () => go(lesson, +$('#prac').dataset.ui, 0);
@@ -817,7 +812,7 @@ function arcadeResult(o) {
 function swipeRush() {
   const pool = SWIPE[S.track]; let deck = shuffle(pool);
   let time = 60, score = 0, combo = 0, bestCombo = 0, answered = 0, right = 0, over = false, busy = false;
-  const isCode = s => S.track !== 'explorer' && /[=()\[\]"*%]/.test(s);
+  const isCode = s => /[=()\[\]"*%]/.test(s);
   app.innerHTML = `<div class="lhead"><button class="xbtn" id="x">${ic('x', 26)}</button><div class="bar"><i id="tb" style="width:100%;background:var(--gold)"></i></div><b id="sc" style="font-size:20px;min-width:34px;text-align:right">0</b></div>
     <div class="row pad between" style="padding-top:2px"><span class="mute small" style="font-weight:800" id="tl">60 s</span><span class="tag pri" id="cb" style="visibility:hidden">COMBO ×2</span></div>
     <div class="deck" id="deck"></div>
@@ -1045,7 +1040,7 @@ function profile() {
   const wins = S.history.filter(m => m.me > m.them).length;
   const ach = [['Wildfire', 'Reach a 14-day streak', streak(), 14, 'flame', 'var(--fire)'], ['Scholar', `Finish all ${nAll} lessons`, nDone, nAll, 'star', 'var(--pri)'], ['Duelist', 'Win 5 battles', wins, 5, 'trophy', 'var(--gold-d)']];
   app.innerHTML = `${topbar()}<div class="scroll pad col" style="padding-top:16px;padding-bottom:24px">
-    <div class="row" style="gap:16px"><span class="av" style="width:76px;height:76px;font-size:32px;background:var(--pri)">${esc(S.name[0])}</span><div><div class="h1">${esc(S.name)}</div><div class="mute" style="font-weight:700">${TRACKS[S.track].name} track · ${S.goal} min a day</div></div></div>
+    <div class="row" style="gap:16px"><span class="av" style="width:76px;height:76px;font-size:32px;background:var(--pri)">${esc(S.name[0])}</span><div><div class="h1">${esc(S.name)}</div><div class="mute" style="font-weight:700">Interview prep · ${S.goal} min a day</div></div></div>
     <div class="h3">Statistics</div>
     <div class="sgrid">
       <div class="sbox">${ic('flame', 30, 'var(--fire)')}<div><b>${streak()}</b><span>Day streak</span></div></div>
@@ -1057,7 +1052,6 @@ function profile() {
     <div class="card" style="padding:4px 14px">${ach.map(([t, d, v, g, i, c]) => `<div class="li"><span style="color:${c}">${ic(i, 36)}</span><div style="flex:1"><div class="row between"><b>${t}</b><span class="mute small" style="font-weight:800">${Math.min(v, g)}/${g}</span></div><div class="qbar" style="margin:6px 0 4px;height:12px"><i style="width:${Math.min(v, g) / g * 100}%"></i></div><div class="mute small" style="font-weight:700">${d}</div></div></div>`).join('')}</div>
     <div class="h3">Settings</div>
     <div class="card" style="padding:0 14px">
-      <button class="li" id="sw">${ic('swap', 24, 'var(--pri)')}<b style="flex:1">Switch track</b><span class="mute">${TRACKS[S.track].name}</span></button>
       <button class="li" id="stg2">${ic('user', 24, 'var(--pri)')}<b style="flex:1">Learner stage</b><span class="mute">${STAGES[S.stage || 'learner'].name}</span></button>
       <button class="li" id="pushb">${ic('bell', 24, 'var(--pri)')}<b style="flex:1">Push notifications</b><span class="mute">${S.pushOn ? 'On' : 'Off'}</span></button>
       <button class="li" id="clmb">${ic('spark', 24, 'var(--pri)')}<b style="flex:1">Lifecycle messages</b><span class="chev">›</span></button>
@@ -1067,7 +1061,6 @@ function profile() {
     <div class="mute small" style="font-weight:700;text-align:center">Prototype · progress is saved only in this browser</div>
   </div>${nav('profile')}`;
   bindNav();
-  $('#sw').onclick = trackSheet;
   $('#stg2').onclick = stageSheet;
   $('#clmb').onclick = () => go(clmScreen);
   $('#pushb').onclick = () => {
@@ -1106,8 +1099,8 @@ function clmRules() {
   return [
     { id: 'streak', name: 'Streak at risk', when: 'No activity today', on: !playedToday && streak() > 0, title: `Your ${streak()}-day streak ends at midnight`, body: 'One quick lesson keeps it alive. Bugsy is waiting!', icon: 'flame', c: 'var(--fire)', go: 'learn' },
     { id: 'comeback', name: 'Win-back', when: 'Inactive for 2+ days', on: gap >= 2, title: `We missed you, ${S.name}!`, body: 'Bugsy saved your spot. Pick up where you left off.', icon: 'heart', c: 'var(--bad)', go: 'learn' },
-    { id: 'jobs', name: 'Job unlock nudge', when: 'Close to the top 10%', on: S.track !== 'explorer' && !rankOk(), title: `${pts} rating points to exclusive jobs`, body: `You're in the top ${topPct()}%. Win about ${Math.ceil(pts / 15)} ranked matches to unlock bespoke roles.`, icon: 'brief', c: 'var(--gem)', go: 'jobs' },
-    { id: 'jobsopen', name: 'New job matches', when: 'Ranked in the top 10%', on: S.track !== 'explorer' && rankOk(), title: '3 bespoke roles match your profile', body: 'Top-ranked coders get first access. Apply before they close.', icon: 'brief', c: 'var(--gem)', go: 'jobs' },
+    { id: 'jobs', name: 'Job unlock nudge', when: 'Close to the top 10%', on: !rankOk(), title: `${pts} rating points to exclusive jobs`, body: `You're in the top ${topPct()}%. Win about ${Math.ceil(pts / 15)} ranked matches to unlock bespoke roles.`, icon: 'brief', c: 'var(--gem)', go: 'jobs' },
+    { id: 'jobsopen', name: 'New job matches', when: 'Ranked in the top 10%', on: rankOk(), title: '3 bespoke roles match your profile', body: 'Top-ranked coders get first access. Apply before they close.', icon: 'brief', c: 'var(--gem)', go: 'jobs' },
     { id: 'boss', name: 'Boss unlocked', when: 'A unit boss is open', on: !!boss, title: boss ? `${BOTS[BOSS_FOR[S.track][boss.ui]].name} is waiting for you` : '', body: 'Beat the boss to open the next unit and win 30 gems.', icon: 'bolt', c: 'var(--pri)', go: 'learn' },
     { id: 'quests', name: 'Quest reminder', when: 'Daily quests unfinished', on: t.lessons < 2, title: 'Your daily quests are half done', body: 'Finish 2 lessons today to claim the chest.', icon: 'target', c: 'var(--gold-d)', go: 'quests' },
     { id: 'course', name: 'Course deadline', when: 'Stage: current learner', on: S.stage === 'learner', title: SAMPLE_COURSE.due, body: `${SAMPLE_COURSE.name} · ${SAMPLE_COURSE.module}`, icon: 'book', c: 'var(--pri)', go: 'courses' },
@@ -1198,7 +1191,7 @@ function home() {
     ['swipe', 'Swipe Rush', 'check', 'var(--pri)', true],
     ['bug', 'Bug Hunt', 'x', 'var(--bad)', true],
     ...(boss ? [['boss', 'Boss', 'bolt', '#2d2f45', true]] : []),
-    ...(S.track !== 'explorer' ? [['jobs', 'Jobs', 'brief', 'var(--gem)', !rankOk()]] : []),
+    ['jobs', 'Jobs', 'brief', 'var(--gem)', !rankOk()],
     ['league', 'League', 'shield', '#e09a5a', false],
   ];
 
@@ -1211,8 +1204,8 @@ function home() {
   cards.push(post('upGrad', ugAv, 'YouTube · latest uploads', `<div class="video" id="ytv"><button class="vposter" data-go="yt"><span class="vplay">${ic('play', 34)}</span><b>Latest from upGrad</b><span>Tap to play the newest videos from upGrad's YouTube channel</span></button></div><div class="pbody" style="padding-top:10px"><a class="small" style="font-weight:800;color:var(--pri)" href="https://www.youtube.com/channel/${UPGRAD_SOCIAL.youtubeChannel}" target="_blank" rel="noopener">Open the channel on YouTube</a></div>`, 'yt1'));
   cards.push(post('Bugsy', bugsyAv, 'Arcade · new challenge', `<div class="pbody"><div class="h3">Can you squash 5 bugs in 2 minutes?</div><div class="mute small" style="font-weight:700">Your best: ${S.best[bestKey('bug')] || 0}/5</div><div class="gamecard" style="--c:#ffe4de">${mascot('happy', 70)}<div class="blines" style="flex:1;font-size:12px"><div class="bl" style="font-size:12px"><span class="n">1</span>total = 0</div><div class="bl wrong" style="font-size:12px"><span class="n">2</span>for n in nums: total = n</div></div></div><button class="b3" data-go="bug">Play Bug Hunt</button></div>`, 'bug1', 'Debugging is a top skill in interviews'));
   if (boss) { const B = BOTS[BOSS_FOR[S.track][boss.ui]]; cards.push(post(B.name, `<span class="pav" style="background:#2d2f45">${monster('happy', 34, B)}</span>`, 'Boss battle', `<div class="pbody"><div class="h3">“Think you can beat me?”</div><div class="mute small" style="font-weight:700">Beat ${B.name} to open ${esc(boss.u.title)}'s next unit and win 30 gems.</div><button class="b3" data-go="boss" style="margin-top:12px;background:#2d2f45;box-shadow:0 4px 0 #15172a">Fight ${B.name}</button></div>`, null, 'A boss is unlocked on your path')); }
-  cards.push(post('Bugsy', bugsyAv, 'Tip of the day', `<div class="pbody"><div class="h3">${S.track === 'explorer' ? 'Loops save steps' : 'Use enumerate() instead of range(len())'}</div>${S.track === 'explorer' ? codeBlock(['Repeat 4 ×', '    Forward'], null, true) : codeBlock(['for i, name in enumerate(names):', '    print(i, name)'])}<div class="mute small" style="font-weight:700;margin-top:8px">${S.track === 'explorer' ? 'One loop block can replace four Forward blocks.' : 'You get the index and the item together, with less code.'}</div></div>`, 'tip1'));
-  if (S.track !== 'explorer') cards.push(post('Jobs', `<span class="pav" style="background:var(--gem);color:#fff">${ic('brief', 20)}</span>`, 'Opportunities', `<div class="pbody"><div class="h3">${rankOk() ? '3 bespoke roles are open to you' : `Top ${RANK_GOAL}% coders get bespoke job offers`}</div><div class="mute small" style="font-weight:700">${rankOk() ? 'You are in the top 10%. Apply before they close.' : `You're in the top ${topPct()}%. ${Math.max(0, 1300 - S.rating)} rating points to go.`}</div><div class="qbar" style="margin:10px 0"><i style="width:${Math.min(100, (60 - topPct()) / (60 - RANK_GOAL) * 100)}%;background:var(--gem)"></i><span style="color:#fff">Top ${topPct()}%</span></div><button class="b3 ghost" data-go="jobs">See jobs</button></div>`, null, 'Ranked learners unlock bespoke roles'));
+  cards.push(post('Bugsy', bugsyAv, 'Tip of the day', `<div class="pbody"><div class="h3">Use enumerate() instead of range(len())</div>${codeBlock(['for i, name in enumerate(names):', '    print(i, name)'])}<div class="mute small" style="font-weight:700;margin-top:8px">You get the index and the item together, with less code.</div></div>`, 'tip1'));
+  cards.push(post('Jobs', `<span class="pav" style="background:var(--gem);color:#fff">${ic('brief', 20)}</span>`, 'Opportunities', `<div class="pbody"><div class="h3">${rankOk() ? '3 bespoke roles are open to you' : `Top ${RANK_GOAL}% coders get bespoke job offers`}</div><div class="mute small" style="font-weight:700">${rankOk() ? 'You are in the top 10%. Apply before they close.' : `You're in the top ${topPct()}%. ${Math.max(0, 1300 - S.rating)} rating points to go.`}</div><div class="qbar" style="margin:10px 0"><i style="width:${Math.min(100, (60 - topPct()) / (60 - RANK_GOAL) * 100)}%;background:var(--gem)"></i><span style="color:#fff">Top ${topPct()}%</span></div><button class="b3 ghost" data-go="jobs">See jobs</button></div>`, null, 'Ranked learners unlock bespoke roles'));
   cards.push(post('Daily quests', `<span class="pav" style="background:var(--gold);color:#6b5000">${ic('target', 20)}</span>`, `${[t.xp >= S.goal * 3, t.lessons >= 2, t.wins >= 1, t.perfect >= 1].filter(Boolean).length} of 4 done`, `<div class="pbody"><div class="qbar"><i style="width:${Math.min(100, t.xp / (S.goal * 3) * 100)}%"></i><span>${Math.min(t.xp, S.goal * 3)} / ${S.goal * 3} XP today</span></div><button class="b3 ghost" data-go="quests" style="margin-top:12px">Open quests</button></div>`));
   cards.push(post('upGrad', ugAv, 'Follow us', `<div class="pbody"><div class="mute small" style="font-weight:700;margin-bottom:10px">Career tips, learner stories and live sessions on upGrad's channels.</div><div class="socials">${UPGRAD_SOCIAL.links.map(([n, u, c]) => `<a href="${u}" target="_blank" rel="noopener" style="--c:${c}">${n}</a>`).join('')}</div></div>`));
 
@@ -1240,7 +1233,6 @@ function home() {
 
 /* ================= Jobs ================= */
 function jobs() {
-  const kid = S.track === 'explorer';
   const ok = rankOk(), st = S.stage || 'learner';
   const pts = Math.max(0, 1300 - S.rating);
   const applied = S.applied || {};
@@ -1254,7 +1246,7 @@ function jobs() {
     </div>`;
   };
   app.innerHTML = `${topbar()}<div class="scroll pad col" style="padding-top:16px;padding-bottom:24px">
-    ${kid ? `<div class="card col center" style="gap:8px">${mascot('happy', 90)}<div class="h2">Careers come later</div><div class="mute" style="font-weight:700">Jobs open up on the Builder and Pro tracks. For now, keep building your coding superpowers!</div></div>` : `
+    
     <div class="card" style="background:var(--gem);border:0;color:#fff;box-shadow:0 5px 0 #1782d6">
       <div style="font-size:12px;font-weight:900;letter-spacing:.08em;opacity:.9">YOUR RANK</div>
       <div class="row between" style="align-items:flex-end"><div class="h1" style="color:#fff">Top ${topPct()}%</div><div style="text-align:right;font-weight:800">Rating ${fmt(S.rating)}<br>Job-ready ${jobReady()}/100</div></div>
@@ -1269,10 +1261,9 @@ function jobs() {
     </div>
     <div class="row between"><div class="h3">Jobs for you</div><span class="mute small" style="font-weight:800">${visible.length} roles · sample</span></div>
     ${visible.map(jobCard).join('')}
-    <div class="mute small" style="font-weight:700;text-align:center">Sample companies and roles for this prototype.</div>`}
+    <div class="mute small" style="font-weight:700;text-align:center">Sample companies and roles for this prototype.</div>
   </div>${nav('jobs')}`;
   bindNav();
-  if (kid) return;
   if ($('#climb')) $('#climb').onclick = () => go(matchmaking);
   $('#lg').onclick = () => go(league);
   $('#g-int').onclick = () => go(interview);
@@ -1286,7 +1277,7 @@ function jobs() {
 
 /* ================= AI mock interview ================= */
 function interview() {
-  const qs = INTERVIEW[S.track] || INTERVIEW.builder;
+  const qs = INTERVIEW.pro;
   const res = []; let i = 0;
   app.innerHTML = `<div class="lhead"><button class="xbtn" id="x">${ic('x', 26)}</button><div style="flex:1"><b>AI mock interview</b><div class="small mute" style="font-weight:700" id="qn">Question 1 of ${qs.length}</div></div><span class="aiav">${ic('spark', 20)}</span></div>
     <div class="scroll pad chat" id="chat"></div>
@@ -1339,7 +1330,7 @@ function interview() {
 /* ================= AI adaptive skill test ================= */
 function skillTest() {
   const us = units(), pools = us.map(u => shuffle(u.lessons.flatMap(l => l.ex)));
-  const total = S.track === 'explorer' ? 6 : 8;
+  const total = 8;
   let lvl = Math.floor(us.length / 2), n = 0, ctl; const log = [];
   app.innerHTML = `<div class="lhead"><button class="xbtn" id="x">${ic('x', 26)}</button><div class="bar"><i id="pb" style="width:0%;background:var(--pri)"></i></div><span class="tag pri" id="lv"></span></div>
     <div class="scroll" id="body"></div><div class="foot" id="foot"></div>`;
@@ -1375,7 +1366,7 @@ function skillTest() {
         <div class="card row" style="background:var(--soft);border:0">${ic('brief', 28, 'var(--gem)')}<div><b>Job-ready score: ${jobReady()}/100</b><div class="small mute" style="font-weight:700">Your test result now shows on job applications.</div></div></div>
         <div class="mute small" style="font-weight:700;text-align:center">Prototype: difficulty adapts with simple rules. In production an AI model would pick questions.</div>
       </div><div class="foot" style="border:0"><button class="b3" id="ok">Back to Jobs</button></div>`;
-    $('#ok').onclick = () => { S.tab = S.track === 'explorer' ? 'home' : 'jobs'; go(TABS[S.tab]); };
+    $('#ok').onclick = () => { S.tab = 'jobs'; go(TABS[S.tab]); };
   };
   $('#x').onclick = () => go(TABS[S.tab] || home);
   next();
@@ -1510,7 +1501,7 @@ function courseItem(cid, mi, ii) {
     foot.innerHTML = `<button class="b3" id="mk" style="background:${c.color};box-shadow:0 4px 0 color-mix(in srgb,${c.color} 70%,#000)">${isDone(cid, mi, ii) ? 'Next' : 'Mark as read'}</button>`;
     $('#mk').onclick = () => { complete(); sfx.good(); goNext(); };
   } else if (it.type === 'quiz') {
-    const pool = shuffle(UNITS.builder.flatMap(u => u.lessons.flatMap(l => l.ex)).filter(e => e.type === 'choice' || e.type === 'slot')).slice(0, it.n);
+    const pool = shuffle(COURSE_QUIZ).slice(0, it.n);
     let k = 0, right = 0, ctl;
     const ask = () => {
       if (k >= pool.length) {
