@@ -435,3 +435,42 @@ textarea:focus{outline:none;border-color:#c4b5ff}
 .lgchip b{font-size:12px}
 .sgrid2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .skr b{font-size:14.5px}
+
+/* v2 structure */
+.tabhead{display:flex;align-items:flex-end;justify-content:space-between;gap:10px;margin:14px 0 4px}
+.tabhead .h1{font-size:30px}
+.sech{display:flex;align-items:flex-end;justify-content:space-between;gap:10px;margin-top:8px}
+.daily{background:linear-gradient(120deg,#fff4e6,#fff);border-color:#ffd7a8}
+.daily.done{background:linear-gradient(120deg,#e9fbf1,#fff);border-color:#bfeccf}
+.dbar{position:relative;height:10px;border-radius:9px;background:var(--line);margin:6px 0 4px}
+.dbar i{display:block;height:100%;border-radius:9px;background:var(--gem)}
+.dbar em{position:absolute;top:-4px;width:4px;height:18px;border-radius:3px;background:var(--ink);transform:translateX(-50%)}
+.linkb{color:var(--pri);font-weight:900;text-decoration:underline}
+.hscroll{display:flex;gap:10px;overflow-x:auto;margin:0 calc(-1*var(--gx));padding:2px var(--gx) 6px;scrollbar-width:none;flex-shrink:0}
+.hscroll::-webkit-scrollbar{display:none}
+.newcard{flex:none;width:200px;min-height:130px;border-radius:18px;padding:12px;background:linear-gradient(150deg,var(--nc),#1b1d2e);color:#fff;display:flex;flex-direction:column;gap:6px;text-align:left;box-shadow:0 4px 0 rgba(0,0,0,.15)}
+.newcard b{font-size:16px;line-height:1.25;flex:1}.newcard>span:last-child{font-size:12px;font-weight:800;opacity:.85}
+.newcard .tag{align-self:flex-start}
+.xpstrip{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:12px}
+.xpstrip>*{border:2px solid var(--line);border-radius:14px;padding:8px 4px;display:flex;flex-direction:column;align-items:center;gap:2px;background:#fff}
+.xpstrip b{font-size:15px;font-weight:900}.xpstrip span{font-size:11px;font-weight:800;color:var(--mute)}
+.acts{display:grid;grid-template-columns:1fr;gap:10px}
+.act{display:grid;grid-template-columns:64px 1fr;grid-template-rows:auto auto;column-gap:12px;align-items:center;text-align:left;padding:10px 14px;background:linear-gradient(90deg,var(--c),#fff 70%)}
+.act>:first-child{grid-row:span 2;justify-self:center}
+.act b{font-size:17px;font-weight:900}.act span{font-size:13px;font-weight:700;color:var(--mute)}
+.actic{width:52px;height:52px;border-radius:16px;display:grid;place-items:center;color:#fff}
+.gapb{gap:12px;border-color:#ffc9d4;background:linear-gradient(90deg,#fff1f4,#fff);width:100%}
+.sharecard{border-radius:22px;padding:20px;color:#fff;background:linear-gradient(150deg,var(--sc),#1b1d2e);display:flex;flex-direction:column;gap:10px}
+.scstat{font-size:44px;font-weight:900;line-height:1}
+.badges{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
+.badge{display:flex;flex-direction:column;align-items:center;gap:4px;text-align:center}
+.badge>span{width:52px;height:52px;border-radius:50%;display:grid;place-items:center;color:#fff;box-shadow:0 4px 0 rgba(0,0,0,.15)}
+.badge b{font-size:10.5px;line-height:1.2;font-weight:800}
+.badge.locked>span{box-shadow:none;color:#adb0c2}.badge.locked b{color:var(--mute)}
+.match{display:flex;flex-direction:column;align-items:center;font-weight:900;font-size:15px;color:var(--good-d);background:var(--good-l);border-radius:12px;padding:4px 8px;line-height:1.1}
+.match small{font-size:10px;font-weight:800}
+.resume{background:#fff;border:2px solid var(--line);border-radius:16px;padding:20px;display:flex;flex-direction:column;gap:6px;margin-top:12px}
+.rsec{font-size:12px;font-weight:900;letter-spacing:.08em;color:var(--pri);text-transform:uppercase;margin-top:12px;border-bottom:2px solid var(--line);padding-bottom:4px}
+.rin{font:800 15px Nunito,sans-serif;border:2px dashed transparent;border-radius:10px;padding:4px 6px;margin:0 -6px;width:calc(100% + 12px);color:var(--ink);background:transparent;resize:vertical}
+.rin:hover,.rin:focus{border-color:var(--line-d);outline:none}
+@media print{.lhead,.foot,.nav,.topbar{display:none!important}.app,.scroll{height:auto!important;overflow:visible!important}.resume{border:0}body{background:#fff}}

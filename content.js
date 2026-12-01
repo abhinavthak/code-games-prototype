@@ -458,3 +458,57 @@ const LANG_META = {
 
 // Learners per language, used for leaderboard ranks (sample numbers)
 const LANG_LEARNERS = { python: 2340, javascript: 1810, java: 1460, cpp: 1290 };
+
+// ================= v2 structure content (all sample data) =================
+// Skills in demand: what employers ask for, per language (sample market data)
+const SKILLS_DEMAND = {
+  python: [['Data structures', 92, 'Arrays'], ['Pandas and SQL', 84, null], ['APIs with FastAPI', 71, null], ['Debugging', 68, 'Debugging'], ['Big-O analysis', 64, 'Complexity']],
+  javascript: [['React', 94, null], ['Async / await', 81, null], ['Arrays and objects', 77, 'Arrays'], ['Debugging', 70, 'Debugging'], ['Big-O analysis', 52, 'Complexity']],
+  java: [['Spring Boot', 90, null], ['Collections', 86, 'Arrays and lists'], ['DSA', 82, 'Complexity'], ['Debugging', 66, 'Debugging'], ['String handling', 58, 'Strings']],
+  cpp: [['DSA', 95, 'Complexity'], ['STL', 88, 'Vectors and maps'], ['Pointers and references', 72, 'Strings and references'], ['Debugging', 61, 'Debugging'], ['System design basics', 49, null]],
+};
+// What's new: evergreen explainers on AI, tech and product
+const WHATS_NEW = [
+  { tag: 'AI', title: 'What is an AI agent?', body: 'A model that plans steps, uses tools like search or code, and checks its own work.', min: 2, color: '#7c5cff' },
+  { tag: 'TECH', title: 'Vector databases in 2 minutes', body: 'They store meaning as numbers, so apps can find similar text, images or products.', min: 2, color: '#2fa4ff' },
+  { tag: 'PRODUCT', title: 'How A/B tests decide features', body: 'Show two versions to similar users and keep the one that moves the metric.', min: 3, color: '#ff8a1f' },
+];
+// Scenario puzzles: real-world situations with 3 decisions each (2 = best, 1 = okay, 0 = poor)
+const SCENARIOS = [
+  { title: 'The search page is slow', context: 'Your shop has 1 million products. Search loops over every product for each query and takes 4 seconds.', steps: [
+    { q: 'What do you do first?', o: [['Measure where the time goes with a profiler', 2, 'Always measure before you change anything.'], ['Buy a bigger server', 1, 'It may help a bit, but it hides the real problem.'], ['Rewrite the app in another language', 0, 'Huge effort, and the slow algorithm stays slow.']] },
+    { q: 'The loop over all products is the problem. Fix?', o: [['Build an index (a dict from word → product ids)', 2, 'Lookups drop from O(n) to about O(1) per word.'], ['Search only the first 1,000 products', 0, 'Fast, but most results go missing.'], ['Run the loop in two threads', 1, 'At best 2× faster: still O(n).']] },
+    { q: 'How do you make sure it stays fast?', o: [['Add a performance test with a time budget', 2, 'A test catches the next slowdown before users do.'], ['Ask users to report slowness', 0, 'You will hear about it too late.'], ['Check it manually before big releases', 1, 'Better than nothing, but easy to forget.']] },
+  ]},
+  { title: 'A login bug in production', context: 'Some users say they cannot log in since this morning’s release. Others can.', steps: [
+    { q: 'First step?', o: [['Reproduce it and check the error logs', 2, 'Facts first: who is affected and what the error says.'], ['Roll back immediately without looking', 1, 'Safe, but you lose the chance to learn what broke.'], ['Tell users to clear their cache', 0, 'A guess, not a fix.']] },
+    { q: 'Logs show an error only for emails with capital letters.', o: [['Normalise emails with lower() on signup and login', 2, 'Fixes the cause for every user.'], ['Ask affected users to change their email', 0, 'Pushes your bug onto users.'], ['Special-case the users who complained', 1, 'Others will still hit it.']] },
+    { q: 'Before shipping the fix?', o: [['Write a test with a mixed-case email', 2, 'The bug can never sneak back.'], ['Ship quickly, test later', 0, '“Later” rarely comes.'], ['Ask a teammate to try logging in once', 1, 'Helpful, but not repeatable.']] },
+  ]},
+  { title: 'Duplicate orders', context: 'Customers who double-tap “Pay” are charged twice.', steps: [
+    { q: 'What is the root cause?', o: [['The server handles the same request twice', 2, 'The client retries, and the server does not notice.'], ['Customers tap too fast', 0, 'Users will always double-tap. Design for it.'], ['The database is slow', 1, 'It makes it more likely, but is not the cause.']] },
+    { q: 'Best fix?', o: [['Send an order id and ignore ids already seen (idempotency)', 2, 'A set of seen ids makes repeats harmless.'], ['Disable the button after one tap', 1, 'Helps, but network retries still duplicate.'], ['Refund duplicates every night', 0, 'Customers are still charged twice.']] },
+    { q: 'Where do you keep the seen ids?', o: [['In the database with a unique constraint', 2, 'Survives restarts and works across servers.'], ['In a variable in one server’s memory', 0, 'Lost on restart; other servers cannot see it.'], ['In the browser', 1, 'The server should not trust the client for this.']] },
+  ]},
+  { title: 'Two-sum, live in an interview', context: 'The interviewer asks: given a list and a target, return two indexes that add up to the target.', steps: [
+    { q: 'How do you start?', o: [['Ask about edge cases: duplicates, no answer, size', 2, 'Clarifying shows how you think.'], ['Start typing code immediately', 0, 'You may solve the wrong problem.'], ['Say you have seen this before', 1, 'Honest, but show your reasoning anyway.']] },
+    { q: 'First solution?', o: [['Two nested loops, then explain it is O(n²)', 2, 'A working brute force plus Big-O is a great start.'], ['Sort and use two pointers, losing the indexes', 0, 'Sorting breaks the original indexes.'], ['Stay silent until you find the best answer', 1, 'Interviewers want to hear your thinking.']] },
+    { q: 'How do you optimise?', o: [['Use a dict of value → index in one pass: O(n)', 2, 'Classic trade of memory for speed.'], ['Use binary search inside the loop', 1, 'Only works on sorted data: O(n log n).'], ['Run it on more machines', 0, 'Not what an algorithm question is asking.']] },
+  ]},
+];
+// Teams for team tournaments (sample)
+const COLLEGES = ['IIT Delhi', 'BITS Pilani', 'VIT Vellore', 'NIT Trichy', 'Delhi University', 'Manipal Institute of Technology', 'SRM Institute', 'Anna University'];
+const COMPANIES = ['TCS', 'Infosys', 'Wipro', 'Accenture', 'Cognizant', 'HCLTech', 'Capgemini', 'Tech Mahindra'];
+// Badges: [id, name, how to earn, icon, colour]
+const BADGES = [
+  ['streak7', '7-day streak', 'Learn 7 days in a row', 'flame', '#ff8a1f'],
+  ['streak30', '30-day streak', 'Learn 30 days in a row', 'flame', '#d96d06'],
+  ['silver', 'Silver coder', 'Reach Silver in any language', 'shield', '#9aa5b4'],
+  ['gold', 'Gold coder', 'Reach Gold in any language', 'shield', '#e2a300'],
+  ['firstwin', 'First win', 'Win a 1v1 match', 'trophy', '#2bc46b'],
+  ['champion', 'Champion', 'Win a tournament', 'trophy', '#e2a300'],
+  ['bugs', 'Bug squasher', 'Squash 10 bugs', 'x', '#ff4b6e'],
+  ['boss', 'Boss slayer', 'Beat a unit boss', 'bolt', '#2d2f45'],
+  ['polyglot', 'Polyglot', 'Earn XP in 2 languages', 'code', '#7c5cff'],
+  ['interview', 'Interview ready', 'Score 70%+ in a mock interview', 'mic', '#2fa4ff'],
+];

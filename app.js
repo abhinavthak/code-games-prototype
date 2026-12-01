@@ -223,7 +223,7 @@ function weekRow() {
   return `<div class="week">${'MTWTFSS'.split('').map((l, i) => { const d = day(i - idx); return `<div class="${i === idx ? 'today' : ''}"><i class="${s.has(d) ? 'on' : ''}">${s.has(d) ? ic('check', 16) : ''}</i>${l}</div>`; }).join('')}</div>`;
 }
 function nav(active) {
-  const t = [['home', 'Home', 'home'], ['learn', 'Learn', 'book'], ['battle', 'Play', 'bolt'], ['jobs', 'Jobs', 'brief'], ['profile', 'Profile', 'user']];
+  const t = [['home', 'Home', 'home'], ['learn', 'Learn', 'book'], ['battle', 'Play', 'bolt'], ['profile', 'Profile', 'user'], ['jobs', 'Jobs', 'brief']];
   return `<nav class="nav">${t.map(([k, l, i]) => `<button data-tab="${k}" class="${k === active ? 'on' : ''}">${ic(i, 26)}${l}</button>`).join('')}</nav>`;
 }
 function bindNav() { $$('[data-tab]').forEach(b => b.onclick = () => { S.tab = b.dataset.tab; save(); sfx.tap(); go(TABS[S.tab]); }); bindTop(); }
@@ -306,10 +306,12 @@ function nodeList() {
 }
 function learn() {
   if (S.learnView === 'courses') return courses();
+  if (S.learnView === 'practice') return learnPractice();
   const nodes = nodeList();
   const cur = nodes.find(n => n.open && n.kind === 'lesson');
   app.innerHTML = `${topbar()}<div class="scroll pad" id="pathScroll">
     ${learnSeg('path')}
+    <div style="margin-top:12px">${gapBanner()}</div>
     ${S.track === 'pro' ? `<div class="card row" style="margin-top:14px;padding:10px 14px;background:var(--pri-l);border-color:#d9cfff">${ic('bolt', 22, 'var(--pri)')}<b style="flex:1;color:var(--pri-d)">All stages unlocked. Jump to any topic or boss.</b></div>` : ''}
     ${units().map((u, ui) => {
       const [c, d] = UNIT_COLORS[ui % UNIT_COLORS.length];
@@ -334,6 +336,7 @@ function learn() {
     <div class="col center" style="padding:10px 0 40px">${ic('trophy', 54, '#e2a300')}<div class="h3">More units coming soon</div></div>
   </div>${nav('learn')}`;
   bindNav(); bindSeg();
+  $$('[data-gapgo]').forEach(b => b.onclick = () => { const [ui, li] = b.dataset.gapgo.split(':').map(Number); go(lesson, ui, li); });
   openNode = null;
   $$('[data-n]').forEach(b => b.onclick = e => { e.stopPropagation(); sfx.tap(); showPop(nodes.find(n => n.id === b.dataset.n)); });
   $('#pathScroll').onclick = () => closePop();
@@ -561,37 +564,6 @@ function outOfHearts() {
 }
 
 /* ================= battle ================= */
-function battle() {
-  app.innerHTML = `${topbar()}<div class="scroll pad col" style="padding-top:16px;padding-bottom:24px">
-    <div class="card" style="background:var(--pri);border:0;color:#fff;box-shadow:0 5px 0 var(--pri-d);display:flex;gap:12px;align-items:center">
-      <div style="flex:1">
-        <div style="font-size:12px;font-weight:900;letter-spacing:.08em;opacity:.85">RATING ${fmt(S.rating)}</div>
-        <div class="h2" style="margin:2px 0 4px">1v1 code battle</div>
-        <div style="font-weight:700;opacity:.92;font-size:14px">${disguiseOn() ? 'Race another player through 3 puzzles. Win to climb the ranks.' : "Race another player through 3 puzzles. If no one's free in 15 seconds, you can play a bot."}</div>
-        <button class="b3 white" id="qm" style="margin-top:12px">Quick match</button>
-      </div>
-      <div style="flex:none">${mascot('cheer', 84)}</div>
-    </div>
-    <button class="press tbanner" id="g-tour"><div style="flex:1;text-align:left"><span class="tag" style="background:#fff1dc;color:#c46a00">LIVE</span><b>Tournaments</b><span>${esc(S.city || 'Bengaluru')} City Cup · India Championship · Private</span></div>${ic('trophy', 54, '#e2a300')}</button>
-    <div class="h3">Arcade</div>
-    <div class="arc">
-      <button class="press arcard" id="g-swipe" style="--c:#e9e3ff"><div class="art"><div class="minicard" style="transform:rotate(-10deg) translate(-16px,4px);color:var(--bad)">${ic('x', 26)}</div><div class="minicard" style="transform:rotate(9deg) translate(16px,-2px);color:var(--good)">${ic('check', 28)}</div></div><div class="tx"><b>Swipe Rush</b><span>True or false? 60 seconds</span><span class="tag pri" style="margin-top:6px;align-self:flex-start">BEST ${S.best[bestKey('swipe')] || 0}</span></div></button>
-      <button class="press arcard" id="g-bug" style="--c:#ffe4de"><div class="art">${mascot('happy', 84)}</div><div class="tx"><b>Bug Hunt</b><span>Find and fix ${Math.min(5, BUGS[S.track].length)} bugs</span><span class="tag" style="margin-top:6px;align-self:flex-start;background:var(--bad-l);color:var(--bad-d)">BEST ${S.best[bestKey('bug')] || 0}/${Math.min(5, BUGS[S.track].length)}</span></div></button>
-    </div>
-    <div class="row between"><div class="h3">Practice with a bot</div><span class="tag">UNRANKED</span></div>
-    <div class="botcards">${TRACK_BOTS[S.track].map(k => { const B = BOTS[k]; return `<button class="press botcard" data-b="${k}">${monster('happy', 76, B)}<b>${B.name}</b><span>${B.level} · ~${fmt(S.rating + B.delta)}</span></button>`; }).join('')}</div>
-    <button class="press li" id="fr" style="padding:12px 14px;border-top-width:2px"><span class="av" style="background:var(--gem)">${ic('user', 24)}</span><span style="flex:1"><b style="font-size:16px">Challenge a friend</b><div class="mute small" style="font-weight:700">Send a puzzle and race their time</div></span><span class="tag pri">SOON</span></button>
-    <div class="h3">Recent battles</div>
-    <div>${S.history.length ? S.history.slice(-5).reverse().map(m => { const w = m.me > m.them, d = m.me === m.them; return `<div class="li"><span class="av" style="background:${w ? 'var(--good)' : d ? 'var(--mute)' : 'var(--bad)'}">${w ? 'W' : d ? 'D' : 'L'}</span><span style="flex:1"><b>${esc(m.opp)}</b> ${m.bot ? '<span class="tag">BOT</span>' : ''}${m.ranked ? `<span class="tag pri">RANKED ${m.delta >= 0 ? '+' : ''}${m.delta}</span>` : ''}${m.tour ? '<span class="tag" style="background:#fff1dc;color:#c46a00">TOURNAMENT</span>' : ''}<div class="mute small" style="font-weight:700">${m.when === day() ? 'Today' : esc(m.when)}</div></span><b style="font-size:18px">${m.me}–${m.them}</b></div>`; }).join('') : '<div class="mute">No battles yet.</div>'}</div>
-  </div>${nav('battle')}`;
-  bindNav();
-  $('#qm').onclick = () => go(matchmaking);
-  $$('[data-b]').forEach(b => b.onclick = () => go(vsIntro, b.dataset.b));
-  $('#fr').onclick = () => toast('Friend challenges are coming soon');
-  $('#g-swipe').onclick = () => go(swipeRush);
-  $('#g-tour').onclick = () => go(tournaments);
-  $('#g-bug').onclick = () => go(bugHunt);
-}
 const recBot = () => TRACK_BOTS[S.track][Math.min(1, TRACK_BOTS[S.track].length - 1)];
 // Quick match: with MATCH.disguisedBots on, a bot is presented as a ranked human opponent.
 const disguiseOn = () => MATCH.disguisedBots;
@@ -731,7 +703,9 @@ function duel(botKey, opp, ctx) {
     const newDay = markToday();
     let delta = 0;
     if (opp && !ctx) { delta = me > them ? Math.round(rnd(12, 18)) : me < them ? -Math.round(rnd(9, 14)) : 0; S.rating += delta; }
-    const tourMsg = ctx ? tourRecord({ ...ctx, oppName: opp.name }, me, them, myTime) : '';
+    const tourMsg = !ctx ? '' : ctx.kind === 'daily' ? (S.daily = { d: day(), me, them }, 'Daily challenge done. Your streak is safe!') : ctx.kind === 'friend' ? friendRecord(ctx, me, them, myTime) : tourRecord({ ...ctx, oppName: opp.name }, me, them, myTime);
+    S.recap = { lang: S.track, opp: oName, me, them, when: Date.now(), wrong: log.map((L, i) => ({ L, i })).filter(({ L }) => L.who !== 'me' || L.wrong).map(({ L, i }) => ({ topic: L.ex._unit || 'Debugging', skill: SKILL[L.ex.type], round: i + 1, ui: L.ex._ui })) };
+    { const w0 = S.recap.wrong.find(w => w.ui != null); if (w0) S.recap.next = { ui: w0.ui, li: 0, title: units()[w0.ui].lessons[0].title }; }
     // `ai` is an internal flag only (never shown in the UI) so analytics can tell these matches apart
     S.history.push(opp ? { opp: opp.name, bot: false, ranked: !ctx, tour: ctx ? ctx.label : undefined, ai: true, delta, me, them, when: day() } : { opp: B.name, bot: true, me, them, when: day() });
     save();
@@ -739,7 +713,7 @@ function duel(botKey, opp, ctx) {
   };
   cleanup = () => { clearTimeout(botT); clearInterval(tick); };
   $('#quit').onclick = () => sheet(`<div class="col center">${mascot('sad', 80)}<div class="h2">Leave the battle?</div><div class="mute" style="font-weight:700">${opp ? 'Leaving a ranked match counts as a loss.' : "This match won't count."}</div></div><button class="b3" data-k>Keep playing</button><button class="b3 text" data-e style="color:var(--bad)">Leave</button>`,
-    (b, c) => { $('[data-k]', b).onclick = c; $('[data-e]', b).onclick = () => { c(); if (ctx) { tourRecord({ ...ctx, oppName: opp.name }, 0, 2, 999); return go(tournaments); } if (opp) { S.rating -= 12; S.history.push({ opp: opp.name, bot: false, ranked: true, ai: true, delta: -12, me: 0, them: 2, when: day() }); save(); } go(battle); }; });
+    (b, c) => { $('[data-k]', b).onclick = c; $('[data-e]', b).onclick = () => { c(); if (ctx) { if (ctx.kind === 'daily') return go(home); if (ctx.kind === 'friend') return go(challenges); tourRecord({ ...ctx, oppName: opp.name }, 0, 2, 999); return go(tournaments); } if (opp) { S.rating -= 12; S.history.push({ opp: opp.name, bot: false, ranked: true, ai: true, delta: -12, me: 0, them: 2, when: day() }); save(); } go(battle); }; });
   start();
 }
 
@@ -798,9 +772,10 @@ function result(m) {
       ${matchReport(m)}
       ${alt ? `<div class="card col" style="gap:8px"><div class="h3">Another way to solve it</div>${codeBlock([alt.alt])}<div class="mute small" style="font-weight:700">A shorter answer using a Python built-in.</div></div>` : ''}
     </div>
-    <div class="foot" style="border:0">${m.ctx ? '<button class="b3" id="tb">Back to tournament</button>' : o ? '<button class="b3" id="h">Play again</button>' : `<button class="b3" id="h">Quick match</button><button class="b3 ghost" id="re">Rematch</button>`}<button class="b3 text" id="bk">Back to Battle</button></div>`;
+    <div class="foot" style="border:0">${m.ctx ? `<button class="b3" id="tb">${m.ctx.kind === 'daily' ? 'Back to Home' : m.ctx.kind === 'friend' ? 'Back to challenges' : 'Back to tournament'}</button>` : o ? '<button class="b3" id="h">Play again</button>' : `<button class="b3" id="h">Quick match</button><button class="b3 ghost" id="re">Rematch</button>`}<button class="b3 ghost" id="shr">Share result</button><button class="b3 text" id="bk">Back to Play</button></div>`;
   if ($('#h')) $('#h').onclick = () => go(matchmaking);
-  if ($('#tb')) $('#tb').onclick = () => m.ctx.kind === 'priv' ? go(privScreen, m.ctx.id) : go(bigTourScreen, m.ctx.kind);
+  if ($('#tb')) $('#tb').onclick = () => { const k = m.ctx.kind; k === 'daily' ? (S.tab = 'home', go(home)) : k === 'friend' ? go(challenges) : k === 'priv' ? go(privScreen, m.ctx.id) : (k === 'college' || k === 'company') ? go(teamScreen, k) : go(bigTourScreen, k); };
+  $('#shr').onclick = () => shareCard(m.me > m.them ? 'I won!' : m.me === m.them ? 'A close draw' : 'Good match', `${m.me}–${m.them} vs ${o ? o.name : B.name} · ${TRACKS[S.track].name}`, m.delta ? `${m.delta > 0 ? '+' : ''}${m.delta} rating` : `+${m.xp} XP`, m.me > m.them ? '#2bc46b' : '#7c5cff');
   if ($('#re')) $('#re').onclick = () => go(vsIntro, m.botKey);
   if ($('#prac')) $('#prac').onclick = () => go(lesson, +$('#prac').dataset.ui, 0);
   $('#bk').onclick = () => m.newDay ? go(streakScreen) : (S.tab = 'battle', go(battle));
@@ -1050,98 +1025,12 @@ function league() {
   bindNav();
 }
 
-/* ================= Skills: strengths, weak spots, leagues per language ================= */
-// Every answer in lessons, duels, boss fights, the skill test, Bug Hunt and Swipe Rush is recorded
-// per language, by topic (unit) and by skill type, so Profile can show strengths, weak spots and next steps.
-const LEAGUES = [['Bronze', 0, '#e09a5a'], ['Silver', 1000, '#9aa5b4'], ['Gold', 2500, '#e2a300'], ['Platinum', 5000, '#2fa4ff'], ['Diamond', 9000, '#7c5cff']];
-function leagueOf(xp) {
-  let i = 0; LEAGUES.forEach((l, k) => { if (xp >= l[1]) i = k; });
-  const [name, min, color] = LEAGUES[i], next = LEAGUES[i + 1];
-  return { name, color, next: next && { name: next[0], need: next[1] - xp, pct: (xp - min) / (next[1] - min) } };
-}
-const langXp = l => (S.lx || {})[l] || 0;
-function rec(topic, skill, ok, lang = S.track) {
-  S.sk = S.sk || {}; S.sk[lang] = S.sk[lang] || { topics: {}, skills: {} };
-  const b = S.sk[lang];
-  const add = (o, k) => { o[k] = o[k] || { ok: 0, n: 0 }; o[k].n++; if (ok) o[k].ok++; };
-  add(b.topics, topic); add(b.skills, skill); save();
-}
-function trackEx(ex, ok) { if (!ex) return; rec(ex._unit || (ex.type === 'bug' ? 'Debugging' : 'General'), SKILL[ex.type] || 'Other', ok); }
-function skillData(lang = S.track) {
-  S.sk = S.sk || {};
-  if (!S.sk[lang] || !Object.keys(S.sk[lang].topics).length) {
-    // demo history so a new profile isn't empty (marked in the UI)
-    const us = UNITS[lang], demo = [[9, 11], [4, 9], [6, 9]];
-    S.sk[lang] = { demo: true, topics: Object.fromEntries(us.map((u, i) => [u.title, { ok: demo[i % 3][0], n: demo[i % 3][1] }]).concat([['Debugging', { ok: 3, n: 6 }], ['Quick concepts', { ok: 14, n: 18 }]])),
-      skills: { 'Writing code': { ok: 8, n: 10 }, 'Reading code': { ok: 9, n: 13 }, 'Code structure': { ok: 3, n: 5 }, 'Debugging': { ok: 3, n: 6 }, 'Concept checks': { ok: 14, n: 18 } } };
-    save();
-  }
-  const d = S.sk[lang], pct = o => Math.round(o.ok / o.n * 100);
-  const topics = Object.entries(d.topics).map(([k, v]) => ({ k, n: v.n, p: pct(v) })).sort((a, b) => b.p - a.p);
-  const skills = Object.entries(d.skills).map(([k, v]) => ({ k, n: v.n, p: pct(v) })).sort((a, b) => b.p - a.p);
-  return { demo: !!d.demo, topics, skills, strong: topics.filter(t => t.n >= 3 && t.p >= 70), weak: topics.filter(t => t.n >= 3 && t.p < 60).reverse() };
-}
-// turn weak spots into concrete next steps inside the app
-function suggestions(sd) {
-  const out = [], lang = TRACKS[S.track].name, us = units();
-  sd.weak.forEach(w => {
-    const ui = us.findIndex(u => u.title === w.k);
-    if (ui >= 0) {
-      const li = Math.max(0, us[ui].lessons.findIndex((_, j) => !S.done[lid(ui, j)]));
-      out.push({ icon: 'book', c: 'var(--pri)', t: `Practise ${w.k}: “${us[ui].lessons[li].title}”`, why: `Your accuracy in ${w.k} is ${w.p}%`, go: () => go(lesson, ui, li) });
-      if (/complex/i.test(w.k)) {
-        const reel = reelList().findIndex(r => /Big-O/.test(r.title || ''));
-        if (reel >= 0) out.push({ icon: 'play', c: '#ff3355', t: 'Watch “3 Big-O facts to remember”', why: '25-second bite-size reel', go: () => go(reelViewer, reel) });
-        if (S.stage === 'learner') out.push({ icon: 'play', c: 'var(--pri)', t: 'Lecture: “Big-O for interviews”', why: 'Module 5 of your program', go: () => go(courseItem, 'swdev', 4, 1) });
-      }
-    } else if (w.k === 'Debugging') out.push({ icon: 'x', c: 'var(--bad)', t: 'Play Bug Hunt', why: `You fix ${w.p}% of bugs. Spotting bugs is a top interview skill`, go: () => go(bugHunt) });
-    else if (w.k === 'Quick concepts') out.push({ icon: 'check', c: 'var(--pri)', t: 'Play Swipe Rush', why: `Your quick-check accuracy is ${w.p}%`, go: () => go(swipeRush) });
-  });
-  const weakSkill = sd.skills.filter(s => s.n >= 3).slice(-1)[0];
-  if (weakSkill && weakSkill.p < 60) out.push({ icon: 'target', c: 'var(--good)', t: `Take the AI skill test`, why: `${weakSkill.k} is your weakest skill (${weakSkill.p}%). The test finds your level`, go: () => go(skillTest) });
-  const boss = nodeList().find(n => n.kind === 'boss' && !n.done && sd.strong.some(s => s.k === n.u.title));
-  if (boss) { const B = BOTS[BOSS_FOR[S.track][boss.ui]]; out.push({ icon: 'bolt', c: '#2d2f45', t: `Challenge ${B.name}, the ${boss.u.title} boss`, why: `You're strong in ${boss.u.title}. Beat the boss for 30 gems`, go: () => go(bossFight, boss.ui) }); }
-  const rc = courseById(LANG_META[S.track].course);
-  if (rc && !myCourses().includes(rc.id)) out.push({ icon: 'book', c: rc.color, t: rc.name, why: `Recommended for ${lang} learners`, go: () => go(courseHome, rc.id) });
-  if (!out.length) out.push({ icon: 'bolt', c: 'var(--pri)', t: 'Play a ranked match', why: 'No weak spots right now. Test yourself against others', go: () => go(matchmaking) });
-  return out.slice(0, 5);
-}
-function profileSkills() {
-  const sd = skillData(), L = TRACKS[S.track].name, lg = leagueOf(langXp(S.track));
-  const bar = x => `<div class="skr"><div class="row between"><b>${esc(x.k)}</b><span class="small" style="font-weight:800;color:${x.p >= 70 ? 'var(--good-d)' : x.p >= 60 ? 'var(--gold-d)' : 'var(--bad-d)'}">${x.p}% · ${x.n} answers</span></div><div class="qbar" style="height:10px;margin-top:6px"><i style="width:${x.p}%;background:${x.p >= 70 ? 'var(--good)' : x.p >= 60 ? 'var(--gold)' : 'var(--bad)'}"></i></div></div>`;
-  window.__sugg = suggestions(sd);
-  return `
-    <div class="card leaguec" style="--lc:${lg.color}">
-      <div class="row" style="gap:14px">${ic('shield', 58, lg.color)}<div style="flex:1;min-width:0"><div class="small" style="font-weight:900;letter-spacing:.06em;color:var(--mute)">${esc(L.toUpperCase())} LEAGUE</div><div class="h2" style="color:${lg.color}">${lg.name}</div><div class="small mute" style="font-weight:800">${fmt(langXp(S.track))} ${esc(L)} XP${lg.next ? ` · ${fmt(lg.next.need)} XP to ${lg.next.name}` : ' · top league'}</div></div></div>
-      ${lg.next ? `<div class="qbar" style="margin-top:10px;height:12px"><i style="width:${Math.max(3, lg.next.pct * 100)}%;background:${lg.color}"></i></div>` : ''}
-      <div class="lgrow">${LANGS.map(l => { const g = leagueOf(langXp(l)); return `<button class="lgchip ${l === S.track ? 'on' : ''}" data-lg="${l}"><span style="font:900 12px 'JetBrains Mono',monospace">${LANG_BADGE[l]}</span><span style="color:${g.color}">${ic('shield', 16)}</span><b>${g.name}</b></button>`; }).join('')}</div>
-    </div>
-    <div class="row between"><div class="h3">Strengths and weak spots</div>${sd.demo ? '<span class="tag">DEMO HISTORY</span>' : ''}</div>
-    <div class="card col" style="gap:12px">
-      <div class="sgrid2">
-        <div class="rep good" style="padding:10px 12px"><div class="rh">${ic('check', 16)} Strong</div>${sd.strong.length ? sd.strong.slice(0, 3).map(s => `<div class="ri"><b>${esc(s.k)}</b><span>${s.p}% correct</span></div>`).join('') : '<div class="ri"><span>Keep practising to find your strengths</span></div>'}</div>
-        <div class="rep bad" style="padding:10px 12px"><div class="rh">${ic('target', 16)} Needs work</div>${sd.weak.length ? sd.weak.slice(0, 3).map(s => `<div class="ri"><b>${esc(s.k)}</b><span>${s.p}% correct</span></div>`).join('') : '<div class="ri"><span>No weak spots. Nice!</span></div>'}</div>
-      </div>
-      <div class="small" style="font-weight:900;color:var(--mute);letter-spacing:.05em">BY TOPIC</div>
-      ${sd.topics.map(bar).join('')}
-      <div class="small" style="font-weight:900;color:var(--mute);letter-spacing:.05em;margin-top:4px">BY SKILL</div>
-      ${sd.skills.map(bar).join('')}
-      <div class="small mute" style="font-weight:700">Built from your ${esc(L)} lessons, battles, boss fights, Bug Hunt, Swipe Rush and skill test.</div>
-    </div>
-    <div class="h3">What to learn next</div>
-    <div class="card" style="padding:4px 14px">${window.__sugg.map((s, i) => `<button class="li" data-sg="${i}"><span class="av" style="width:40px;height:40px;border-radius:12px;background:${s.c}">${ic(s.icon, 20)}</span><span style="flex:1;min-width:0"><b>${esc(s.t)}</b><div class="small mute" style="font-weight:700">${esc(s.why)}</div></span><span class="chev">›</span></button>`).join('')}</div>`;
-}
-function bindProfileSkills() {
-  $$('[data-sg]').forEach(b => b.onclick = () => window.__sugg[+b.dataset.sg].go());
-  $$('[data-lg]').forEach(b => b.onclick = () => { if (b.dataset.lg !== S.track) { S.track = b.dataset.lg; save(); toast(`Switched to ${TRACKS[S.track].name}`); go(profile); } });
-}
-
 /* ================= profile: leaderboard for the chosen language ================= */
 function langBoard() {
   const scope = S.pboard || 'friends', L = TRACKS[S.track].name, mine = (S.lx || {})[S.track] || 0;
-  const r = seededRand(`${S.track}:${scope}:${S.city || 'Bengaluru'}`);
-  const total = scope === 'friends' ? 8 : scope === 'city' ? LANG_LEARNERS[S.track] : LANG_LEARNERS[S.track] * 22;
-  const topXp = scope === 'friends' ? 1500 : scope === 'city' ? 3200 : 9800;
+  const r = seededRand(`${S.track}:${scope}:${S.college || ''}`);
+  const total = scope === 'friends' ? 8 : scope === 'college' ? Math.round(LANG_LEARNERS[S.track] / 9) : LANG_LEARNERS[S.track] * 22;
+  const topXp = scope === 'friends' ? 1500 : scope === 'college' ? 3200 : 9800;
   const names = shuffle(PLAYERS.map(p => p[0])).slice(0, scope === 'friends' ? 7 : 5);
   let rows = names.map((n, i) => ({ n, xp: Math.round(topXp * (1 - i * (scope === 'friends' ? .13 : .06)) * (.92 + r() * .08)) }));
   let myRank;
@@ -1151,66 +1040,15 @@ function langBoard() {
   const row = (x, rank) => `<div class="lrow ${x.me ? 'me' : ''}"><span class="lrank" style="${rank <= 3 ? `color:${medal[rank - 1]}` : ''}">${rank > 999 ? fmt(rank) : rank}</span><span class="av" style="width:36px;height:36px;font-size:14px;background:${x.me ? 'var(--pri)' : AV_COLORS[rank % AV_COLORS.length]}">${esc(x.n[0])}</span><b style="flex:1;min-width:0;${x.me ? 'color:var(--pri)' : ''}">${esc(x.n)}</b><span style="font-weight:800;color:var(--mute)">${fmt(x.xp)} XP</span></div>`;
   const body = scope === 'friends' ? rows.map((x, i) => row(x, i + 1)).join('')
     : rows.map((x, i) => row(x, i + 1)).join('') + (myRank > rows.length ? `<div class="zone" style="color:var(--mute)">⋯</div>${row({ n: `${S.name} (you)`, xp: mine, me: true }, myRank)}` : '');
-  const where = scope === 'friends' ? 'among your friends' : scope === 'city' ? `of ${fmt(total)} ${L} learners in ${S.city || 'Bengaluru'}` : `of ${fmt(total)} ${L} learners in India`;
+  const where = scope === 'friends' ? 'among your friends' : scope === 'college' ? `of ${fmt(total)} ${L} learners at ${S.college || 'your college'}` : `of ${fmt(total)} ${L} learners in India`;
   return `<div id="lboard" class="row between"><div class="h3">${esc(L)} leaderboard</div><button class="tag pri" id="lbl" style="font-size:12px">${LANG_BADGE[S.track]} ▾</button></div>
     <div class="card col" style="gap:10px">
-      <div class="seg"><button data-pb="friends" class="${scope === 'friends' ? 'on' : ''}">Friends</button><button data-pb="city" class="${scope === 'city' ? 'on' : ''}">${esc(S.city || 'Bengaluru')}</button><button data-pb="india" class="${scope === 'india' ? 'on' : ''}">India</button></div>
+      <div class="seg"><button data-pb="friends" class="${scope === 'friends' ? 'on' : ''}">Friends</button><button data-pb="college" class="${scope === 'college' ? 'on' : ''}">College</button><button data-pb="india" class="${scope === 'india' ? 'on' : ''}">India</button></div>
       <div class="row" style="gap:10px;background:var(--pri-l);border-radius:14px;padding:10px 12px">${ic('trophy', 30, '#e2a300')}<div><b style="color:var(--pri-d)">You're #${fmt(myRank)} ${esc(where)}</b><div class="small mute" style="font-weight:700">Ranked by ${esc(L)} XP from lessons, games, battles and courses</div></div></div>
       <div>${body}</div>
       <div class="small mute" style="font-weight:700;text-align:center">Sample players. Switch language to see that leaderboard.</div>
     </div>`;
 }
-/* ================= profile ================= */
-function profile() {
-  const nDone = Object.keys(S.done).filter(k => k.startsWith(S.track + ':')).length;
-  const nAll = units().reduce((a, u) => a + u.lessons.length, 0);
-  const wins = S.history.filter(m => m.me > m.them).length;
-  const ach = [['Wildfire', 'Reach a 14-day streak', streak(), 14, 'flame', 'var(--fire)'], ['Scholar', `Finish all ${nAll} lessons`, nDone, nAll, 'star', 'var(--pri)'], ['Duelist', 'Win 5 battles', wins, 5, 'trophy', 'var(--gold-d)']];
-  app.innerHTML = `${topbar()}<div class="scroll pad col" style="padding-top:16px;padding-bottom:24px">
-    <div class="row" style="gap:16px"><span class="av" style="width:76px;height:76px;font-size:32px;background:var(--pri)">${esc(S.name[0])}</span><div><div class="h1">${esc(S.name)}</div><div class="mute" style="font-weight:700">${TRACKS[S.track].name} · ${S.goal} min a day</div></div></div>
-    <div class="h3">Statistics</div>
-    <div class="sgrid">
-      <div class="sbox">${ic('flame', 30, 'var(--fire)')}<div><b>${streak()}</b><span>Day streak</span></div></div>
-      <div class="sbox">${ic('bolt', 30, 'var(--gold-d)')}<div><b>${fmt(S.xp)}</b><span>Total XP</span></div></div>
-      <div class="sbox">${ic('shield', 30, leagueOf(langXp(S.track)).color)}<div><b>${leagueOf(langXp(S.track)).name}</b><span>${esc(TRACKS[S.track].name)} league</span></div></div>
-      <div class="sbox">${ic('brief', 30, 'var(--gem)')}<div><b>${jobReady()}</b><span>Job-ready score</span></div></div>
-    </div>
-    ${profileSkills()}
-    ${langBoard()}
-    <div class="h3">Achievements</div>
-    <div class="card" style="padding:4px 14px">${ach.map(([t, d, v, g, i, c]) => `<div class="li"><span style="color:${c}">${ic(i, 36)}</span><div style="flex:1"><div class="row between"><b>${t}</b><span class="mute small" style="font-weight:800">${Math.min(v, g)}/${g}</span></div><div class="qbar" style="margin:6px 0 4px;height:12px"><i style="width:${Math.min(v, g) / g * 100}%"></i></div><div class="mute small" style="font-weight:700">${d}</div></div></div>`).join('')}</div>
-    <div class="h3">Settings</div>
-    <div class="card" style="padding:0 14px">
-      <button class="li" id="lang2"><span style="color:var(--pri);font:900 13px 'JetBrains Mono',monospace;width:24px;text-align:center">${LANG_BADGE[S.track]}</span><b style="flex:1">Coding language</b><span class="mute">${TRACKS[S.track].name}</span></button>
-      <button class="li" id="stg2">${ic('user', 24, 'var(--pri)')}<b style="flex:1">Learner stage</b><span class="mute">${STAGES[S.stage || 'learner'].name}</span></button>
-      <button class="li" id="pushb">${ic('bell', 24, 'var(--pri)')}<b style="flex:1">Push notifications</b><span class="mute">${S.pushOn ? 'On' : 'Off'}</span></button>
-      <button class="li" id="clmb">${ic('spark', 24, 'var(--pri)')}<b style="flex:1">Lifecycle messages</b><span class="chev">›</span></button>
-      <button class="li" id="snd">${ic('sound', 24, 'var(--pri)')}<b style="flex:1">Sound effects</b><span class="mute">${S.sound ? 'On' : 'Off'}</span></button>
-      <button class="li" id="rs">${ic('reset', 24, 'var(--bad)')}<b style="flex:1;color:var(--bad)">Reset demo</b></button>
-    </div>
-    <div class="mute small" style="font-weight:700;text-align:center">Prototype · progress is saved only in this browser</div>
-  </div>${nav('profile')}`;
-  bindNav();
-  $('#stg2').onclick = stageSheet;
-  $('#lang2').onclick = langSheet;
-  bindProfileSkills();
-  $('#lbl').onclick = langSheet;
-  $$('[data-pb]').forEach(b => b.onclick = () => { S.pboard = b.dataset.pb; save(); go(profile); setTimeout(() => $('#lboard')?.scrollIntoView({ block: 'start' }), 30); });
-  $('#clmb').onclick = () => go(clmScreen);
-  $('#pushb').onclick = () => {
-    if (S.pushOn) { S.pushOn = false; save(); return go(profile); }
-    if (!('Notification' in window)) return toast('This browser does not support push');
-    Notification.requestPermission().then(p => {
-      S.pushOn = p === 'granted'; save();
-      if (S.pushOn) { try { new Notification('Notifications are on', { body: 'Bugsy will remind you about streaks, bosses and jobs.' }); } catch (e) {} }
-      toast(S.pushOn ? 'Push notifications on' : 'Not allowed. In-app banners still work.'); go(profile);
-    });
-  };
-  $('#snd').onclick = () => { S.sound = !S.sound; save(); go(profile); };
-  $('#rs').onclick = () => sheet(`<div class="col center"><div class="h2">Reset the demo?</div><div class="mute" style="font-weight:700">This clears all progress in this browser.</div></div><button class="b3 bad" data-y>Reset</button><button class="b3 text" data-n>Cancel</button>`,
-    (b, c) => { $('[data-n]', b).onclick = c; $('[data-y]', b).onclick = () => { c(); S = blank(); save(); go(onboard); }; });
-}
-
 /* ================= rank, job-readiness ================= */
 const topPct = () => Math.max(1, Math.min(60, Math.round(18 - (S.rating - 1240) * 8 / 60))); // sample model: 1,240 → top 18%, 1,300 → top 10%
 const rankOk = () => topPct() <= RANK_GOAL;
@@ -1302,118 +1140,10 @@ function stageSheet() {
     (b, c) => $$('[data-s]', b).forEach(x => x.onclick = () => { S.stage = x.dataset.s; save(); c(); go(TABS[S.tab] || home); toast(`Viewing as: ${STAGES[S.stage].name}`); }));
 }
 
-/* ================= Home feed ================= */
-function home() {
-  const fresh = runClm();
-  const st = S.stage || 'learner';
-  const nodes = nodeList(); const cur = nodes.find(n => n.open && n.kind === 'lesson');
-  const boss = nodes.find(n => n.kind === 'boss' && n.open && !n.done);
-  const t = today(); const hr = new Date().getHours();
-  const hello = hr < 12 ? 'Good morning' : hr < 17 ? 'Good afternoon' : 'Good evening';
-  const why = txt => `<div class="why4">${ic('spark', 14)} ${esc(txt)}</div>`;
-  const liked = id => S.likes && S.likes[id];
-  const actions = id => `<div class="pact"><button data-like="${id}" class="${liked(id) ? 'on' : ''}">${ic(liked(id) ? 'heart' : 'heartline', 22)} ${liked(id) ? 'Liked' : 'Like'}</button><button data-save="${id}">${ic('bookmark', 20)} ${S.saved && S.saved[id] ? 'Saved' : 'Save'}</button></div>`;
-  const post = (author, avatar, meta, body, id, reason) => `<article class="post">${reason ? why(reason) : ''}<div class="phead">${avatar}<div style="flex:1;min-width:0"><b>${author}</b><div class="small mute" style="font-weight:700">${meta}</div></div></div>${body}${id ? actions(id) : ''}</article>`;
-  const bugsyAv = `<span class="pav" style="background:#ffe4de">${mascot('happy', 34)}</span>`;
-  const ugAv = `<span class="pav" style="background:#ff0033;color:#fff;font-weight:900">uG</span>`;
-
-  // stories / ingress row: features and games we want to push
-  const stories = [
-    ...(st === 'alumni' ? [['alumni', 'Alumni', 'user', 'var(--good)', true]] : []),
-    ...(st === 'learner' ? [['course', 'My course', 'book', 'var(--pri)', true]] : []),
-    ...(st !== 'learner' ? [['courses', 'Courses', 'book', 'var(--pri)', st === 'new']] : []),
-    ['quests', 'Quests', 'target', 'var(--gold-d)', t.lessons < 2],
-    ['swipe', 'Swipe Rush', 'check', 'var(--pri)', true],
-    ['bug', 'Bug Hunt', 'x', 'var(--bad)', true],
-    ...(boss ? [['boss', 'Boss', 'bolt', '#2d2f45', true]] : []),
-    ['tour', 'Tourneys', 'trophy', '#e2a300', !tourEntry('city')],
-    ['jobs', 'Jobs', 'brief', 'var(--gem)', !rankOk()],
-    ['league', 'League', 'shield', '#e09a5a', false],
-  ];
-
-  const cards = [];
-  if (cur) cards.push(post('Bugsy', bugsyAv, `Your ${TRACKS[S.track].name} path`, `<div class="pbody"><div class="h3">Continue: ${esc(cur.l.title)}</div><div class="mute small" style="font-weight:700">${esc(cur.u.title)} · lesson ${cur.li + 1} of ${cur.u.lessons.length}</div><button class="b3" data-go="lesson" style="margin-top:12px">Continue +15 XP</button></div>`, null, 'Picks up where you left off'));
-  if (st === 'learner') { seedCourse(); const cs = courseStats('swdev'), cc = courseById('swdev'); cards.push(post('upGrad', ugAv, 'Your program', `<div class="pbody"><div class="h3">${esc(cc.name)}</div><div class="mute small" style="font-weight:700">${cs.next ? `Up next: ${esc(cs.next.it.t)} · ${esc(cs.next.m.t)}` : 'All items complete'}</div><div class="qbar" style="margin:10px 0"><i style="width:${cs.pct}%;background:var(--pri)"></i><span style="color:#fff">${cs.pct}% complete</span></div><button class="b3" data-go="resume">Continue course</button><button class="b3 text" data-go="course">Open my course</button></div>`, null, 'Because you are a current learner')); }
-  if (st === 'new') { const rc = courseById(LANG_META[S.track].course); cards.push(post('upGrad', ugAv, rc.price === 'Free' ? 'Free course' : 'Recommended program', `<div class="pbody"><div class="h3">${esc(rc.name)}</div><div class="mute small" style="font-weight:700">${esc(rc.price)} · ${esc(rc.dur)} · ${esc(rc.mode)}</div><button class="b3 ${rc.price === 'Free' ? 'good' : ''}" data-go="free" style="margin-top:12px">${rc.price === 'Free' ? 'Start free course' : 'View program'}</button></div>`, null, `Because you are learning ${TRACKS[S.track].name}`)); }
-  if (st === 'alumni') cards.push(post('Alumni network', `<span class="pav" style="background:var(--good);color:#fff">${ic('user', 20)}</span>`, 'Only for alumni', `<div class="pbody"><div class="h3">Alumni meetup · Bengaluru</div><div class="mute small" style="font-weight:700">Saturday, 6 pm · Meet alumni from your program (sample event)</div><div class="row" style="margin-top:12px;gap:8px"><button class="b3" data-go="rsvp">RSVP</button><button class="b3 ghost" data-go="referral">Refer a friend</button></div></div>`, null, 'Because you are an upGrad alumnus'));
-  if (st === 'new') cards.push(post('upGrad', ugAv, 'Free for you', `<div class="pbody"><div class="h3">Free masterclass: ${TRACKS[S.track].name} in 60 minutes</div><div class="mute small" style="font-weight:700">Live with upGrad faculty · Saturday 11 am (sample)</div><button class="b3" data-go="masterclass" style="margin-top:12px">Save my seat</button><a class="b3 text" href="https://www.upgrad.com/" target="_blank" rel="noopener" style="margin-top:6px">Explore upGrad programs</a></div>`, null, 'Because you are exploring'));
-  cards.push(post('upGrad', ugAv, 'YouTube · latest uploads', `<div class="video" id="ytv"><button class="vposter" data-go="yt"><span class="vplay">${ic('play', 34)}</span><b>Latest from upGrad</b><span>Tap to play the newest videos from upGrad's YouTube channel</span></button></div><div class="pbody" style="padding-top:10px"><a class="small" style="font-weight:800;color:var(--pri)" href="https://www.youtube.com/channel/${UPGRAD_SOCIAL.youtubeChannel}" target="_blank" rel="noopener">Open the channel on YouTube</a></div>`, 'yt1'));
-  cards.push(post('Bugsy', bugsyAv, 'Arcade · new challenge', `<div class="pbody"><div class="h3">Can you squash ${Math.min(5, BUGS[S.track].length)} ${TRACKS[S.track].name} bugs in 2 minutes?</div><div class="mute small" style="font-weight:700">Your best: ${S.best[bestKey('bug')] || 0}/${Math.min(5, BUGS[S.track].length)}</div><div class="gamecard" style="--c:#ffe4de">${mascot('happy', 70)}<div class="blines" style="flex:1;font-size:12px">${(() => { const bb = BUGS[S.track][0]; return [...new Set([Math.max(0, bb.bug - 1), bb.bug])].map(i => `<div class="bl ${i === bb.bug ? 'wrong' : ''}" style="font-size:12px"><span class="n">${i + 1}</span>${hl(bb.code[i].trim())}</div>`).join(''); })()}</div></div><button class="b3" data-go="bug">Play Bug Hunt</button></div>`, 'bug1', 'Debugging is a top skill in interviews'));
-  if (boss) { const B = BOTS[BOSS_FOR[S.track][boss.ui]]; cards.push(post(B.name, `<span class="pav" style="background:#2d2f45">${monster('happy', 34, B)}</span>`, 'Boss battle', `<div class="pbody"><div class="h3">“Think you can beat me?”</div><div class="mute small" style="font-weight:700">Beat ${B.name} to open ${esc(boss.u.title)}'s next unit and win 30 gems.</div><button class="b3" data-go="boss" style="margin-top:12px;background:#2d2f45;box-shadow:0 4px 0 #15172a">Fight ${B.name}</button></div>`, null, 'A boss is unlocked on your path')); }
-  cards.push(post('Bugsy', bugsyAv, `${TRACKS[S.track].name} tip of the day`, `<div class="pbody"><div class="h3">${esc(LANG_META[S.track].tip[0])}</div>${codeBlock(LANG_META[S.track].tip[1])}<div class="mute small" style="font-weight:700;margin-top:8px">${esc(LANG_META[S.track].tip[2])}</div></div>`, 'tip1'));
-  cards.push(post('Jobs', `<span class="pav" style="background:var(--gem);color:#fff">${ic('brief', 20)}</span>`, 'Opportunities', `<div class="pbody"><div class="h3">${rankOk() ? '3 bespoke roles are open to you' : `Top ${RANK_GOAL}% coders get bespoke job offers`}</div><div class="mute small" style="font-weight:700">${rankOk() ? 'You are in the top 10%. Apply before they close.' : `You're in the top ${topPct()}%. ${Math.max(0, 1300 - S.rating)} rating points to go.`}</div><div class="qbar" style="margin:10px 0"><i style="width:${Math.min(100, (60 - topPct()) / (60 - RANK_GOAL) * 100)}%;background:var(--gem)"></i><span style="color:#fff">Top ${topPct()}%</span></div><button class="b3 ghost" data-go="jobs">See jobs</button></div>`, null, 'Ranked learners unlock bespoke roles'));
-  cards.push(post('Daily quests', `<span class="pav" style="background:var(--gold);color:#6b5000">${ic('target', 20)}</span>`, `${[t.xp >= S.goal * 3, t.lessons >= 2, t.wins >= 1, t.perfect >= 1].filter(Boolean).length} of 4 done`, `<div class="pbody"><div class="qbar"><i style="width:${Math.min(100, t.xp / (S.goal * 3) * 100)}%"></i><span>${Math.min(t.xp, S.goal * 3)} / ${S.goal * 3} XP today</span></div><button class="b3 ghost" data-go="quests" style="margin-top:12px">Open quests</button></div>`));
-  cards.push(post('upGrad', ugAv, 'Follow us', `<div class="pbody"><div class="mute small" style="font-weight:700;margin-bottom:10px">Career tips, learner stories and live sessions on upGrad's channels.</div><div class="socials">${UPGRAD_SOCIAL.links.map(([n, u, c]) => `<a href="${u}" target="_blank" rel="noopener" style="--c:${c}">${n}</a>`).join('')}</div></div>`));
-
-  app.innerHTML = `${topbar()}<div class="scroll" id="feed">
-    <div class="pad" style="padding-top:14px"><div class="row between"><div><div class="mute small" style="font-weight:800">${hello}</div><div class="h2">${esc(S.name)}</div></div><button class="tag pri" id="stg" style="font-size:12px;padding:6px 10px">${esc(STAGES[st].name)} ▾</button></div></div>
-    <div class="stories">${stories.map(([k, l, i, c, dot]) => `<button class="story" data-go="${k}"><span class="ring ${dot ? 'new' : ''}"><span style="background:${c}">${ic(i, 26)}</span></span>${l}</button>`).join('')}</div>
-    <div class="feed pad">${cards.join('')}<div class="col center" style="padding:16px 0 30px">${mascot('happy', 70)}<div class="mute small" style="font-weight:800">You're all caught up</div></div></div>
-  </div>${nav('home')}`;
-  bindNav();
-  $('#stg').onclick = stageSheet;
-  const goMap = {
-    lesson: () => cur && (S.hearts <= 0 ? outOfHearts() : go(lesson, cur.ui, cur.li)),
-    quests: () => go(quests), league: () => go(league), jobs: () => { S.tab = 'jobs'; go(jobs); },
-    courses: () => openCourses(), tour: () => go(tournaments), swipe: () => go(swipeRush), bug: () => go(bugHunt), boss: () => boss && go(bossFight, boss.ui),
-    course: () => openCourses('swdev'), free: () => openCourses(LANG_META[S.track].course),
-    resume: () => { const cs = courseStats('swdev'); cs.next ? go(courseItem, 'swdev', cs.next.mi, cs.next.ii) : openCourses('swdev'); }, masterclass: () => toast('Seat saved (demo)'),
-    alumni: () => toast('Alumni network opens here (demo)'), rsvp: () => toast("RSVP saved (demo)"), referral: () => toast('Referral link copied (demo)'),
-    yt: () => { $('#ytv').innerHTML = `<iframe src="https://www.youtube-nocookie.com/embed/videoseries?list=UU${UPGRAD_SOCIAL.youtubeChannel.slice(2)}&autoplay=1" title="upGrad on YouTube" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe>`; },
-  };
-  $$('[data-go]').forEach(b => b.onclick = () => { sfx.tap(); (goMap[b.dataset.go] || (() => {}))(); });
-  $$('[data-like]').forEach(b => b.onclick = () => { S.likes = S.likes || {}; const id = b.dataset.like; S.likes[id] = !S.likes[id]; save(); b.classList.toggle('on', S.likes[id]); b.innerHTML = `${ic(S.likes[id] ? 'heart' : 'heartline', 22)} ${S.likes[id] ? 'Liked' : 'Like'}`; if (S.likes[id]) buzz(10); });
-  $$('[data-save]').forEach(b => b.onclick = () => { S.saved = S.saved || {}; const id = b.dataset.save; S.saved[id] = !S.saved[id]; save(); b.innerHTML = `${ic('bookmark', 20)} ${S.saved[id] ? 'Saved' : 'Save'}`; toast(S.saved[id] ? 'Saved to your profile' : 'Removed'); });
-  if (fresh.length) pushBanner(fresh[0]);
-}
-
-/* ================= Jobs ================= */
-function jobs() {
-  const ok = rankOk(), st = S.stage || 'learner';
-  const pts = Math.max(0, 1300 - S.rating);
-  const applied = S.applied || {};
-  const visible = JOBS.filter(j => (j.tier !== 'alumni' || st === 'alumni') && (j.langs ? j.langs.includes(S.track) : (!j.skills.includes('Python') || S.track === 'python')));
-  const jobCard = (j, i) => {
-    const locked = j.tier === 'exclusive' && !ok;
-    return `<div class="card col job ${locked ? 'locked' : ''}" style="gap:8px">
-      <div class="row" style="align-items:flex-start"><span class="av" style="background:${AV_COLORS[i % AV_COLORS.length]};border-radius:12px">${esc(j.co[0])}</span><div style="flex:1;min-width:0"><b style="font-size:16px">${esc(j.role)}</b><div class="small mute" style="font-weight:700">${esc(j.co)} · ${esc(j.loc)}</div></div>${j.tier === 'exclusive' ? `<span class="tag pri">${locked ? 'TOP 10%' : 'BESPOKE'}</span>` : j.tier === 'alumni' ? '<span class="tag" style="background:var(--good-l);color:var(--good-d)">ALUMNI</span>' : ''}</div>
-      <div class="row" style="flex-wrap:wrap;gap:6px">${j.skills.map(s => `<span class="tag">${esc(s)}</span>`).join('')}<span class="spacer"></span><b class="small">${esc(j.pay)}</b></div>
-      ${locked ? `<div class="small" style="font-weight:800;color:var(--pri-d)">${ic('lock', 14)} Unlocks at top ${RANK_GOAL}% · ${pts} rating points to go</div>` : `<button class="b3 ${applied[j.role] ? 'ghost' : ''}" data-apply="${i}" ${applied[j.role] ? 'disabled' : ''}>${applied[j.role] ? 'Interest sent' : 'Apply with my profile'}</button>`}
-    </div>`;
-  };
-  app.innerHTML = `${topbar()}<div class="scroll pad col" style="padding-top:16px;padding-bottom:24px">
-    
-    <div class="card" style="background:var(--gem);border:0;color:#fff;box-shadow:0 5px 0 #1782d6">
-      <div style="font-size:12px;font-weight:900;letter-spacing:.08em;opacity:.9">YOUR RANK</div>
-      <div class="row between" style="align-items:flex-end"><div class="h1" style="color:#fff">Top ${topPct()}%</div><div style="text-align:right;font-weight:800">Rating ${fmt(S.rating)}<br>Job-ready ${jobReady()}/100</div></div>
-      <div class="qbar" style="margin:10px 0 6px;background:rgba(255,255,255,.3)"><i style="width:${Math.min(100, (60 - topPct()) / (60 - RANK_GOAL) * 100)}%;background:#fff"></i></div>
-      <div style="font-weight:800;font-size:14px">${ok ? 'You have unlocked bespoke job opportunities.' : `Reach the top ${RANK_GOAL}% to unlock bespoke roles: ${pts} rating points, about ${Math.ceil(pts / 15)} ranked wins.`}</div>
-      <div class="row" style="gap:8px;margin-top:12px">${ok ? '' : '<button class="b3 white" id="climb">Play ranked</button>'}<button class="b3 white" id="lg" style="${ok ? '' : 'background:rgba(255,255,255,.2);color:#fff;box-shadow:none'}">Leaderboard</button></div>
-    </div>
-    <div class="h3">Get interview-ready</div>
-    <div class="arc">
-      <button class="press arcard" id="g-int" style="--c:#efeaff"><div class="art">${ic('mic', 44, 'var(--pri)')}</div><div class="tx"><b>AI mock interview</b><span>${(INTERVIEW[S.track] || []).length} questions · instant feedback</span>${S.interview ? `<span class="tag pri" style="margin-top:6px;align-self:flex-start">LAST ${S.interview.score}%</span>` : ''}</div></button>
-      <button class="press arcard" id="g-test" style="--c:#ddf8e8"><div class="art">${ic('target', 44, 'var(--good)')}</div><div class="tx"><b>AI skill test</b><span>Adapts to your level</span>${S.test ? `<span class="tag" style="margin-top:6px;align-self:flex-start;background:var(--good-l);color:var(--good-d)">${esc(S.test.level.toUpperCase())}</span>` : ''}</div></button>
-    </div>
-    <div class="row between"><div class="h3">Jobs for you</div><span class="mute small" style="font-weight:800">${visible.length} roles · sample</span></div>
-    ${visible.map(jobCard).join('')}
-    <div class="mute small" style="font-weight:700;text-align:center">Sample companies and roles for this prototype.</div>
-  </div>${nav('jobs')}`;
-  bindNav();
-  if ($('#climb')) $('#climb').onclick = () => go(matchmaking);
-  $('#lg').onclick = () => go(league);
-  $('#g-int').onclick = () => go(interview);
-  $('#g-test').onclick = () => go(skillTest);
-  $$('[data-apply]').forEach(b => b.onclick = () => {
-    const j = visible[+b.dataset.apply];
-    sheet(`<div class="col center"><span class="av" style="width:60px;height:60px;border-radius:16px;font-size:24px;background:var(--gem)">${esc(j.co[0])}</span><div class="h2">${esc(j.role)}</div><div class="mute" style="font-weight:700">${esc(j.co)} will see your rank (top ${topPct()}%), job-ready score (${jobReady()}/100)${S.interview ? `, mock interview (${S.interview.score}%)` : ''} and skills.</div></div><button class="b3" data-y>Send my profile</button><button class="b3 text" data-n>Cancel</button>`,
-      (sb, c) => { $('[data-n]', sb).onclick = c; $('[data-y]', sb).onclick = () => { S.applied = { ...(S.applied || {}), [j.role]: true }; save(); c(); sfx.win(); go(jobs); toast('Interest sent (demo)'); }; });
-  });
-}
-
 /* ================= AI mock interview ================= */
-function interview() {
-  const qs = INTERVIEW.pro.map((q, i) => i === 1 ? LANG_META[S.track].iq : q);
+function interview(job) {
+  let qs = INTERVIEW.pro.map((q, i) => i === 1 ? LANG_META[S.track].iq : q);
+  if (job) qs = [{ q: `Why are you a good fit for the ${job.role} role at ${job.co}?`, keys: [...job.skills.map(s => s.toLowerCase()), 'project', 'impact', 'learn'] }, ...qs.slice(1)];
   const res = []; let i = 0;
   app.innerHTML = `<div class="lhead"><button class="xbtn" id="x">${ic('x', 26)}</button><div style="flex:1"><b>AI mock interview</b><div class="small mute" style="font-weight:700" id="qn">Question 1 of ${qs.length}</div></div><span class="aiav">${ic('spark', 20)}</span></div>
     <div class="scroll pad chat" id="chat"></div>
@@ -1460,7 +1190,7 @@ function interview() {
   $('#send').onclick = () => answer(ans.value.trim());
   $('#skip').onclick = () => answer('');
   $('#x').onclick = () => { S.tab = 'jobs'; go(jobs); };
-  (async () => { await typing(500); add('ai', `Hi ${esc(S.name)}, I'm your AI interviewer. I'll ask ${qs.length} questions for a ${S.track === 'pro' ? 'software engineer' : 'junior developer'} role and give feedback after each answer. Ready?`); ask(); })();
+  (async () => { await typing(500); add('ai', `Hi ${esc(S.name)}, I'm your AI interviewer. I'll ask ${qs.length} questions ${job ? `for the ${job.role} role at ${job.co}` : `for a ${TRACKS[S.track].name} developer role`} and give feedback after each answer. Ready?`); ask(); })();
 }
 
 /* ================= AI adaptive skill test ================= */
@@ -1533,7 +1263,7 @@ const ITEM_IC = { video: 'play', read: 'book', quiz: 'target', assign: 'brief' }
 const ITEM_LABEL = { video: 'Video', read: 'Reading', quiz: 'Quiz', assign: 'Assignment' };
 const itemMeta = it => it.type === 'video' || it.type === 'read' ? `${ITEM_LABEL[it.type]} · ${it.min} min` : it.type === 'quiz' ? `Quiz · ${it.n} questions` : `Assignment · ${it.due}`;
 function learnSeg(active) {
-  return `<div class="seg" style="margin-top:14px"><button data-lv="path" class="${active === 'path' ? 'on' : ''}">Practice</button><button data-lv="courses" class="${active === 'courses' ? 'on' : ''}">Courses</button></div>`;
+  return `${tabHead('Learn', 'Build the skill')}<div class="seg"><button data-lv="path" class="${active === 'path' ? 'on' : ''}">Skill path</button><button data-lv="practice" class="${active === 'practice' ? 'on' : ''}">Practice</button><button data-lv="courses" class="${active === 'courses' ? 'on' : ''}">Courses</button></div>`;
 }
 function bindSeg() { $$('[data-lv]').forEach(b => b.onclick = () => { S.learnView = b.dataset.lv; save(); sfx.tap(); go(learn); }); }
 function openCourses(cid) { S.tab = 'learn'; S.learnView = 'courses'; save(); cid ? go(courseHome, cid) : go(learn); }
@@ -1721,6 +1451,11 @@ function tournaments() {
   app.innerHTML = `<div class="lhead"><button class="xbtn" id="x">${ic('x', 26)}</button><div class="h3" style="flex:1">Tournaments</div><button class="tag pri" id="city" style="font-size:12px;padding:6px 10px">${ic('home', 12)} ${esc(S.city)} ▾</button></div>
     <div class="scroll pad col" style="padding-bottom:24px">
       <div class="row" style="gap:12px"><div style="flex:1"><div class="h2">Compete and get noticed</div><div class="mute small" style="font-weight:700">City and national winners get featured to hiring partners.</div></div>${ic('trophy', 56, '#e2a300')}</div>
+      ${secHead('Team tournaments', 'Form teams: college vs college, company vs company')}
+      <div class="arc">
+        <button class="press arcard" data-team="college" style="--c:#ddf8e8"><div class="art">${ic('book', 40, 'var(--good)')}</div><div class="tx"><b>College Clash</b><span>${esc(S.college || 'Pick your college')}</span></div></button>
+        <button class="press arcard" data-team="company" style="--c:#e3f2ff"><div class="art">${ic('brief', 40, 'var(--gem)')}</div><div class="tx"><b>Company Cup</b><span>${esc(S.company || 'Pick your company')}</span></div></button>
+      </div>
       <div class="h3">Live now</div>
       ${big('city')}${big('nation')}
       <div class="row between"><div class="h3">Private tournaments</div></div>
@@ -1732,6 +1467,7 @@ function tournaments() {
   $('#x').onclick = () => { S.tab = 'battle'; go(battle); };
   $('#city').onclick = citySheet;
   $$('[data-t]').forEach(b => b.onclick = () => go(bigTourScreen, b.dataset.t));
+  $$('[data-team]').forEach(b => b.onclick = () => go(teamScreen, b.dataset.team));
   $$('[data-p]').forEach(b => b.onclick = () => go(privScreen, b.dataset.p));
   $('#create').onclick = createPriv;
   $('#join').onclick = joinPriv;
@@ -1867,7 +1603,7 @@ function tourRecord(ctx, me, them, myTime) {
     if (p.champion) { S.gems += 100; save(); return 'Champion! +100 gems'; }
     save(); return `Through to the ${RNAMES[p.size][p.rounds.length - 1].toLowerCase()}!`;
   }
-  const e = tstate()[ctx.kind]; if (!e) return '';
+  const e = (ctx.kind === 'college' || ctx.kind === 'company') ? teamEntry(ctx.kind) : tstate()[ctx.kind]; if (!e) return '';
   const pts = won ? TOUR_POINTS.win : draw ? TOUR_POINTS.draw : TOUR_POINTS.loss;
   e.pts += pts; e.played++; e.results.push({ opp: ctx.oppName, me, them, pts }); save();
   return `+${pts} tournament points · ${e.played}/${TOUR_MAX} played`;
@@ -1879,11 +1615,11 @@ function tourRecord(ctx, me, them, myTime) {
 const reelId = url => (String(url).match(/instagram\.com\/(?:reel|reels|p)\/([A-Za-z0-9_-]+)/) || [])[1];
 function reelList() {
   const real = (UPGRAD_REELS || []).map(u => reelId(u)).filter(Boolean).map(id => ({ id: 'ig:' + id, ig: id }));
-  return real.length ? real : SAMPLE_REELS.map((r, i) => ({ ...r, id: 's' + i })).filter(r => !r.lang || r.lang === S.track);
+  return real.length ? real : SAMPLE_REELS.map((r, i) => ({ ...r, id: 's' + i, by: i % 2 ? 'Unacademy educator' : 'upGrad educator' })).filter(r => !r.lang || r.lang === S.track);
 }
 function reelsRow() {
   const list = reelList(), seen = S.reelsSeen || {};
-  return `<div class="row between"><div><div class="h3">Bite-size learning</div><div class="small mute" style="font-weight:700">${list[0].ig ? 'Reels from upGrad on Instagram' : 'Reels from upGrad · sample until links are added'}</div></div><span class="tag pri">${list.length} REELS</span></div>
+  return `<div class="row between"><div><div class="h3">Reels</div><div class="small mute" style="font-weight:700">Short lessons from upGrad and Unacademy educators${list[0].ig ? '' : ' · sample until links are added'}</div></div><span class="tag pri">${list.length} REELS</span></div>
     <div class="reelrow">${list.map((r, i) => `<button class="rthumb ${seen[r.id] ? 'seen' : ''}" data-reel="${i}" style="--rc:${r.color || '#ff3355'}">
       ${r.ig ? `<span class="rtop">${ic('play', 26)}</span><b>upGrad reel</b><span>Instagram</span>` : `<span class="rtag">${esc(r.tag)}</span><b>${esc(r.title)}</b><span>${esc(r.len)}</span>`}
       <i class="rplay">${ic('play', 18)}</i></button>`).join('')}</div>`;
@@ -1897,7 +1633,7 @@ function reelViewer(start = 0) {
           <div class="rbars">${r.beats.map(() => '<i><b></b></i>').join('')}</div>
           <div class="rcontent"><span class="rtag big">${esc(r.tag)}</span><div class="rtitle">${esc(r.title)}</div><div class="rbeat"></div></div>
           <div class="ractions"><button data-like="${r.id}">${ic('heart', 30)}<span>Like</span></button><button data-save="${r.id}">${ic('bookmark', 28)}<span>Save</span></button><button data-share="${r.id}">${ic('swap', 28)}<span>Share</span></button></div>
-          <div class="rfoot"><span class="pav" style="background:#ff0033;color:#fff;font-weight:900;width:34px;height:34px;font-size:12px">uG</span><div><b>upGrad</b><div class="small" style="opacity:.85;font-weight:700">${esc(r.caption)}</div></div></div>
+          <div class="rfoot"><span class="pav" style="background:#ff0033;color:#fff;font-weight:900;width:34px;height:34px;font-size:12px">uG</span><div><b>${esc(r.by || 'upGrad')}</b><div class="small" style="opacity:.85;font-weight:700">${esc(r.caption)}</div></div></div>
           <div class="rsample">Sample reel · add upGrad Instagram links to show real reels</div>
         </section>`).join('')}</div>
     <button class="xbtn rclose" id="x" aria-label="Close">${ic('x', 28)}</button>
@@ -1926,6 +1662,463 @@ function reelViewer(start = 0) {
   $$('[data-like]').forEach(b => { S.likes = S.likes || {}; b.classList.toggle('on', !!S.likes[b.dataset.like]); b.onclick = () => { const id = b.dataset.like; S.likes[id] = !S.likes[id]; save(); b.classList.toggle('on', S.likes[id]); if (S.likes[id]) buzz(10); }; });
   $$('[data-save]').forEach(b => b.onclick = () => { S.saved = S.saved || {}; const id = b.dataset.save; S.saved[id] = !S.saved[id]; save(); toast(S.saved[id] ? 'Saved' : 'Removed'); });
   $$('[data-share]').forEach(b => b.onclick = () => toast('Share sheet opens here (demo)'));
+}
+
+/* ================= v2: Home · Learn · Play · Profile · Jobs ================= */
+const tabHead = (title, tag, right = '') => `<div class="tabhead"><div><div class="h1">${title}</div><div class="mute small" style="font-weight:800">${tag}</div></div>${right}</div>`;
+const secHead = (title, sub, right = '') => `<div class="sech"><div style="min-width:0"><div class="h3">${title}</div>${sub ? `<div class="small mute" style="font-weight:700">${sub}</div>` : ''}</div>${right}</div>`;
+const APP_URL = location.origin + location.pathname;
+
+/* ---------- Skills: leagues, per-skill ratings, strengths and gaps ---------- */
+const LEAGUES = [['Bronze', 0, '#e09a5a'], ['Silver', 1000, '#9aa5b4'], ['Gold', 2500, '#e2a300'], ['Platinum', 5000, '#2fa4ff'], ['Diamond', 9000, '#7c5cff']];
+function leagueOf(xp) {
+  let i = 0; LEAGUES.forEach((l, k) => { if (xp >= l[1]) i = k; });
+  const [name, min, color] = LEAGUES[i], next = LEAGUES[i + 1];
+  return { name, color, next: next && { name: next[0], need: next[1] - xp, pct: (xp - min) / (next[1] - min) } };
+}
+const langXp = l => (S.lx || {})[l] || 0;
+function rec(topic, skill, ok, lang = S.track) {
+  S.sk = S.sk || {}; S.sk[lang] = S.sk[lang] || { topics: {}, skills: {} };
+  const b = S.sk[lang];
+  const add = (o, k) => { o[k] = o[k] || { ok: 0, n: 0 }; o[k].n++; if (ok) o[k].ok++; };
+  add(b.topics, topic); add(b.skills, skill);
+  // per-skill rating moves with every answer
+  S.sr = S.sr || {}; S.sr[lang] = S.sr[lang] || {};
+  const r = S.sr[lang][topic] || { r: 1200, d: 0 }, d = ok ? Math.round(rnd(8, 14)) : -Math.round(rnd(6, 10));
+  S.sr[lang][topic] = { r: Math.max(800, r.r + d), d };
+  save();
+}
+function trackEx(ex, ok) { if (!ex) return; rec(ex._unit || (ex.type === 'bug' ? 'Debugging' : 'General'), SKILL[ex.type] || 'Other', ok); }
+function skillData(lang = S.track) {
+  S.sk = S.sk || {};
+  if (!S.sk[lang] || !Object.keys(S.sk[lang].topics).length) {
+    const us = UNITS[lang], demo = [[9, 11], [4, 9], [6, 9]];
+    S.sk[lang] = { demo: true, topics: Object.fromEntries(us.map((u, i) => [u.title, { ok: demo[i % 3][0], n: demo[i % 3][1] }]).concat([['Debugging', { ok: 3, n: 6 }], ['Quick concepts', { ok: 14, n: 18 }]])),
+      skills: { 'Writing code': { ok: 8, n: 10 }, 'Reading code': { ok: 9, n: 13 }, 'Code structure': { ok: 3, n: 5 }, 'Debugging': { ok: 3, n: 6 }, 'Concept checks': { ok: 14, n: 18 } } };
+    save();
+  }
+  const d = S.sk[lang], pct = o => Math.round(o.ok / o.n * 100);
+  S.sr = S.sr || {}; S.sr[lang] = S.sr[lang] || {};
+  Object.entries(d.topics).forEach(([k, v]) => { if (!S.sr[lang][k]) S.sr[lang][k] = { r: Math.round(880 + pct(v) * 5), d: 0 }; });
+  const topics = Object.entries(d.topics).map(([k, v]) => ({ k, n: v.n, p: pct(v), r: S.sr[lang][k].r, d: S.sr[lang][k].d })).sort((a, b) => b.p - a.p);
+  const skills = Object.entries(d.skills).map(([k, v]) => ({ k, n: v.n, p: pct(v) })).sort((a, b) => b.p - a.p);
+  return { demo: !!d.demo, topics, skills, strong: topics.filter(t => t.n >= 3 && t.p >= 70), weak: topics.filter(t => t.n >= 3 && t.p < 60).reverse() };
+}
+function suggestions(sd) {
+  const out = [], lang = TRACKS[S.track].name, us = units();
+  sd.weak.forEach(w => {
+    const ui = us.findIndex(u => u.title === w.k);
+    if (ui >= 0) {
+      const li = Math.max(0, us[ui].lessons.findIndex((_, j) => !S.done[lid(ui, j)]));
+      out.push({ icon: 'book', c: 'var(--pri)', t: `Practise ${w.k}: “${us[ui].lessons[li].title}”`, why: `Your accuracy in ${w.k} is ${w.p}%`, go: () => go(lesson, ui, li) });
+      if (/complex/i.test(w.k)) { const reel = reelList().findIndex(r => /Big-O/.test(r.title || '')); if (reel >= 0) out.push({ icon: 'play', c: '#ff3355', t: 'Watch “3 Big-O facts to remember”', why: 'A 25-second reel', go: () => go(reelViewer, reel) }); }
+    } else if (w.k === 'Debugging') out.push({ icon: 'x', c: 'var(--bad)', t: 'Play Spot the bug', why: `You fix ${w.p}% of bugs. Debugging is a top interview skill`, go: () => go(bugHunt) });
+    else if (w.k === 'Quick concepts') out.push({ icon: 'check', c: 'var(--pri)', t: 'Play a quick-fire round', why: `Your quick-check accuracy is ${w.p}%`, go: () => go(swipeRush) });
+  });
+  const boss = nodeList().find(n => n.kind === 'boss' && !n.done && sd.strong.some(s => s.k === n.u.title));
+  if (boss) { const B = BOTS[BOSS_FOR[S.track][boss.ui]]; out.push({ icon: 'bolt', c: '#2d2f45', t: `Challenge ${B.name}, the ${boss.u.title} boss`, why: `You're strong in ${boss.u.title}`, go: () => go(bossFight, boss.ui) }); }
+  out.push({ icon: 'target', c: 'var(--good)', t: 'Take the AI skill test', why: 'Find your exact level in ' + lang, go: () => go(skillTest) });
+  return out.slice(0, 4);
+}
+function radar(topics) {
+  const n = topics.length, R = 78, c = 100, pt = (i, v) => { const a = -Math.PI / 2 + i * 2 * Math.PI / n; return [c + Math.cos(a) * R * v, c + Math.sin(a) * R * v]; };
+  const ring = v => topics.map((_, i) => pt(i, v).join(',')).join(' ');
+  return `<svg viewBox="0 0 200 200" width="100%" height="220" style="max-width:280px;margin:0 auto">
+    ${[.25, .5, .75, 1].map(v => `<polygon points="${ring(v)}" fill="none" stroke="#e7e8f0" stroke-width="1.5"/>`).join('')}
+    ${topics.map((_, i) => { const [x, y] = pt(i, 1); return `<line x1="${c}" y1="${c}" x2="${x}" y2="${y}" stroke="#e7e8f0" stroke-width="1.5"/>`; }).join('')}
+    <polygon points="${topics.map((t, i) => pt(i, Math.max(.08, t.p / 100)).join(',')).join(' ')}" fill="rgba(124,92,255,.22)" stroke="#7c5cff" stroke-width="2.5" stroke-linejoin="round"/>
+    ${topics.map((t, i) => { const [x, y] = pt(i, Math.max(.08, t.p / 100)); return `<circle cx="${x}" cy="${y}" r="4" fill="${t.p >= 70 ? '#2bc46b' : t.p >= 60 ? '#e2a300' : '#ff4b6e'}"/>`; }).join('')}
+    ${topics.map((t, i) => { const [x, y] = pt(i, 1.2); return `<text x="${x}" y="${y}" font-size="9.5" font-weight="800" font-family="Nunito" fill="#2d2f45" text-anchor="middle" dominant-baseline="middle">${esc(t.k.length > 14 ? t.k.slice(0, 13) + '…' : t.k)}</text>`; }).join('')}
+  </svg>`;
+}
+
+/* ---------- Share cards (LinkedIn / Instagram) ---------- */
+function shareCard(title, line, stat, color = '#7c5cff') {
+  sheet(`<div class="sharecard" style="--sc:${color}"><div class="row between"><b style="opacity:.9">Code Games</b><span style="font:900 12px 'JetBrains Mono',monospace;opacity:.9">${LANG_BADGE[S.track]}</span></div><div class="h1" style="color:#fff;font-size:26px">${esc(title)}</div><div style="font-weight:800;opacity:.92">${esc(line)}</div><div class="scstat">${esc(stat)}</div><div class="row" style="gap:8px">${mascot('cheer', 54)}<span style="font-weight:800;opacity:.9">${esc(S.name)} · ${esc(TRACKS[S.track].name)}</span></div></div>
+    <div class="row" style="gap:10px"><a class="b3" style="flex:1;background:#0a66c2;box-shadow:0 4px 0 #084d92;text-decoration:none" href="https://www.linkedin.com/sharing/share-offsite/?url=${encodeURIComponent(APP_URL)}" target="_blank" rel="noopener">LinkedIn</a><button class="b3" data-ig style="flex:1;background:linear-gradient(45deg,#f58529,#dd2a7b,#8134af);box-shadow:0 4px 0 #6b2a8f">Instagram</button></div>
+    <div class="small mute" style="font-weight:700;text-align:center">Instagram: saves the card as an image to post as a story.</div>`,
+    (b, close) => $('[data-ig]', b).onclick = () => { saveCardImage(title, line, stat, color); toast('Card saved. Share it from your gallery'); });
+}
+function saveCardImage(title, line, stat, color) {
+  try {
+    const cv = document.createElement('canvas'); cv.width = 1080; cv.height = 1350; const x = cv.getContext('2d');
+    const g = x.createLinearGradient(0, 0, 1080, 1350); g.addColorStop(0, color); g.addColorStop(1, '#1b1d2e'); x.fillStyle = g; x.fillRect(0, 0, 1080, 1350);
+    x.fillStyle = '#fff'; x.font = '900 54px Nunito, sans-serif'; x.fillText('Code Games', 90, 150);
+    x.font = '900 96px Nunito, sans-serif'; wrapText(x, title, 90, 420, 900, 110);
+    x.font = '800 48px Nunito, sans-serif'; wrapText(x, line, 90, 700, 900, 60);
+    x.font = '900 130px Nunito, sans-serif'; x.fillText(stat, 90, 1000);
+    x.font = '800 44px Nunito, sans-serif'; x.fillText(`${S.name} · ${TRACKS[S.track].name}`, 90, 1220);
+    const a = document.createElement('a'); a.download = 'code-games-share.png'; a.href = cv.toDataURL('image/png'); a.click();
+  } catch (e) {}
+}
+function wrapText(x, text, X, Y, max, lh) { let line = '', y = Y; String(text).split(' ').forEach(w => { const t = line + w + ' '; if (x.measureText(t).width > max && line) { x.fillText(line, X, y); line = w + ' '; y += lh; } else line = t; }); x.fillText(line, X, y); }
+
+/* ---------- HOME: what's happening ---------- */
+function friendsFeed() {
+  const r = seededRand(day() + S.track), L = TRACKS[S.track].name, us = units();
+  const acts = [
+    n => `${n} finished “${pick(us).lessons[0].title}” in ${L}`,
+    n => `${n} beat ${BOTS[pick(TRACK_BOTS[S.track])].name} in a boss fight`,
+    n => `${n} climbed to ${pick(['Silver', 'Gold'])} in ${L}`,
+    n => `${n} squashed 5/5 bugs in Spot the bug`,
+    n => `${n} won a match in the ${S.city || 'Bengaluru'} City Cup`,
+  ];
+  return PLAYERS.slice(0, 5).map((p, i) => ({ n: p[0], text: acts[i % acts.length](p[0].split(' ')[0]), ago: `${1 + Math.floor(r() * 9)} h ago`, color: AV_COLORS[i % AV_COLORS.length] }));
+}
+function home() {
+  const fresh = runClm(), st = S.stage || 'learner', L = TRACKS[S.track].name;
+  const nodes = nodeList(), cur = nodes.find(n => n.open && n.kind === 'lesson');
+  const dd = S.daily && S.daily.d === day() ? S.daily : null;
+  const sd = skillData(), my = k => (sd.topics.find(t => t.k === k) || {}).p;
+  const inbox = chState().inbox.filter(c => !c.done && c.exp > Date.now());
+  const stories = [
+    ['daily', 'Daily', 'flame', 'var(--fire)', !dd], ['chal', 'Challenges', 'user', 'var(--gem)', inbox.length > 0], ['tour', 'Tourneys', 'trophy', '#e2a300', true],
+    ['reels', 'Reels', 'play', '#ff3355', true], ...(st === 'learner' ? [['course', 'My course', 'book', 'var(--pri)', true]] : []), ['jobs', 'Jobs', 'brief', 'var(--gem)', !rankOk()],
+  ];
+  const demand = SKILLS_DEMAND[S.track];
+  app.innerHTML = `${topbar()}<div class="scroll" id="feed">
+    <div class="pad">${tabHead('Home', 'What’s happening', `<button class="tag pri" id="stg" style="font-size:12px;padding:6px 10px">${esc(STAGES[st].name)} ▾</button>`)}</div>
+    <div class="stories">${stories.map(([k, l, i, c, dot]) => `<button class="story" data-go="${k}"><span class="ring ${dot ? 'new' : ''}"><span style="background:${c}">${ic(i, 26)}</span></span>${l}</button>`).join('')}</div>
+    <div class="pad col" style="padding-top:8px;padding-bottom:28px">
+      ${secHead('Daily challenge', `One match a day to keep the ${streak()}-day streak`)}
+      <div class="card daily ${dd ? 'done' : ''}">
+        <div class="row" style="gap:12px">${dd ? mascot('cheer', 70) : monster('happy', 70, BOTS[recBot()])}<div style="flex:1;min-width:0">${dd ? `<b style="font-size:17px">Done for today!</b><div class="small mute" style="font-weight:800">You ${dd.me > dd.them ? 'won' : dd.me === dd.them ? 'drew' : 'played'} ${dd.me}–${dd.them}. Streak safe. Come back tomorrow.</div>`
+          : `<b style="font-size:17px">Today’s match: ${BOTS[recBot()].name}</b><div class="small mute" style="font-weight:800">3 ${L} rounds · about 3 minutes · +20 XP</div>`}</div></div>
+        ${dd ? '' : `<button class="b3" data-go="dailyplay" style="margin-top:12px;background:var(--fire);box-shadow:0 4px 0 #d96d06">Play today’s match</button>`}
+      </div>
+      ${secHead('Continue learning', 'Pick up your path where you left off')}
+      ${cur ? `<button class="card li" data-go="lesson" style="padding:12px 14px"><span class="av" style="background:var(--pri);border-radius:12px">${ic('book', 22)}</span><span style="flex:1;min-width:0"><b>${esc(cur.l.title)}</b><div class="small mute" style="font-weight:700">${esc(L)} · ${esc(cur.u.title)} · lesson ${cur.li + 1} of ${cur.u.lessons.length}</div></span><span class="tag pri">+15 XP</span></button>` : ''}
+      ${st === 'learner' ? (() => { seedCourse(); const cs = courseStats('swdev'), cc = courseById('swdev'); return `<button class="card li" data-go="resume" style="padding:12px 14px"><span class="av" style="background:#ff0033;border-radius:12px;font-size:13px">uG</span><span style="flex:1;min-width:0"><b>${esc(cc.name)}</b><div class="small mute" style="font-weight:700">${cs.pct}% · up next: ${esc(cs.next ? cs.next.it.t : 'done')}</div></span><span class="chev">›</span></button>`; })() : ''}
+      ${secHead('Skills in demand', `What employers want from ${L} developers now`)}
+      <div class="card col" style="gap:10px">${demand.map(([k, v, topic]) => { const you = topic ? my(topic) : null; return `<div><div class="row between"><b style="font-size:14.5px">${esc(k)}</b><span class="small" style="font-weight:800;color:var(--mute)">in ${v}% of job posts</span></div><div class="dbar"><i style="width:${v}%"></i>${you != null ? `<em style="left:${you}%" title="You"></em>` : ''}</div>${you != null ? `<div class="small" style="font-weight:800;color:${you >= 70 ? 'var(--good-d)' : 'var(--bad-d)'}">You: ${you}% accuracy${you < 70 ? ` · <button class="linkb" data-gap="${esc(topic)}">practise</button>` : ''}</div>` : ''}</div>`; }).join('')}
+        <div class="small mute" style="font-weight:700">Sample market data for this prototype.</div></div>
+      ${secHead('What’s new', 'Innovations in AI, tech and product')}
+      <div class="hscroll">${WHATS_NEW.map((w, i) => `<button class="newcard" data-new="${i}" style="--nc:${w.color}"><span class="tag" style="background:rgba(255,255,255,.22);color:#fff">${w.tag}</span><b>${esc(w.title)}</b><span>${w.min} min read</span></button>`).join('')}
+        <button class="newcard" data-go="yt" style="--nc:#ff0033"><span class="tag" style="background:rgba(255,255,255,.22);color:#fff">VIDEO</span><b>Latest from upGrad on YouTube</b><span>Watch in the app</span></button></div>
+      <div id="ytbox"></div>
+      ${secHead('Friends’ activity', 'What friends play and learn', inbox.length ? `<button class="tag" data-go="chal" style="background:var(--bad-l);color:var(--bad-d)">${inbox.length} CHALLENGE${inbox.length > 1 ? 'S' : ''} WAITING</button>` : '')}
+      <div class="card" style="padding:4px 14px">${inbox.map(c => `<button class="li" data-go="chal"><span class="av" style="background:var(--bad)">${ic('bolt', 20)}</span><span style="flex:1;min-width:0"><b>${esc(c.from)} challenged you</b><div class="small mute" style="font-weight:700">Beat ${c.wins} round${c.wins > 1 ? 's' : ''} in ${fmtT(c.time)} · ${hoursLeft(c.exp)} left</div></span><span class="tag pri">PLAY</span></button>`).join('')}
+        ${friendsFeed().map(f => `<div class="li"><span class="av" style="background:${f.color}">${esc(f.n[0])}</span><span style="flex:1;min-width:0"><b style="font-weight:800">${esc(f.text)}</b><div class="small mute" style="font-weight:700">${f.ago}</div></span></div>`).join('')}</div>
+      ${st === 'alumni' ? `${secHead('For alumni', 'Only for upGrad alumni')}<div class="card col" style="gap:8px"><b>Alumni meetup · ${esc(S.city || 'Bengaluru')}</b><div class="small mute" style="font-weight:700">Saturday 6 pm · sample event</div><div class="row" style="gap:8px"><button class="b3" data-go="rsvp">RSVP</button><button class="b3 ghost" data-go="referral">Refer a friend</button></div></div>` : ''}
+      <div class="socials" style="margin-top:6px">${UPGRAD_SOCIAL.links.map(([n, u, c]) => `<a href="${u}" target="_blank" rel="noopener" style="--c:${c}">${n}</a>`).join('')}</div>
+    </div>
+  </div>${nav('home')}`;
+  bindNav();
+  $('#stg').onclick = stageSheet;
+  const goMap = {
+    lesson: () => cur && (S.hearts <= 0 ? outOfHearts() : go(lesson, cur.ui, cur.li)),
+    dailyplay: () => go(vsIntro, recBot(), null, { kind: 'daily', label: 'Daily challenge' }),
+    daily: () => dd ? toast('Done for today. Come back tomorrow!') : go(vsIntro, recBot(), null, { kind: 'daily', label: 'Daily challenge' }),
+    chal: () => go(challenges), tour: () => go(tournaments), reels: () => go(reelViewer, 0), jobs: () => { S.tab = 'jobs'; go(jobs); },
+    course: () => openCourses('swdev'), resume: () => { const cs = courseStats('swdev'); cs.next ? go(courseItem, 'swdev', cs.next.mi, cs.next.ii) : openCourses('swdev'); },
+    rsvp: () => toast('RSVP saved (demo)'), referral: () => toast('Referral link copied (demo)'),
+    yt: () => { $('#ytbox').innerHTML = `<div class="video" style="border-radius:16px;overflow:hidden"><iframe src="https://www.youtube-nocookie.com/embed/videoseries?list=UU${UPGRAD_SOCIAL.youtubeChannel.slice(2)}&autoplay=1" title="upGrad on YouTube" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe></div>`; $('#ytbox').scrollIntoView({ behavior: 'smooth', block: 'center' }); },
+  };
+  $$('[data-go]').forEach(b => b.onclick = () => { sfx.tap(); (goMap[b.dataset.go] || (() => {}))(); });
+  $$('[data-new]').forEach(b => b.onclick = () => { const w = WHATS_NEW[+b.dataset.new]; sheet(`<span class="tag pri" style="align-self:flex-start">${w.tag}</span><div class="h2">${esc(w.title)}</div><div style="font-weight:700;font-size:16px">${esc(w.body)}</div><div class="small mute" style="font-weight:700">Explainer · ${w.min} min</div><button class="b3" data-c>Got it</button>`, (sb, c) => $('[data-c]', sb).onclick = c); });
+  $$('[data-gap]').forEach(b => b.onclick = e => { e.stopPropagation(); const ui = units().findIndex(u => u.title === b.dataset.gap); ui >= 0 ? go(lesson, ui, 0) : go(bugHunt); });
+  if (fresh.length) pushBanner(fresh[0]);
+}
+const fmtT = s => `${Math.floor(s / 60)}:${String(Math.round(s % 60)).padStart(2, '0')}`;
+const hoursLeft = t => `${Math.max(1, Math.round((t - Date.now()) / 36e5))} h`;
+
+/* ---------- LEARN: practice view (reels, gamified activities, AI recap, streaks & XP) ---------- */
+function learnPractice() {
+  const t = today(), L = TRACKS[S.track].name, rc = S.recap && S.recap.lang === S.track ? S.recap : null;
+  app.innerHTML = `${topbar()}<div class="scroll pad col" style="padding-bottom:24px">
+    ${learnSeg('practice')}
+    <div class="xpstrip"><div>${ic('flame', 26, 'var(--fire)')}<b>${streak()}</b><span>day streak</span></div><div>${ic('bolt', 26, 'var(--gold-d)')}<b>${Math.min(t.xp, S.goal * 3)}/${S.goal * 3}</b><span>XP today</span></div><div>${ic('shield', 26, leagueOf(langXp(S.track)).color)}<b>${fmt(langXp(S.track))}</b><span>${esc(L)} XP</span></div><button id="qst">${ic('target', 26, 'var(--pri)')}<b>Quests</b><span>daily</span></button></div>
+    ${secHead('AI recap', 'After each match: what you got wrong and what to learn next')}
+    ${rc ? `<div class="card col" style="gap:10px"><div class="row" style="gap:10px"><span class="aiav">${ic('spark', 20)}</span><div style="flex:1"><b>Your last match vs ${esc(rc.opp)} · ${rc.me}–${rc.them}</b><div class="small mute" style="font-weight:700">${ago(rc.when)}</div></div></div>
+        ${rc.wrong.length ? `<div class="rep bad" style="padding:10px 12px"><div class="rh">${ic('target', 16)} You got these wrong</div>${rc.wrong.map(w => `<div class="ri"><b>${esc(w.topic)} · ${esc(w.skill)}</b><span>Round ${w.round}</span></div>`).join('')}</div>` : `<div class="rep good" style="padding:10px 12px"><div class="rh">${ic('check', 16)} No mistakes. Clean match!</div></div>`}
+        ${rc.next ? `<button class="b3" id="rcgo">Learn next: ${esc(rc.next.title)}</button>` : ''}</div>`
+      : `<div class="card row" style="gap:12px;background:var(--soft);border:0"><span class="aiav">${ic('spark', 20)}</span><div style="flex:1"><b>No recap yet</b><div class="small mute" style="font-weight:700">Play any match and your AI recap appears here.</div></div><button class="tag pri" id="rcplay">PLAY</button></div>`}
+    ${reelsRow()}
+    ${secHead('Gamified activities', 'Spot-the-bug, quick-fire rounds and scenario puzzles')}
+    <div class="acts">
+      <button class="press act" id="a-bug" style="--c:#ffe4de">${mascot('happy', 56)}<b>Spot the bug</b><span>Find and fix ${Math.min(5, BUGS[S.track].length)} bugs · best ${S.best[bestKey('bug')] || 0}</span></button>
+      <button class="press act" id="a-swipe" style="--c:#e9e3ff"><span class="actic" style="background:var(--pri)">${ic('bolt', 28)}</span><b>Quick-fire round</b><span>True or false · 60 s · best ${S.best[bestKey('swipe')] || 0}</span></button>
+      <button class="press act" id="a-scn" style="--c:#ddf8e8"><span class="actic" style="background:var(--good)">${ic('spark', 28)}</span><b>Scenario puzzles</b><span>Real-world decisions · best ${S.best['scn'] || 0}/6</span></button>
+    </div>
+  </div>${nav('learn')}`;
+  bindNav(); bindSeg(); bindReels();
+  $('#qst').onclick = () => go(quests);
+  $('#a-bug').onclick = () => go(bugHunt); $('#a-swipe').onclick = () => go(swipeRush); $('#a-scn').onclick = () => go(scenarioGame);
+  if ($('#rcgo')) $('#rcgo').onclick = () => go(lesson, rc.next.ui, rc.next.li);
+  if ($('#rcplay')) $('#rcplay').onclick = () => { S.tab = 'battle'; go(battle); };
+}
+function gapBanner() {
+  const w = skillData().weak.find(x => units().some(u => u.title === x.k));
+  if (!w) return '';
+  const ui = units().findIndex(u => u.title === w.k), li = Math.max(0, units()[ui].lessons.findIndex((_, j) => !S.done[lid(ui, j)]));
+  return `<button class="card row gapb" data-gapgo="${ui}:${li}">${ic('target', 26, 'var(--bad)')}<div style="flex:1;text-align:left"><b>Start from your gap: ${esc(w.k)}</b><div class="small mute" style="font-weight:700">${w.p}% accuracy · ${esc(units()[ui].lessons[li].title)}</div></div><span class="tag" style="background:var(--bad-l);color:var(--bad-d)">START</span></button>`;
+}
+
+/* ---------- Scenario puzzles ---------- */
+function scenarioGame() {
+  S.scn = ((S.scn || 0) + 1) % SCENARIOS.length; save();
+  const sc = SCENARIOS[S.scn]; let k = 0, score = 0;
+  app.innerHTML = `<div class="lhead"><button class="xbtn" id="x">${ic('x', 26)}</button><div class="bar"><i id="pb" style="width:0%;background:var(--good)"></i></div><b id="sc">0/6</b></div><div class="scroll" id="body"></div><div class="foot" id="foot"></div>`;
+  const body = $('#body'), foot = $('#foot');
+  $('#x').onclick = () => { S.learnView = 'practice'; go(learn); };
+  const step = () => {
+    if (k >= sc.steps.length) return done();
+    const s = sc.steps[k];
+    body.innerHTML = `<div class="ex"><span class="tag" style="align-self:flex-start;background:var(--good-l);color:var(--good-d)">SCENARIO · STEP ${k + 1} OF ${sc.steps.length}</span><h2 class="ex-h">${esc(sc.title)}</h2>${k === 0 ? `<div class="card" style="background:var(--soft);border:0;font-weight:700">${esc(sc.context)}</div>` : ''}${say(s.q)}
+      <div class="opts">${s.o.map((o, i) => `<button class="tile" data-o="${i}" style="font-family:Nunito;font-weight:800;white-space:normal"><span class="n">${'ABC'[i]}</span>${esc(o[0])}</button>`).join('')}</div></div>`;
+    foot.className = 'foot'; foot.innerHTML = '<div class="small mute" style="font-weight:800;text-align:center">Pick the best move</div>';
+    $$('[data-o]', body).forEach(b => b.onclick = () => {
+      const [t, pts, fb] = s.o[+b.dataset.o]; score += pts; rec('Problem solving', 'Scenario thinking', pts === 2);
+      $$('[data-o]', body).forEach(x => x.disabled = true); b.classList.add(pts === 2 ? 'right' : pts === 1 ? 'sel' : 'wrong');
+      const best = s.o.findIndex(o => o[1] === 2); if (pts < 2) $(`[data-o="${best}"]`, body).classList.add('right');
+      pts === 2 ? sfx.good() : sfx.bad();
+      $('#sc').textContent = `${score}/6`; $('#pb').style.width = `${(k + 1) / sc.steps.length * 100}%`;
+      foot.className = `foot ${pts === 2 ? 'good' : 'bad'}`;
+      foot.innerHTML = `<div class="fmsg"><span class="ic">${ic(pts === 2 ? 'check' : 'target', 24, pts === 2 ? 'var(--good)' : 'var(--bad)')}</span><div><div class="t">${pts === 2 ? 'Best move! +2' : pts === 1 ? 'Okay move. +1' : 'Risky move. +0'}</div><div class="sub">${esc(fb)}</div></div></div><button class="b3 ${pts === 2 ? 'good' : 'bad'}" id="nx">Continue</button>`;
+      $('#nx').onclick = () => { k++; step(); };
+    });
+  };
+  const done = () => {
+    const prev = S.best.scn || 0; if (score > prev) S.best.scn = score; addXp(score * 3); markToday(); save(); sfx.win();
+    body.innerHTML = `<div class="col center pad" style="padding-top:30px;gap:12px">${mascot(score >= 4 ? 'cheer' : 'happy', 120)}<div class="h1">${score}/6</div><div class="mute" style="font-weight:800">${score >= 5 ? 'You think like a senior engineer.' : score >= 3 ? 'Solid instincts. Review the feedback.' : 'Good practice. These come up in real jobs and interviews.'}</div><span class="tag pri">+${score * 3} XP</span></div>`;
+    foot.className = 'foot'; foot.innerHTML = `<button class="b3" id="again">Next scenario</button><button class="b3 text" id="bk">Back to Learn</button>`;
+    $('#again').onclick = () => go(scenarioGame); $('#bk').onclick = () => { S.learnView = 'practice'; go(learn); };
+  };
+  step();
+}
+
+/* ---------- PLAY: test the skill ---------- */
+function battle() {
+  const inbox = chState().inbox.filter(c => !c.done && c.exp > Date.now());
+  app.innerHTML = `${topbar()}<div class="scroll pad col" style="padding-bottom:24px">
+    ${tabHead('Play', 'Test the skill')}
+    <div class="card" style="background:var(--pri);border:0;color:#fff;box-shadow:0 5px 0 var(--pri-d);display:flex;gap:12px;align-items:center">
+      <div style="flex:1"><div style="font-size:12px;font-weight:900;letter-spacing:.08em;opacity:.85">1V1 MATCH · LIVE AND RATED · ${fmt(S.rating)}</div><div class="h2" style="margin:2px 0 4px">Race a player at your level</div><div style="font-weight:700;opacity:.92;font-size:14px">3 ${esc(TRACKS[S.track].name)} rounds. Win to climb the rankings.</div><button class="b3 white" id="qm" style="margin-top:12px">Find a match</button></div>
+      <div style="flex:none">${mascot('cheer', 80)}</div></div>
+    ${secHead('Play the bot', 'An AI opponent at your level, any time')}
+    <div class="botcards">${TRACK_BOTS[S.track].map(k => { const B = BOTS[k]; return `<button class="press botcard" data-b="${k}">${monster('happy', 70, B)}<b>${B.name}</b><span>${B.level} · ~${fmt(S.rating + B.delta)}</span></button>`; }).join('')}</div>
+    ${secHead('Challenge friends', 'Live, or beat their score within 24 hours')}
+    <button class="press li" id="chal" style="padding:12px 14px;border-top-width:2px"><span class="av" style="background:var(--gem)">${ic('user', 24)}</span><span style="flex:1"><b style="font-size:16px">Friend challenges</b><div class="small mute" style="font-weight:700">${inbox.length ? `${inbox.length} waiting for you` : 'Send a challenge to a friend'}</div></span>${inbox.length ? `<span class="tag" style="background:var(--bad-l);color:var(--bad-d)">${inbox.length} NEW</span>` : '<span class="chev">›</span>'}</button>
+    ${secHead('Tournaments', 'Form teams: college vs college, company vs company')}
+    <button class="press tbanner" id="g-tour"><div style="flex:1;text-align:left"><span class="tag" style="background:#fff1dc;color:#c46a00">LIVE</span><b>Tournaments</b><span>${esc(S.college || 'Your college')} · ${esc(S.company || 'Your company')} · City · Private</span></div>${ic('trophy', 54, '#e2a300')}</button>
+    ${secHead('Recent matches', 'Rating change, XP and a share card for each')}
+    <div>${S.history.length ? S.history.slice(-5).reverse().map(m => { const w = m.me > m.them, d = m.me === m.them; return `<div class="li"><span class="av" style="background:${w ? 'var(--good)' : d ? 'var(--mute)' : 'var(--bad)'}">${w ? 'W' : d ? 'D' : 'L'}</span><span style="flex:1;min-width:0"><b>${esc(m.opp)}</b> ${m.bot ? '<span class="tag">BOT</span>' : ''}${m.ranked ? `<span class="tag pri">${m.delta >= 0 ? '+' : ''}${m.delta}</span>` : ''}${m.tour ? '<span class="tag" style="background:#fff1dc;color:#c46a00">TOURNAMENT</span>' : ''}<div class="mute small" style="font-weight:700">${m.when === day() ? 'Today' : esc(m.when)}</div></span><b style="font-size:18px">${m.me}–${m.them}</b></div>`; }).join('') : '<div class="mute">No matches yet.</div>'}</div>
+  </div>${nav('battle')}`;
+  bindNav();
+  $('#qm').onclick = () => go(matchmaking);
+  $$('[data-b]').forEach(b => b.onclick = () => go(vsIntro, b.dataset.b));
+  $('#chal').onclick = () => go(challenges);
+  $('#g-tour').onclick = () => go(tournaments);
+}
+
+/* ---------- Friend challenges ---------- */
+function chState() {
+  if (!S.ch) {
+    const now = Date.now();
+    S.ch = { inbox: [{ id: 'c1', from: 'Kabir Mehta', wins: 2, time: 95, exp: now + 18 * 36e5 }, { id: 'c2', from: 'Ananya Rao', wins: 3, time: 140, exp: now + 6 * 36e5 }], sent: [] };
+  }
+  // sent challenges get a reply from the friend after a minute (simulated)
+  S.ch.sent.forEach(c => { if (c.status === 'waiting' && Date.now() - c.at > 6e4) { const fw = Math.random() < .5 ? c.me + 1 : Math.max(0, c.me - 1); c.status = 'done'; c.theirs = Math.min(3, fw); c.won = c.me > c.theirs || (c.me === c.theirs); } });
+  return S.ch;
+}
+const friendOpp = name => ({ name, city: S.city || 'Bengaluru', rating: S.rating + Math.round(rnd(-50, 50)), color: AV_COLORS[name.length % AV_COLORS.length], botKey: recBot(), streak: Math.round(rnd(3, 25)), friend: true });
+function challenges() {
+  const ch = chState(); save();
+  const inbox = ch.inbox.filter(c => !c.done && c.exp > Date.now()), doneIn = ch.inbox.filter(c => c.done);
+  const friends = PLAYERS.slice(0, 8).map(p => p[0]);
+  app.innerHTML = `<div class="lhead"><button class="xbtn" id="x">${ic('x', 26)}</button><div class="h3" style="flex:1">Friend challenges</div></div>
+    <div class="scroll pad col" style="padding-bottom:20px">
+      ${secHead('Waiting for you', 'Beat their score before time runs out')}
+      ${inbox.length ? inbox.map(c => `<div class="card row" style="gap:12px"><span class="av" style="background:${friendOpp(c.from).color}">${esc(c.from[0])}</span><div style="flex:1;min-width:0"><b>${esc(c.from)}</b><div class="small mute" style="font-weight:700">Won ${c.wins} round${c.wins > 1 ? 's' : ''} in ${fmtT(c.time)} · ${hoursLeft(c.exp)} left</div></div><button class="b3" data-acc="${c.id}" style="width:auto;padding:10px 14px">Play</button></div>`).join('') : '<div class="mute small" style="font-weight:700">No challenges waiting.</div>'}
+      ${secHead('Challenge a friend', 'Pick a friend and how to play')}
+      <div class="cities" id="fl">${friends.map((f, i) => `<button class="tile ${i === 0 ? 'sel' : ''}" data-f="${esc(f)}" style="font-family:Nunito;font-weight:800">${esc(f)}</button>`).join('')}</div>
+      <div class="row" style="gap:10px"><button class="b3" id="live" style="flex:1">Play live now</button><button class="b3 ghost" id="async" style="flex:1">Beat my score (24 h)</button></div>
+      ${ch.sent.length || doneIn.length ? secHead('History', '') : ''}
+      ${ch.sent.slice().reverse().map(c => `<div class="li"><span class="av" style="background:var(--gem)">${ic('user', 20)}</span><span style="flex:1;min-width:0"><b>You → ${esc(c.to)}</b><div class="small mute" style="font-weight:700">${c.status === 'waiting' ? `Your score ${c.me}/3 · waiting · ${hoursLeft(c.exp)} left` : `${esc(c.to.split(' ')[0])} scored ${c.theirs}/3 · you ${c.won ? 'win' : 'lose'}`}</div></span><span class="tag ${c.status === 'waiting' ? '' : c.won ? 'pri' : ''}">${c.status === 'waiting' ? 'WAITING' : c.won ? 'WON' : 'LOST'}</span></div>`).join('')}
+      ${doneIn.map(c => `<div class="li"><span class="av" style="background:${c.won ? 'var(--good)' : 'var(--bad)'}">${c.won ? 'W' : 'L'}</span><span style="flex:1"><b>${esc(c.from)}’s challenge</b><div class="small mute" style="font-weight:700">${esc(c.msg || '')}</div></span></div>`).join('')}
+    </div>`;
+  let pickF = friends[0];
+  $$('[data-f]').forEach(b => b.onclick = () => { pickF = b.dataset.f; $$('[data-f]').forEach(x => x.classList.toggle('sel', x === b)); });
+  $('#x').onclick = () => { S.tab = 'battle'; go(battle); };
+  $$('[data-acc]').forEach(b => b.onclick = () => { const c = ch.inbox.find(x => x.id === b.dataset.acc); go(vsIntro, recBot(), friendOpp(c.from), { kind: 'friend', id: c.id, label: `${c.from.split(' ')[0]}’s challenge` }); });
+  $('#live').onclick = () => go(vsIntro, recBot(), friendOpp(pickF), { kind: 'friend', live: true, label: `Live vs ${pickF.split(' ')[0]}` });
+  $('#async').onclick = () => go(vsIntro, recBot(), friendOpp(pickF), { kind: 'friend', async: true, to: pickF, label: `Your score for ${pickF.split(' ')[0]}` });
+}
+function friendRecord(ctx, me, them, time) {
+  const ch = chState();
+  if (ctx.id) { const c = ch.inbox.find(x => x.id === ctx.id); const won = me > c.wins || (me === c.wins && time < c.time); c.done = true; c.won = won; c.msg = `You won ${me} round${me === 1 ? '' : 's'} in ${fmtT(time)} vs their ${c.wins} in ${fmtT(c.time)}`; save(); return won ? `You beat ${c.from.split(' ')[0]}’s score!` : `${c.from.split(' ')[0]}’s score stands. Try a rematch.`; }
+  if (ctx.async) { ch.sent.push({ to: ctx.to, me, time, at: Date.now(), exp: Date.now() + 24 * 36e5, status: 'waiting' }); save(); return `Sent! ${ctx.to.split(' ')[0]} has 24 h to beat ${me}/3`; }
+  return me > them ? `You beat ${ctx.label.replace('Live vs ', '')} live!` : me === them ? 'A draw with your friend' : 'Your friend won this one';
+}
+
+/* ---------- Team tournaments: college vs college, company vs company ---------- */
+function teamSheet(kind, then) {
+  const list = kind === 'college' ? COLLEGES : COMPANIES;
+  sheet(`<div class="h2" style="text-align:center">Your ${kind}</div><div class="mute small" style="font-weight:700;text-align:center">You'll play for this team. Sample list.</div><div class="cities">${list.map(c => `<button class="tile ${c === S[kind] ? 'sel' : ''}" data-c="${esc(c)}" style="font-family:Nunito;font-weight:800">${esc(c)}</button>`).join('')}</div>`,
+    (b, close) => $$('[data-c]', b).forEach(x => x.onclick = () => { S[kind] = x.dataset.c; save(); close(); then ? then() : go(TABS[S.tab] || home); }));
+}
+function teamEntry(kind) { const t = tstate(); t.teams = t.teams || {}; const id = `${kind}:${S[kind]}:${S.track}`; if (!t.teams[kind] || t.teams[kind].id !== id) t.teams[kind] = { id, pts: 0, played: 0, results: [] }; return t.teams[kind]; }
+function teamScreen(kind) {
+  if (!S[kind]) return teamSheet(kind, () => go(teamScreen, kind));
+  const e = teamEntry(kind), mine = S[kind], list = kind === 'college' ? COLLEGES : COMPANIES, L = TRACKS[S.track].name;
+  const r = seededRand(kind + S.track + day());
+  const teamPts = list.map(n => ({ n, pts: Math.round(120 + r() * 220) + (n === mine ? e.pts : 0), me: n === mine })).sort((a, b) => b.pts - a.pts);
+  const mates = PLAYERS.slice(2, 6).map(p => ({ n: p[0], pts: Math.round(r() * 15) })).concat([{ n: `${S.name} (you)`, pts: e.pts, me: true }]).sort((a, b) => b.pts - a.pts);
+  const title = kind === 'college' ? `College Clash · ${L}` : `Company Cup · ${L}`, color = kind === 'college' ? '#2bc46b' : '#2fa4ff';
+  app.innerHTML = `<div class="chero" style="--cc:${color}"><button class="xbtn" id="x" style="color:#fff;opacity:.85">${ic('x', 26)}</button><span class="tag" style="background:rgba(255,255,255,.22);color:#fff;align-self:flex-start">TEAM · ${kind === 'college' ? 'COLLEGE VS COLLEGE' : 'COMPANY VS COMPANY'}</span><div class="h2" style="color:#fff">${esc(title)}</div><div style="font-weight:700;opacity:.92">Every match you win adds 3 points to ${esc(mine)}. Ends in ${endsIn(0)}.</div></div>
+    <div class="scroll pad col" style="padding-top:14px;padding-bottom:20px">
+      ${secHead('Team standings', `${list.length} teams · sample`)}
+      <div>${teamPts.map((x, i) => `<div class="lrow ${x.me ? 'me' : ''}"><span class="lrank">${i + 1}</span><span class="av" style="width:36px;height:36px;font-size:14px;border-radius:10px;background:${x.me ? color : AV_COLORS[i % AV_COLORS.length]}">${esc(x.n[0])}</span><b style="flex:1;min-width:0;${x.me ? `color:${color}` : ''}">${esc(x.n)}</b><b>${x.pts} pts</b></div>`).join('')}</div>
+      ${secHead(`Your team: ${esc(mine)}`, 'Top contributors this week', `<button class="tag pri" id="chg">CHANGE</button>`)}
+      <div class="card" style="padding:4px 14px">${mates.map(m => `<div class="li"><span class="av" style="width:36px;height:36px;font-size:14px;background:${m.me ? 'var(--pri)' : 'var(--mute)'}">${esc(m.n[0])}</span><b style="flex:1;${m.me ? 'color:var(--pri)' : ''}">${esc(m.n)}</b><span style="font-weight:800">${m.pts} pts</span></div>`).join('')}</div>
+      <button class="b3 ghost" id="inv">Invite friends to your team</button>
+    </div>
+    <div class="foot"><button class="b3" id="play" style="background:${color};box-shadow:0 4px 0 color-mix(in srgb,${color} 70%,#000)">Play for ${esc(mine)}</button></div>`;
+  $('#x').onclick = () => go(tournaments);
+  $('#chg').onclick = () => teamSheet(kind, () => go(teamScreen, kind));
+  $('#inv').onclick = () => toast('Invite link copied (demo)');
+  $('#play').onclick = () => go(tourFind, tourOpp('nation'), { kind, label: `${title} · for ${mine}` });
+}
+
+/* ---------- PROFILE: show the skill ---------- */
+function badgeEarned(id) {
+  const anyXp = n => LANGS.some(l => langXp(l) >= n), sk = S.sk || {};
+  const bugs = Object.values(sk).reduce((a, d) => a + ((d.topics || {}).Debugging?.ok || 0), 0);
+  return { streak7: streak() >= 7, streak30: streak() >= 30, silver: anyXp(1000), gold: anyXp(2500), firstwin: S.history.some(m => m.me > m.them), champion: (tstate().priv || []).some(p => p.champion && p.champion.endsWith('(you)')), bugs: bugs >= 10, boss: Object.values(S.chests || {}).some(Boolean), polyglot: LANGS.filter(l => langXp(l) > 0).length >= 2, interview: (S.interview?.score || 0) >= 70 }[id];
+}
+function profile() {
+  const sd = skillData(), L = TRACKS[S.track].name, lg = leagueOf(langXp(S.track)), sugg = suggestions(sd);
+  const earned = BADGES.filter(b => badgeEarned(b[0])).length;
+  app.innerHTML = `${topbar()}<div class="scroll pad col" style="padding-bottom:24px">
+    ${tabHead('Profile', 'Show the skill', `<button class="b3" id="shr" style="width:auto;padding:10px 14px">Share</button>`)}
+    <div class="row" style="gap:14px"><span class="av" style="width:68px;height:68px;font-size:28px;background:var(--pri)">${esc(S.name[0])}</span><div style="min-width:0"><div class="h2">${esc(S.name)}</div><div class="mute small" style="font-weight:800">${esc(L)} · ${esc(S.college || 'Add your college')}${S.company ? ' · ' + esc(S.company) : ''}</div><div class="small row" style="font-weight:800;color:${lg.color};gap:4px">${ic('shield', 14)} ${lg.name} League · rating ${fmt(S.rating)}</div></div></div>
+    ${secHead('Skill map', `Strengths and gaps across your ${esc(L)} skills`, sd.demo ? '<span class="tag">DEMO HISTORY</span>' : '')}
+    <div class="card col" style="gap:10px">${radar(sd.topics)}
+      <div class="sgrid2"><div class="rep good" style="padding:10px 12px"><div class="rh">${ic('check', 16)} Strengths</div>${sd.strong.slice(0, 3).map(s => `<div class="ri"><b>${esc(s.k)}</b><span>${s.p}% correct</span></div>`).join('') || '<div class="ri"><span>Keep practising</span></div>'}</div>
+      <div class="rep bad" style="padding:10px 12px"><div class="rh">${ic('target', 16)} Gaps</div>${sd.weak.slice(0, 3).map(s => `<div class="ri"><b>${esc(s.k)}</b><span>${s.p}% correct</span></div>`).join('') || '<div class="ri"><span>No gaps. Nice!</span></div>'}</div></div></div>
+    ${secHead('Ratings', 'A rating per skill that moves with every match')}
+    <div class="card" style="padding:4px 14px">${sd.topics.slice().sort((a, b) => b.r - a.r).map(t => `<div class="li"><span class="rn" style="width:34px;height:34px;border-radius:10px;background:${t.p >= 70 ? 'var(--good-l)' : t.p >= 60 ? '#fff1dc' : 'var(--bad-l)'};color:${t.p >= 70 ? 'var(--good-d)' : t.p >= 60 ? '#c46a00' : 'var(--bad-d)'}">${ic(t.p >= 70 ? 'check' : 'target', 16)}</span><b style="flex:1;min-width:0">${esc(t.k)}</b><span class="mono" style="font-weight:700;font-size:16px">${fmt(t.r)}</span><span class="small" style="width:44px;text-align:right;font-weight:900;color:${t.d > 0 ? 'var(--good-d)' : t.d < 0 ? 'var(--bad-d)' : 'var(--mute)'}">${t.d > 0 ? '▲' + t.d : t.d < 0 ? '▼' + (-t.d) : '–'}</span></div>`).join('')}</div>
+    <div class="card leaguec" style="--lc:${lg.color}"><div class="row" style="gap:12px">${ic('shield', 46, lg.color)}<div style="flex:1"><b style="color:${lg.color};font-size:18px">${lg.name} League · ${esc(L)}</b><div class="small mute" style="font-weight:800">${fmt(langXp(S.track))} XP${lg.next ? ` · ${fmt(lg.next.need)} to ${lg.next.name}` : ''}</div></div></div>${lg.next ? `<div class="qbar" style="margin-top:10px;height:10px"><i style="width:${Math.max(3, lg.next.pct * 100)}%;background:${lg.color}"></i></div>` : ''}
+      <div class="lgrow">${LANGS.map(l => { const g = leagueOf(langXp(l)); return `<button class="lgchip ${l === S.track ? 'on' : ''}" data-lg="${l}"><span style="font:900 12px 'JetBrains Mono',monospace">${LANG_BADGE[l]}</span><span style="color:${g.color}">${ic('shield', 16)}</span><b>${g.name}</b></button>`; }).join('')}</div></div>
+    ${secHead('What to learn next', 'Based on your gaps')}
+    <div class="card" style="padding:4px 14px">${sugg.map((s, i) => `<button class="li" data-sg="${i}"><span class="av" style="width:40px;height:40px;border-radius:12px;background:${s.c}">${ic(s.icon, 20)}</span><span style="flex:1;min-width:0"><b>${esc(s.t)}</b><div class="small mute" style="font-weight:700">${esc(s.why)}</div></span><span class="chev">›</span></button>`).join('')}</div>
+    ${langBoard()}
+    ${secHead('Badges', `${earned} of ${BADGES.length} earned · streaks, levels and tournament wins`)}
+    <div class="badges">${BADGES.map(([id, n, how, i, c]) => { const ok = badgeEarned(id); return `<button class="badge ${ok ? '' : 'locked'}" data-bd="${id}" title="${esc(how)}"><span style="background:${ok ? c : 'var(--lock)'}">${ic(i, 26)}</span><b>${esc(n)}</b></button>`; }).join('')}</div>
+    ${secHead('Share', 'Your profile and wins on LinkedIn and Instagram')}
+    <div class="row" style="gap:10px"><button class="b3" id="li" style="flex:1;background:#0a66c2;box-shadow:0 4px 0 #084d92">LinkedIn</button><button class="b3" id="ig" style="flex:1;background:linear-gradient(45deg,#f58529,#dd2a7b,#8134af);box-shadow:0 4px 0 #6b2a8f">Instagram</button></div>
+    ${secHead('Settings', '')}
+    <div class="card" style="padding:0 14px">
+      <button class="li" id="lang2"><span style="color:var(--pri);font:900 13px 'JetBrains Mono',monospace;width:24px;text-align:center">${LANG_BADGE[S.track]}</span><b style="flex:1">Coding language</b><span class="mute">${esc(L)}</span></button>
+      <button class="li" id="col2">${ic('book', 24, 'var(--pri)')}<b style="flex:1">College</b><span class="mute">${esc(S.college || 'Add')}</span></button>
+      <button class="li" id="com2">${ic('brief', 24, 'var(--pri)')}<b style="flex:1">Company</b><span class="mute">${esc(S.company || 'Add')}</span></button>
+      <button class="li" id="stg2">${ic('user', 24, 'var(--pri)')}<b style="flex:1">Learner stage</b><span class="mute">${STAGES[S.stage || 'learner'].name}</span></button>
+      <button class="li" id="pushb">${ic('bell', 24, 'var(--pri)')}<b style="flex:1">Push notifications</b><span class="mute">${S.pushOn ? 'On' : 'Off'}</span></button>
+      <button class="li" id="clmb">${ic('spark', 24, 'var(--pri)')}<b style="flex:1">Lifecycle messages</b><span class="chev">›</span></button>
+      <button class="li" id="snd">${ic('sound', 24, 'var(--pri)')}<b style="flex:1">Sound effects</b><span class="mute">${S.sound ? 'On' : 'Off'}</span></button>
+      <button class="li" id="rs">${ic('reset', 24, 'var(--bad)')}<b style="flex:1;color:var(--bad)">Reset demo</b></button>
+    </div>
+    <div class="mute small" style="font-weight:700;text-align:center">Prototype · progress is saved only in this browser</div>
+  </div>${nav('profile')}`;
+  bindNav();
+  const shareMe = () => shareCard(`${lg.name} League in ${L}`, `${sd.strong[0] ? 'Strongest skill: ' + sd.strong[0].k : 'Learning ' + L} · ${earned} badges`, `#${fmt(S.rating)}`, lg.color);
+  $('#shr').onclick = shareMe; $('#li').onclick = shareMe; $('#ig').onclick = shareMe;
+  $$('[data-sg]').forEach(b => b.onclick = () => sugg[+b.dataset.sg].go());
+  $$('[data-lg]').forEach(b => b.onclick = () => { if (b.dataset.lg !== S.track) { S.track = b.dataset.lg; save(); toast(`Switched to ${TRACKS[S.track].name}`); go(profile); } });
+  $$('[data-bd]').forEach(b => b.onclick = () => { const bd = BADGES.find(x => x[0] === b.dataset.bd); toast(`${bd[1]}: ${badgeEarned(bd[0]) ? 'earned!' : bd[2]}`); });
+  $$('[data-pb]').forEach(b => b.onclick = () => { S.pboard = b.dataset.pb; save(); go(profile); setTimeout(() => $('#lboard')?.scrollIntoView({ block: 'start' }), 30); });
+  if ($('#lbl')) $('#lbl').onclick = langSheet;
+  $('#lang2').onclick = langSheet; $('#stg2').onclick = stageSheet;
+  $('#col2').onclick = () => teamSheet('college', () => go(profile)); $('#com2').onclick = () => teamSheet('company', () => go(profile));
+  $('#clmb').onclick = () => go(clmScreen);
+  $('#pushb').onclick = () => {
+    if (S.pushOn) { S.pushOn = false; save(); return go(profile); }
+    if (!('Notification' in window)) return toast('This browser does not support push');
+    Notification.requestPermission().then(p => { S.pushOn = p === 'granted'; save(); if (S.pushOn) { try { new Notification('Notifications are on', { body: 'Bugsy will remind you about streaks, matches and jobs.' }); } catch (e) {} } toast(S.pushOn ? 'Push notifications on' : 'Not allowed. In-app banners still work.'); go(profile); });
+  };
+  $('#snd').onclick = () => { S.sound = !S.sound; save(); go(profile); };
+  $('#rs').onclick = () => sheet(`<div class="col center"><div class="h2">Reset the demo?</div><div class="mute" style="font-weight:700">This clears all progress in this browser.</div></div><button class="b3 bad" data-y>Reset</button><button class="b3 text" data-n>Cancel</button>`,
+    (b, c) => { $('[data-n]', b).onclick = c; $('[data-y]', b).onclick = () => { c(); S = blank(); save(); go(onboard); }; });
+}
+
+/* ---------- JOBS: use the skill ---------- */
+function jobMatch(j) {
+  const sd = skillData(), strong = sd.strong.map(s => s.k.toLowerCase()).join(' ');
+  const skillHit = j.skills.filter(s => strong.includes(s.toLowerCase().split(' ')[0]) || s === TRACKS[S.track].name).length;
+  return Math.max(35, Math.min(98, 52 + skillHit * 12 + Math.round((S.rating - 1200) / 8) - (j.tier === 'exclusive' && !rankOk() ? 10 : 0)));
+}
+function jobs() {
+  const ok = rankOk(), st = S.stage || 'learner', pts = Math.max(0, 1300 - S.rating), applied = S.applied || {}, L = TRACKS[S.track].name;
+  const visible = JOBS.filter(j => (j.tier !== 'alumni' || st === 'alumni') && (j.langs ? j.langs.includes(S.track) : (!j.skills.includes('Python') || S.track === 'python'))).map(j => ({ ...j, m: jobMatch(j) })).sort((a, b) => b.m - a.m);
+  const progs = COURSES.filter(c => c.price !== 'Free' || c.id === LANG_META[S.track].course).slice(0, 3);
+  const gaps = skillData().weak.map(w => w.k);
+  app.innerHTML = `${topbar()}<div class="scroll pad col" style="padding-bottom:24px">
+    ${tabHead('Jobs', 'Use the skill')}
+    <div class="card" style="background:var(--gem);border:0;color:#fff;box-shadow:0 5px 0 #1782d6"><div class="row between" style="align-items:flex-end"><div><div style="font-size:12px;font-weight:900;letter-spacing:.08em;opacity:.9">YOUR RANK · ${esc(L.toUpperCase())}</div><div class="h1" style="color:#fff">Top ${topPct()}%</div></div><div style="text-align:right;font-weight:800">Rating ${fmt(S.rating)}<br>Job-ready ${jobReady()}/100</div></div>
+      <div style="font-weight:800;font-size:14px;margin-top:8px">${ok ? 'Bespoke roles are unlocked for you.' : `Top ${RANK_GOAL}% unlocks bespoke roles: ${pts} rating points to go.`}</div></div>
+    ${secHead('Job search', `Roles from Internshala matched to your skills and rating`)}
+    ${visible.map((j, i) => { const locked = j.tier === 'exclusive' && !ok; return `<div class="card col job ${locked ? 'locked' : ''}" style="gap:8px"><div class="row" style="align-items:flex-start"><span class="av" style="background:${AV_COLORS[i % AV_COLORS.length]};border-radius:12px">${esc(j.co[0])}</span><div style="flex:1;min-width:0"><b style="font-size:16px">${esc(j.role)}</b><div class="small mute" style="font-weight:700">${esc(j.co)} · ${esc(j.loc)}</div></div><span class="match" style="--m:${j.m}">${j.m}%<small>match</small></span></div>
+      <div class="row" style="flex-wrap:wrap;gap:6px">${j.skills.map(s => `<span class="tag">${esc(s)}</span>`).join('')}${j.tier === 'exclusive' ? `<span class="tag pri">${locked ? 'TOP 10%' : 'BESPOKE'}</span>` : ''}<span class="spacer"></span><b class="small">${esc(j.pay)}</b></div>
+      ${locked ? `<div class="small" style="font-weight:800;color:var(--pri-d)">${ic('lock', 14)} Unlocks at top ${RANK_GOAL}%</div>` : `<div class="row" style="gap:8px"><button class="b3 ${applied[j.role] ? 'ghost' : ''}" data-apply="${i}" ${applied[j.role] ? 'disabled' : ''} style="flex:2">${applied[j.role] ? 'Applied' : 'Apply'}</button><button class="b3 ghost" data-mock="${i}" style="flex:1">Mock interview</button></div>`}</div>`; }).join('')}
+    <div class="small mute" style="font-weight:700;text-align:center">Sample listings shown as Internshala roles for this prototype.</div>
+    ${secHead('Resume builder', 'Built from your profile and badges')}
+    <button class="press li" id="resume" style="padding:12px 14px;border-top-width:2px"><span class="av" style="background:var(--pri);border-radius:12px">${ic('book', 22)}</span><span style="flex:1"><b style="font-size:16px">Your resume</b><div class="small mute" style="font-weight:700">Skills, ratings, badges and courses, ready to download</div></span><span class="chev">›</span></button>
+    ${secHead('AI mock interviews', 'Practise for the roles you apply to')}
+    <div class="arc"><button class="press arcard" id="g-int" style="--c:#efeaff"><div class="art">${ic('mic', 40, 'var(--pri)')}</div><div class="tx"><b>${Object.keys(applied).length ? 'For your applications' : 'General interview'}</b><span>${S.interview ? `Last score ${S.interview.score}%` : '5 questions · instant feedback'}</span></div></button>
+      <button class="press arcard" id="g-test" style="--c:#ddf8e8"><div class="art">${ic('target', 40, 'var(--good)')}</div><div class="tx"><b>AI skill test</b><span>${S.test ? esc(S.test.level) : 'Adapts to your level'}</span></div></button></div>
+    ${secHead('Go deeper with upGrad', 'Programmes matched to your skills')}
+    ${progs.map(c => `<div class="card col" style="gap:8px"><div class="row" style="gap:12px"><span class="cic" style="background:${c.color}">${ic('book', 22)}</span><div style="flex:1;min-width:0"><b>${esc(c.name)}</b><div class="small mute" style="font-weight:700">${esc(c.dur)} · ${esc(c.mode)}</div></div></div><div class="small" style="font-weight:800;color:var(--pri-d)">${ic('spark', 14)} ${gaps.length ? `Covers your gap in ${esc(gaps[0])}` : `Matches your ${esc(L)} skills`}</div><div class="row" style="gap:8px"><button class="b3" data-lead="${c.id}" style="flex:2">Talk to a counsellor</button><button class="b3 ghost" data-prog="${c.id}" style="flex:1">Details</button></div></div>`).join('')}
+  </div>${nav('jobs')}`;
+  bindNav();
+  $('#resume').onclick = () => go(resumeBuilder);
+  $('#g-int').onclick = () => { const a = visible.find(j => applied[j.role]); go(interview, a || null); };
+  $('#g-test').onclick = () => go(skillTest);
+  $$('[data-mock]').forEach(b => b.onclick = () => go(interview, visible[+b.dataset.mock]));
+  $$('[data-prog]').forEach(b => b.onclick = () => go(courseHome, b.dataset.prog));
+  $$('[data-lead]').forEach(b => b.onclick = () => leadSheet(courseById(b.dataset.lead)));
+  $$('[data-apply]').forEach(b => b.onclick = () => {
+    const j = visible[+b.dataset.apply];
+    sheet(`<div class="col center"><span class="av" style="width:60px;height:60px;border-radius:16px;font-size:24px;background:var(--gem)">${esc(j.co[0])}</span><div class="h2">${esc(j.role)}</div><div class="mute" style="font-weight:700">${esc(j.co)} · via Internshala · ${j.m}% match</div><div class="small" style="font-weight:700">Shares your resume, ${esc(L)} rating (${fmt(S.rating)}), top ${topPct()}% rank and badges.</div></div><button class="b3" data-y>Apply with my profile</button><button class="b3 text" data-n>Cancel</button>`,
+      (sb, c) => { $('[data-n]', sb).onclick = c; $('[data-y]', sb).onclick = () => { S.applied = { ...(S.applied || {}), [j.role]: true }; save(); c(); sfx.win(); go(jobs); toast('Applied (demo). Practise with a mock interview!'); }; });
+  });
+}
+function leadSheet(c) {
+  const sd = skillData(), L = TRACKS[S.track].name;
+  const lead = { Name: S.name, Programme: c.name, Language: L, Rating: fmt(S.rating), 'Skill gaps': sd.weak.map(w => w.k).join(', ') || 'None', Stage: STAGES[S.stage || 'learner'].name, Source: 'Code Games app' };
+  sheet(`<div class="h2">Talk to a counsellor</div><div class="mute small" style="font-weight:700">A counsellor will call you about ${esc(c.name)}. This is what they'll see:</div>
+    <div class="card" style="padding:4px 14px;background:var(--soft);border:0">${Object.entries(lead).map(([k, v]) => `<div class="row between" style="padding:7px 0;gap:10px"><span class="small mute" style="font-weight:800">${k}</span><b class="small" style="text-align:right">${esc(v)}</b></div>`).join('')}</div>
+    <label class="row" style="gap:10px;font-weight:700;font-size:14px"><input type="checkbox" id="cons" style="width:20px;height:20px"> I agree to be contacted by upGrad</label>
+    <button class="b3" data-y disabled>Request a call</button><div class="small mute" style="font-weight:700;text-align:center">Goes to OneCRM as a lead (demo: nothing is sent).</div>`,
+    (b, close) => { $('#cons', b).onchange = e => { $('[data-y]', b).disabled = !e.target.checked; }; $('[data-y]', b).onclick = () => { S.leads = [...(S.leads || []), { ...lead, at: Date.now() }]; save(); close(); sfx.win(); toast('Lead created in OneCRM (demo)'); }; });
+}
+function resumeBuilder() {
+  const sd = skillData(), L = TRACKS[S.track].name, earned = BADGES.filter(b => badgeEarned(b[0]));
+  S.resume = S.resume || { headline: `${L} developer · top ${topPct()}% on Code Games`, summary: `Hands-on ${L} learner who practises daily, competes in rated coding matches and is building interview-ready problem-solving skills.` };
+  const courses = myCourses().map(id => ({ c: courseById(id), s: courseStats(id) }));
+  app.innerHTML = `<div class="lhead"><button class="xbtn" id="x">${ic('x', 26)}</button><div class="h3" style="flex:1">Resume builder</div><button class="b3" id="dl" style="width:auto;padding:8px 14px">Download PDF</button></div>
+    <div class="scroll pad" style="padding-bottom:24px"><div class="resume">
+      <div class="h1" style="font-size:28px">${esc(S.name)}</div>
+      <input id="hl" class="rin" value="${esc(S.resume.headline)}" aria-label="Headline">
+      <div class="small mute" style="font-weight:700">${esc(S.city || 'Bengaluru')}${S.college ? ' · ' + esc(S.college) : ''} · email and phone go here</div>
+      <div class="rsec">Summary</div><textarea id="sm" class="rin" rows="3" aria-label="Summary">${esc(S.resume.summary)}</textarea>
+      <div class="rsec">Skills · ${esc(L)}</div>
+      ${sd.topics.slice().sort((a, b) => b.r - a.r).map(t => `<div class="row between" style="padding:3px 0"><span style="font-weight:700">${esc(t.k)}</span><span class="mono small" style="font-weight:700">rating ${fmt(t.r)} · ${t.p}% accuracy</span></div>`).join('')}
+      <div class="rsec">Achievements</div>
+      <ul style="margin:0;padding-left:18px;font-weight:700">
+        <li>${leagueOf(langXp(S.track)).name} League in ${esc(L)} · overall rating ${fmt(S.rating)} (top ${topPct()}%)</li>
+        <li>${streak()}-day learning streak</li>
+        ${S.interview ? `<li>AI mock interview score: ${S.interview.score}%</li>` : ''}${S.test ? `<li>AI skill test: ${esc(S.test.level)}</li>` : ''}
+        ${earned.map(b => `<li>Badge: ${esc(b[1])}</li>`).join('')}
+      </ul>
+      ${courses.length ? `<div class="rsec">Learning</div>${courses.map(({ c, s }) => `<div class="row between" style="padding:3px 0;gap:10px"><span style="font-weight:700">${esc(c.name)}</span><span class="small mute" style="font-weight:800">${s.pct === 100 || (c.id === 'swdev' && S.stage === 'alumni') ? 'Completed' : s.pct + '% complete'}</span></div>`).join('')}` : ''}
+    </div>
+    <div class="small mute" style="font-weight:700;text-align:center;margin-top:10px">Edit the headline and summary; everything else updates from your profile.</div></div>
+    <div class="foot"><button class="b3" id="lin" style="background:#0a66c2;box-shadow:0 4px 0 #084d92">Share to LinkedIn</button></div>`;
+  const persist = () => { S.resume.headline = $('#hl').value; S.resume.summary = $('#sm').value; save(); };
+  $('#hl').oninput = persist; $('#sm').oninput = persist;
+  $('#x').onclick = () => go(jobs);
+  $('#dl').onclick = () => { persist(); try { window.print(); } catch (e) { toast('Use your browser’s Print to save as PDF'); } };
+  $('#lin').onclick = () => shareCard(`${L} developer`, S.resume.headline, `${fmt(S.rating)}`, '#0a66c2');
 }
 
 const TABS = { home, learn, battle, jobs, quests, league, profile };
