@@ -16,16 +16,21 @@ const fmt = n => Number(n).toLocaleString('en-IN');
 /* ================= state ================= */
 function blank() { return { track: null, goal: 10, name: 'Riya', xp: 0, weekXp: 0, gems: 0, hearts: 5, rating: 1240, days: [], done: {}, chests: {}, best: {}, history: [], tab: 'home', sound: true, t: null, stage: 'learner', notifs: [], lastSeen: 0 }; }
 let S = (() => { try { return Object.assign(blank(), JSON.parse(localStorage.getItem(KEY)) || {}); } catch (e) { return blank(); } })();
-if (S.track && S.track !== 'pro') { S.track = 'pro'; }
+if (S.track && !TRACKS[S.track]) {
+  const ren = o => Object.fromEntries(Object.entries(o || {}).map(([k, v]) => [k.replace(/^(pro|builder|explorer):/, 'python:'), v]));
+  S.done = ren(S.done); S.chests = ren(S.chests); S.best = ren(S.best); S.track = 'python';
+}
+if (S.track && !S.lx) S.lx = { [S.track]: S.xp };
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} };
 function seed() {
+  S.lx = { [S.track]: 860 };
   S.days = Array.from({ length: 11 }, (_, i) => day(-(i + 1)));
   S.xp = 860; S.weekXp = 205; S.gems = 120; S.hearts = 5;
   S.history = [{ opp: 'Blip', bot: true, me: 2, them: 0, when: day(-2) }, { opp: 'Glitch', bot: true, me: 2, them: 1, when: day(-1) }];
 }
 function today() { if (!S.t || S.t.d !== day()) S.t = { d: day(), xp: 0, lessons: 0, wins: 0, perfect: 0, claimed: {} }; return S.t; }
 function streak() { const s = new Set(S.days); let n = 0, i = s.has(day()) ? 0 : -1; while (s.has(day(i))) { n++; i--; } return n; }
-function addXp(n) { S.xp += n; S.weekXp += n; today().xp += n; }
+function addXp(n) { S.xp += n; S.weekXp += n; today().xp += n; S.lx = S.lx || {}; S.lx[S.track] = (S.lx[S.track] || 0) + n; }
 function markToday() { const first = !S.days.includes(day()); if (first) S.days.push(day()); return first; }
 const units = () => UNITS[S.track];
 Object.values(UNITS).forEach(us => us.forEach((u, ui) => u.lessons.forEach(l => l.ex.forEach(e => { e._unit = u.title; e._ui = ui; }))));
@@ -188,7 +193,7 @@ function go(fn, ...a) { if (cleanup) { try { cleanup(); } catch (e) {} cleanup =
 function topbar() {
   const t = TRACKS[S.track];
   return `<div class="topbar">
-    <span class="trk"><i style="background:${t.color}">${ic('code', 18)}</i>Python</span>
+    <button class="trk" id="trk"><i style="background:${t.color};font:900 11px 'JetBrains Mono',monospace">${LANG_BADGE[S.track]}</i>${t.name} ▾</button>
     <div class="row" style="gap:2px">
       <button class="stat" id="st-fire" style="color:var(--fire)">${ic('flame', 24)}${streak()}</button>
       <button class="stat" id="st-gem" style="color:var(--gem)">${ic('gem', 22)}${fmt(S.gems)}</button>
@@ -200,12 +205,18 @@ function bindTop() {
   $('#st-fire').onclick = () => sheet(`<div class="col center" style="padding:6px 0 4px">${ic('flame', 64, 'var(--fire)')}<div class="h1">${streak()} day streak</div><div class="mute" style="font-weight:700">Do a lesson every day to keep your streak growing.</div></div>${weekRow()}<button class="b3" data-c>Got it</button>`, (b, c) => $('[data-c]', b).onclick = c);
   $('#st-gem').onclick = () => sheet(`<div class="col center">${ic('gem', 56, 'var(--gem)')}<div class="h2">${fmt(S.gems)} gems</div><div class="mute" style="font-weight:700">Earn gems from quests and chests. Spend them to refill hearts.</div></div><button class="b3" data-c>OK</button>`, (b, c) => $('[data-c]', b).onclick = c);
   $('#st-heart').onclick = heartsSheet;
+  $('#trk').onclick = langSheet;
   $('#st-bell').onclick = () => go(inbox);
 }
 function heartsSheet() {
   sheet(`<div class="col center">${ic('heart', 56, 'var(--bad)')}<div class="h2">${S.hearts} of 5 hearts</div><div class="mute" style="font-weight:700">You lose a heart for each wrong answer in a lesson.</div></div>
     <button class="b3 ${S.hearts >= 5 ? '' : 'gold'}" data-r ${S.hearts >= 5 ? 'disabled' : ''}>${S.hearts >= 5 ? 'Hearts are full' : S.gems >= 50 ? 'Refill for 50 gems' : 'Refill (demo)'}</button><button class="b3 text" data-c>Close</button>`,
     (b, c) => { $('[data-c]', b).onclick = c; $('[data-r]', b).onclick = () => { if (S.gems >= 50) S.gems -= 50; S.hearts = 5; save(); c(); go(TABS[S.tab]); toast('Hearts refilled'); }; });
+}
+const LANG_BADGE = { python: 'Py', javascript: 'JS', java: 'Jv', cpp: 'C++' };
+function langSheet() {
+  sheet(`<div class="h2" style="text-align:center">Coding language</div><div class="mute small" style="font-weight:700;text-align:center">Your path, games, feed, jobs and leaderboard switch to this language. Progress is kept for each one.</div>${Object.entries(TRACKS).map(([k, t]) => `<button class="opt ${k === S.track ? 'sel' : ''}" data-k="${k}"><span class="ico" style="background:${t.color};font:900 15px 'JetBrains Mono',monospace">${LANG_BADGE[k]}</span><span><b>${t.name}</b><span>${t.who} · ${fmt((S.lx || {})[k] || 0)} XP</span></span></button>`).join('')}`,
+    (b, c) => $$('[data-k]', b).forEach(x => x.onclick = () => { if (x.dataset.k !== S.track) { S.track = x.dataset.k; save(); toast(`Switched to ${TRACKS[S.track].name}`); } c(); go(TABS[S.tab] || home); }));
 }
 function weekRow() {
   const s = new Set(S.days); const idx = (new Date().getDay() + 6) % 7;
@@ -227,14 +238,15 @@ function onboard(step = 0, sel = {}) {
         <div class="mute" style="font-weight:700;font-size:16px;max-width:320px">Interview-ready coding with bite-size puzzles, daily streaks and 1v1 battles.</div>
       </div>
       <div class="foot" style="border:0"><button class="b3" id="go">Get started</button><div class="mute small" style="text-align:center;font-weight:700">Prototype · sample content</div></div>`;
-    $('#go').onclick = () => { sfx.tap(); onboard(2, { ...sel, track: 'pro' }); };
+    $('#go').onclick = () => { sfx.tap(); onboard(1, sel); };
     return;
   }
   if (step === 1) {
     const k = sel.track || null;
     app.innerHTML = `${prog(33)}<div class="scroll col pad" style="padding-top:10px;padding-bottom:20px">
-      ${say("Hi, I'm Bugsy! Let's squash some bugs together. What's your goal?", 'wave')}
-      ${Object.entries(TRACKS).map(([key, t]) => `<button class="opt ${key === k ? 'sel' : ''}" data-k="${key}"><span class="ico" style="background:${t.color}">${ic(t.icon, 26)}</span><span><b>${t.name}</b><span>${t.who} · ${t.sub}</span></span></button>`).join('')}
+      ${say("Hi, I'm Bugsy! Which coding language do you want to learn?", 'wave')}
+      ${Object.entries(TRACKS).map(([key, t]) => `<button class="opt ${key === k ? 'sel' : ''}" data-k="${key}"><span class="ico" style="background:${t.color};font:900 15px 'JetBrains Mono',monospace">${LANG_BADGE[key]}</span><span><b>${t.name}</b><span>${t.who} · ${t.sub}</span></span></button>`).join('')}
+      <div class="mute small" style="font-weight:700;text-align:center">Your games, feed, jobs and leaderboard follow this language. You can switch any time.</div>
     </div><div class="foot"><button class="b3" id="go" ${k ? '' : 'disabled'}>Continue</button></div>`;
     $$('[data-k]').forEach(b => b.onclick = () => { sfx.tap(); onboard(1, { ...sel, track: b.dataset.k }); });
     $('#back').onclick = () => onboard(0, sel);
@@ -245,11 +257,11 @@ function onboard(step = 0, sel = {}) {
     const g = sel.goal || 10;
     const goals = [[5, 'Casual'], [10, 'Regular'], [15, 'Serious'], [20, 'Intense']];
     app.innerHTML = `${prog(66)}<div class="scroll col pad" style="padding-top:10px">
-      ${say("Hi, I'm Bugsy! Let's get you interview-ready. How much time can you code each day?", 'wave')}
+      ${say(`Great choice! How much ${TRACKS[sel.track].name} can you practise each day?`, 'happy')}
       <div class="card" style="padding:0 16px">${goals.map(([m, l]) => `<button class="li" data-g="${m}" style="${m === g ? 'color:var(--pri)' : ''}"><b style="flex:1;font-size:16px">${m} min / day</b><span style="font-weight:800;${m === g ? '' : 'color:var(--mute)'}">${l}</span></button>`).join('')}</div>
     </div><div class="foot"><button class="b3" id="go">Continue</button></div>`;
     $$('[data-g]').forEach(b => b.onclick = () => { sfx.tap(); onboard(2, { ...sel, goal: +b.dataset.g }); });
-    $('#back').onclick = () => onboard(0, sel);
+    $('#back').onclick = () => onboard(1, sel);
     $('#go').onclick = () => onboard(3, { ...sel, goal: g });
     return;
   }
@@ -267,7 +279,7 @@ function onboard(step = 0, sel = {}) {
   app.innerHTML = `${prog(100)}<div class="scroll col center pad" style="justify-content:center">
       <div class="pop-in">${mascot('cheer', 140)}</div>
       <div class="h1">You're all set!</div>
-      <div class="mute" style="font-weight:700;font-size:16px;max-width:320px">${sel.goal} min a day. Your feed is ready.</div>
+      <div class="mute" style="font-weight:700;font-size:16px;max-width:320px">${TRACKS[sel.track].name} · ${sel.goal} min a day. Your feed is ready.</div>
     </div><div class="foot" style="border:0"><button class="b3" id="go">Let's go</button></div>`;
   $('#back').onclick = () => onboard(3, sel);
   $('#go').onclick = () => { const first = !S.track; S.track = sel.track; S.goal = sel.goal; S.stage = sel.stage || 'learner'; S.tab = 'home'; if (first) seed(); save(); go(home); };
@@ -360,7 +372,7 @@ function showPop(n) {
 }
 
 /* ================= code helpers ================= */
-const TOK = /("[^"]*"|'[^']*')|(\b\d+\b)|(\b(?:for|in|if|else|elif|def|return|while|not|and|or|is|True|False|None|set)\b)|(\b[A-Za-z_]\w*(?=\())/g;
+const TOK = /("[^"]*"|'[^']*')|(\b\d+\b)|(\b(?:for|in|if|else|elif|def|return|while|not|and|or|is|True|False|None|set|const|let|var|function|new|class|public|static|void|int|double|auto|true|false|null|this|of|typeof|final|string|vector|unordered_map|map|List|Map|String)\b)|(\b[A-Za-z_]\w*(?=\())/g;
 function hl(src) {
   let out = '', last = 0;
   src.replace(TOK, (m, str, num, kw, fn, idx) => { out += esc(src.slice(last, idx)); out += `<span class="${str || num ? 'nu' : kw ? 'kw' : 'fn'}">${esc(m)}</span>`; last = idx + m.length; return m; });
@@ -564,7 +576,7 @@ function battle() {
     <div class="h3">Arcade</div>
     <div class="arc">
       <button class="press arcard" id="g-swipe" style="--c:#e9e3ff"><div class="art"><div class="minicard" style="transform:rotate(-10deg) translate(-16px,4px);color:var(--bad)">${ic('x', 26)}</div><div class="minicard" style="transform:rotate(9deg) translate(16px,-2px);color:var(--good)">${ic('check', 28)}</div></div><div class="tx"><b>Swipe Rush</b><span>True or false? 60 seconds</span><span class="tag pri" style="margin-top:6px;align-self:flex-start">BEST ${S.best[bestKey('swipe')] || 0}</span></div></button>
-      <button class="press arcard" id="g-bug" style="--c:#ffe4de"><div class="art">${mascot('happy', 84)}</div><div class="tx"><b>Bug Hunt</b><span>Find and fix 5 bugs</span><span class="tag" style="margin-top:6px;align-self:flex-start;background:var(--bad-l);color:var(--bad-d)">BEST ${S.best[bestKey('bug')] || 0}/5</span></div></button>
+      <button class="press arcard" id="g-bug" style="--c:#ffe4de"><div class="art">${mascot('happy', 84)}</div><div class="tx"><b>Bug Hunt</b><span>Find and fix ${Math.min(5, BUGS[S.track].length)} bugs</span><span class="tag" style="margin-top:6px;align-self:flex-start;background:var(--bad-l);color:var(--bad-d)">BEST ${S.best[bestKey('bug')] || 0}/${Math.min(5, BUGS[S.track].length)}</span></div></button>
     </div>
     <div class="row between"><div class="h3">Practice with a bot</div><span class="tag">UNRANKED</span></div>
     <div class="botcards">${TRACK_BOTS[S.track].map(k => { const B = BOTS[k]; return `<button class="press botcard" data-b="${k}">${monster('happy', 76, B)}<b>${B.name}</b><span>${B.level} · ~${fmt(S.rating + B.delta)}</span></button>`; }).join('')}</div>
@@ -1038,6 +1050,30 @@ function league() {
   bindNav();
 }
 
+/* ================= profile: leaderboard for the chosen language ================= */
+function langBoard() {
+  const scope = S.pboard || 'friends', L = TRACKS[S.track].name, mine = (S.lx || {})[S.track] || 0;
+  const r = seededRand(`${S.track}:${scope}:${S.city || 'Bengaluru'}`);
+  const total = scope === 'friends' ? 8 : scope === 'city' ? LANG_LEARNERS[S.track] : LANG_LEARNERS[S.track] * 22;
+  const topXp = scope === 'friends' ? 1500 : scope === 'city' ? 3200 : 9800;
+  const names = shuffle(PLAYERS.map(p => p[0])).slice(0, scope === 'friends' ? 7 : 5);
+  let rows = names.map((n, i) => ({ n, xp: Math.round(topXp * (1 - i * (scope === 'friends' ? .13 : .06)) * (.92 + r() * .08)) }));
+  let myRank;
+  if (scope === 'friends') { rows.push({ n: `${S.name} (you)`, xp: mine, me: true }); rows.sort((x, y) => y.xp - x.xp); myRank = rows.findIndex(x => x.me) + 1; }
+  else { myRank = mine >= rows[rows.length - 1].xp ? Math.max(1, rows.filter(x => x.xp > mine).length + 1) : Math.max(rows.length + 1, Math.round(total * Math.max(.01, 1 - mine / (topXp * 1.15)))); }
+  const medal = ['#e2a300', '#b8c0cc', '#e09a5a'];
+  const row = (x, rank) => `<div class="lrow ${x.me ? 'me' : ''}"><span class="lrank" style="${rank <= 3 ? `color:${medal[rank - 1]}` : ''}">${rank > 999 ? fmt(rank) : rank}</span><span class="av" style="width:36px;height:36px;font-size:14px;background:${x.me ? 'var(--pri)' : AV_COLORS[rank % AV_COLORS.length]}">${esc(x.n[0])}</span><b style="flex:1;min-width:0;${x.me ? 'color:var(--pri)' : ''}">${esc(x.n)}</b><span style="font-weight:800;color:var(--mute)">${fmt(x.xp)} XP</span></div>`;
+  const body = scope === 'friends' ? rows.map((x, i) => row(x, i + 1)).join('')
+    : rows.map((x, i) => row(x, i + 1)).join('') + (myRank > rows.length ? `<div class="zone" style="color:var(--mute)">⋯</div>${row({ n: `${S.name} (you)`, xp: mine, me: true }, myRank)}` : '');
+  const where = scope === 'friends' ? 'among your friends' : scope === 'city' ? `of ${fmt(total)} ${L} learners in ${S.city || 'Bengaluru'}` : `of ${fmt(total)} ${L} learners in India`;
+  return `<div id="lboard" class="row between"><div class="h3">${esc(L)} leaderboard</div><button class="tag pri" id="lbl" style="font-size:12px">${LANG_BADGE[S.track]} ▾</button></div>
+    <div class="card col" style="gap:10px">
+      <div class="seg"><button data-pb="friends" class="${scope === 'friends' ? 'on' : ''}">Friends</button><button data-pb="city" class="${scope === 'city' ? 'on' : ''}">${esc(S.city || 'Bengaluru')}</button><button data-pb="india" class="${scope === 'india' ? 'on' : ''}">India</button></div>
+      <div class="row" style="gap:10px;background:var(--pri-l);border-radius:14px;padding:10px 12px">${ic('trophy', 30, '#e2a300')}<div><b style="color:var(--pri-d)">You're #${fmt(myRank)} ${esc(where)}</b><div class="small mute" style="font-weight:700">Ranked by ${esc(L)} XP from lessons, games, battles and courses</div></div></div>
+      <div>${body}</div>
+      <div class="small mute" style="font-weight:700;text-align:center">Sample players. Switch language to see that leaderboard.</div>
+    </div>`;
+}
 /* ================= profile ================= */
 function profile() {
   const nDone = Object.keys(S.done).filter(k => k.startsWith(S.track + ':')).length;
@@ -1045,18 +1081,20 @@ function profile() {
   const wins = S.history.filter(m => m.me > m.them).length;
   const ach = [['Wildfire', 'Reach a 14-day streak', streak(), 14, 'flame', 'var(--fire)'], ['Scholar', `Finish all ${nAll} lessons`, nDone, nAll, 'star', 'var(--pri)'], ['Duelist', 'Win 5 battles', wins, 5, 'trophy', 'var(--gold-d)']];
   app.innerHTML = `${topbar()}<div class="scroll pad col" style="padding-top:16px;padding-bottom:24px">
-    <div class="row" style="gap:16px"><span class="av" style="width:76px;height:76px;font-size:32px;background:var(--pri)">${esc(S.name[0])}</span><div><div class="h1">${esc(S.name)}</div><div class="mute" style="font-weight:700">Interview prep · ${S.goal} min a day</div></div></div>
+    <div class="row" style="gap:16px"><span class="av" style="width:76px;height:76px;font-size:32px;background:var(--pri)">${esc(S.name[0])}</span><div><div class="h1">${esc(S.name)}</div><div class="mute" style="font-weight:700">${TRACKS[S.track].name} · ${S.goal} min a day</div></div></div>
     <div class="h3">Statistics</div>
     <div class="sgrid">
       <div class="sbox">${ic('flame', 30, 'var(--fire)')}<div><b>${streak()}</b><span>Day streak</span></div></div>
       <div class="sbox">${ic('bolt', 30, 'var(--gold-d)')}<div><b>${fmt(S.xp)}</b><span>Total XP</span></div></div>
       <div class="sbox">${ic('shield', 30, '#e09a5a')}<div><b>Bronze</b><span>League</span></div></div>
-      <div class="sbox">${ic(S.track === 'pro' ? 'brief' : 'trophy', 30, 'var(--gem)')}<div><b>${S.track === 'pro' ? Math.min(100, 40 + nDone * 9) : wins}</b><span>${S.track === 'pro' ? 'Job-ready score' : 'Battles won'}</span></div></div>
+      <div class="sbox">${ic('brief', 30, 'var(--gem)')}<div><b>${jobReady()}</b><span>Job-ready score</span></div></div>
     </div>
+    ${langBoard()}
     <div class="h3">Achievements</div>
     <div class="card" style="padding:4px 14px">${ach.map(([t, d, v, g, i, c]) => `<div class="li"><span style="color:${c}">${ic(i, 36)}</span><div style="flex:1"><div class="row between"><b>${t}</b><span class="mute small" style="font-weight:800">${Math.min(v, g)}/${g}</span></div><div class="qbar" style="margin:6px 0 4px;height:12px"><i style="width:${Math.min(v, g) / g * 100}%"></i></div><div class="mute small" style="font-weight:700">${d}</div></div></div>`).join('')}</div>
     <div class="h3">Settings</div>
     <div class="card" style="padding:0 14px">
+      <button class="li" id="lang2"><span style="color:var(--pri);font:900 13px 'JetBrains Mono',monospace;width:24px;text-align:center">${LANG_BADGE[S.track]}</span><b style="flex:1">Coding language</b><span class="mute">${TRACKS[S.track].name}</span></button>
       <button class="li" id="stg2">${ic('user', 24, 'var(--pri)')}<b style="flex:1">Learner stage</b><span class="mute">${STAGES[S.stage || 'learner'].name}</span></button>
       <button class="li" id="pushb">${ic('bell', 24, 'var(--pri)')}<b style="flex:1">Push notifications</b><span class="mute">${S.pushOn ? 'On' : 'Off'}</span></button>
       <button class="li" id="clmb">${ic('spark', 24, 'var(--pri)')}<b style="flex:1">Lifecycle messages</b><span class="chev">›</span></button>
@@ -1067,6 +1105,9 @@ function profile() {
   </div>${nav('profile')}`;
   bindNav();
   $('#stg2').onclick = stageSheet;
+  $('#lang2').onclick = langSheet;
+  $('#lbl').onclick = langSheet;
+  $$('[data-pb]').forEach(b => b.onclick = () => { S.pboard = b.dataset.pb; save(); go(profile); setTimeout(() => $('#lboard')?.scrollIntoView({ block: 'start' }), 30); });
   $('#clmb').onclick = () => go(clmScreen);
   $('#pushb').onclick = () => {
     if (S.pushOn) { S.pushOn = false; save(); return go(profile); }
@@ -1111,7 +1152,7 @@ function clmRules() {
     { id: 'quests', name: 'Quest reminder', when: 'Daily quests unfinished', on: t.lessons < 2, title: 'Your daily quests are half done', body: 'Finish 2 lessons today to claim the chest.', icon: 'target', c: 'var(--gold-d)', go: 'quests' },
     { id: 'course', name: 'Course deadline', when: 'Stage: current learner', on: S.stage === 'learner', title: SAMPLE_COURSE.due, body: `${SAMPLE_COURSE.name} · ${SAMPLE_COURSE.module}`, icon: 'book', c: 'var(--pri)', go: 'courses' },
     { id: 'alumni', name: 'Alumni event', when: 'Stage: alumni', on: S.stage === 'alumni', title: 'Alumni meetup this Saturday', body: 'Meet alumni from your program in Bengaluru. RSVP in the app.', icon: 'user', c: 'var(--good)', go: 'home' },
-    { id: 'masterclass', name: 'Free masterclass', when: 'Stage: exploring', on: S.stage === 'new', title: 'Free masterclass: Python in 60 minutes', body: 'Taught by upGrad faculty. Save your seat.', icon: 'spark', c: 'var(--pri)', go: 'home' },
+    { id: 'masterclass', name: 'Free masterclass', when: 'Stage: exploring', on: S.stage === 'new', title: 'Free masterclass: ${TRACKS[S.track].name} in 60 minutes', body: 'Taught by upGrad faculty. Save your seat.', icon: 'spark', c: 'var(--pri)', go: 'home' },
   ];
 }
 function runClm() {
@@ -1203,15 +1244,15 @@ function home() {
   ];
 
   const cards = [];
-  if (cur) cards.push(post('Bugsy', bugsyAv, 'Your learning path', `<div class="pbody"><div class="h3">Continue: ${esc(cur.l.title)}</div><div class="mute small" style="font-weight:700">${esc(cur.u.title)} · lesson ${cur.li + 1} of ${cur.u.lessons.length}</div><button class="b3" data-go="lesson" style="margin-top:12px">Continue +15 XP</button></div>`, null, 'Picks up where you left off'));
+  if (cur) cards.push(post('Bugsy', bugsyAv, `Your ${TRACKS[S.track].name} path`, `<div class="pbody"><div class="h3">Continue: ${esc(cur.l.title)}</div><div class="mute small" style="font-weight:700">${esc(cur.u.title)} · lesson ${cur.li + 1} of ${cur.u.lessons.length}</div><button class="b3" data-go="lesson" style="margin-top:12px">Continue +15 XP</button></div>`, null, 'Picks up where you left off'));
   if (st === 'learner') { seedCourse(); const cs = courseStats('swdev'), cc = courseById('swdev'); cards.push(post('upGrad', ugAv, 'Your program', `<div class="pbody"><div class="h3">${esc(cc.name)}</div><div class="mute small" style="font-weight:700">${cs.next ? `Up next: ${esc(cs.next.it.t)} · ${esc(cs.next.m.t)}` : 'All items complete'}</div><div class="qbar" style="margin:10px 0"><i style="width:${cs.pct}%;background:var(--pri)"></i><span style="color:#fff">${cs.pct}% complete</span></div><button class="b3" data-go="resume">Continue course</button><button class="b3 text" data-go="course">Open my course</button></div>`, null, 'Because you are a current learner')); }
-  if (st === 'new') cards.push(post('upGrad', ugAv, 'Free course', `<div class="pbody"><div class="h3">Python for Beginners</div><div class="mute small" style="font-weight:700">Free · 2 weeks · short videos and quizzes</div><button class="b3 good" data-go="free" style="margin-top:12px">Start free course</button></div>`, null, 'Because you are exploring'));
+  if (st === 'new') { const rc = courseById(LANG_META[S.track].course); cards.push(post('upGrad', ugAv, rc.price === 'Free' ? 'Free course' : 'Recommended program', `<div class="pbody"><div class="h3">${esc(rc.name)}</div><div class="mute small" style="font-weight:700">${esc(rc.price)} · ${esc(rc.dur)} · ${esc(rc.mode)}</div><button class="b3 ${rc.price === 'Free' ? 'good' : ''}" data-go="free" style="margin-top:12px">${rc.price === 'Free' ? 'Start free course' : 'View program'}</button></div>`, null, `Because you are learning ${TRACKS[S.track].name}`)); }
   if (st === 'alumni') cards.push(post('Alumni network', `<span class="pav" style="background:var(--good);color:#fff">${ic('user', 20)}</span>`, 'Only for alumni', `<div class="pbody"><div class="h3">Alumni meetup · Bengaluru</div><div class="mute small" style="font-weight:700">Saturday, 6 pm · Meet alumni from your program (sample event)</div><div class="row" style="margin-top:12px;gap:8px"><button class="b3" data-go="rsvp">RSVP</button><button class="b3 ghost" data-go="referral">Refer a friend</button></div></div>`, null, 'Because you are an upGrad alumnus'));
-  if (st === 'new') cards.push(post('upGrad', ugAv, 'Free for you', `<div class="pbody"><div class="h3">Free masterclass: Python in 60 minutes</div><div class="mute small" style="font-weight:700">Live with upGrad faculty · Saturday 11 am (sample)</div><button class="b3" data-go="masterclass" style="margin-top:12px">Save my seat</button><a class="b3 text" href="https://www.upgrad.com/" target="_blank" rel="noopener" style="margin-top:6px">Explore upGrad programs</a></div>`, null, 'Because you are exploring'));
+  if (st === 'new') cards.push(post('upGrad', ugAv, 'Free for you', `<div class="pbody"><div class="h3">Free masterclass: ${TRACKS[S.track].name} in 60 minutes</div><div class="mute small" style="font-weight:700">Live with upGrad faculty · Saturday 11 am (sample)</div><button class="b3" data-go="masterclass" style="margin-top:12px">Save my seat</button><a class="b3 text" href="https://www.upgrad.com/" target="_blank" rel="noopener" style="margin-top:6px">Explore upGrad programs</a></div>`, null, 'Because you are exploring'));
   cards.push(post('upGrad', ugAv, 'YouTube · latest uploads', `<div class="video" id="ytv"><button class="vposter" data-go="yt"><span class="vplay">${ic('play', 34)}</span><b>Latest from upGrad</b><span>Tap to play the newest videos from upGrad's YouTube channel</span></button></div><div class="pbody" style="padding-top:10px"><a class="small" style="font-weight:800;color:var(--pri)" href="https://www.youtube.com/channel/${UPGRAD_SOCIAL.youtubeChannel}" target="_blank" rel="noopener">Open the channel on YouTube</a></div>`, 'yt1'));
-  cards.push(post('Bugsy', bugsyAv, 'Arcade · new challenge', `<div class="pbody"><div class="h3">Can you squash 5 bugs in 2 minutes?</div><div class="mute small" style="font-weight:700">Your best: ${S.best[bestKey('bug')] || 0}/5</div><div class="gamecard" style="--c:#ffe4de">${mascot('happy', 70)}<div class="blines" style="flex:1;font-size:12px"><div class="bl" style="font-size:12px"><span class="n">1</span>total = 0</div><div class="bl wrong" style="font-size:12px"><span class="n">2</span>for n in nums: total = n</div></div></div><button class="b3" data-go="bug">Play Bug Hunt</button></div>`, 'bug1', 'Debugging is a top skill in interviews'));
+  cards.push(post('Bugsy', bugsyAv, 'Arcade · new challenge', `<div class="pbody"><div class="h3">Can you squash ${Math.min(5, BUGS[S.track].length)} ${TRACKS[S.track].name} bugs in 2 minutes?</div><div class="mute small" style="font-weight:700">Your best: ${S.best[bestKey('bug')] || 0}/${Math.min(5, BUGS[S.track].length)}</div><div class="gamecard" style="--c:#ffe4de">${mascot('happy', 70)}<div class="blines" style="flex:1;font-size:12px">${(() => { const bb = BUGS[S.track][0]; return [...new Set([Math.max(0, bb.bug - 1), bb.bug])].map(i => `<div class="bl ${i === bb.bug ? 'wrong' : ''}" style="font-size:12px"><span class="n">${i + 1}</span>${hl(bb.code[i].trim())}</div>`).join(''); })()}</div></div><button class="b3" data-go="bug">Play Bug Hunt</button></div>`, 'bug1', 'Debugging is a top skill in interviews'));
   if (boss) { const B = BOTS[BOSS_FOR[S.track][boss.ui]]; cards.push(post(B.name, `<span class="pav" style="background:#2d2f45">${monster('happy', 34, B)}</span>`, 'Boss battle', `<div class="pbody"><div class="h3">“Think you can beat me?”</div><div class="mute small" style="font-weight:700">Beat ${B.name} to open ${esc(boss.u.title)}'s next unit and win 30 gems.</div><button class="b3" data-go="boss" style="margin-top:12px;background:#2d2f45;box-shadow:0 4px 0 #15172a">Fight ${B.name}</button></div>`, null, 'A boss is unlocked on your path')); }
-  cards.push(post('Bugsy', bugsyAv, 'Tip of the day', `<div class="pbody"><div class="h3">Use enumerate() instead of range(len())</div>${codeBlock(['for i, name in enumerate(names):', '    print(i, name)'])}<div class="mute small" style="font-weight:700;margin-top:8px">You get the index and the item together, with less code.</div></div>`, 'tip1'));
+  cards.push(post('Bugsy', bugsyAv, `${TRACKS[S.track].name} tip of the day`, `<div class="pbody"><div class="h3">${esc(LANG_META[S.track].tip[0])}</div>${codeBlock(LANG_META[S.track].tip[1])}<div class="mute small" style="font-weight:700;margin-top:8px">${esc(LANG_META[S.track].tip[2])}</div></div>`, 'tip1'));
   cards.push(post('Jobs', `<span class="pav" style="background:var(--gem);color:#fff">${ic('brief', 20)}</span>`, 'Opportunities', `<div class="pbody"><div class="h3">${rankOk() ? '3 bespoke roles are open to you' : `Top ${RANK_GOAL}% coders get bespoke job offers`}</div><div class="mute small" style="font-weight:700">${rankOk() ? 'You are in the top 10%. Apply before they close.' : `You're in the top ${topPct()}%. ${Math.max(0, 1300 - S.rating)} rating points to go.`}</div><div class="qbar" style="margin:10px 0"><i style="width:${Math.min(100, (60 - topPct()) / (60 - RANK_GOAL) * 100)}%;background:var(--gem)"></i><span style="color:#fff">Top ${topPct()}%</span></div><button class="b3 ghost" data-go="jobs">See jobs</button></div>`, null, 'Ranked learners unlock bespoke roles'));
   cards.push(post('Daily quests', `<span class="pav" style="background:var(--gold);color:#6b5000">${ic('target', 20)}</span>`, `${[t.xp >= S.goal * 3, t.lessons >= 2, t.wins >= 1, t.perfect >= 1].filter(Boolean).length} of 4 done`, `<div class="pbody"><div class="qbar"><i style="width:${Math.min(100, t.xp / (S.goal * 3) * 100)}%"></i><span>${Math.min(t.xp, S.goal * 3)} / ${S.goal * 3} XP today</span></div><button class="b3 ghost" data-go="quests" style="margin-top:12px">Open quests</button></div>`));
   cards.push(post('upGrad', ugAv, 'Follow us', `<div class="pbody"><div class="mute small" style="font-weight:700;margin-bottom:10px">Career tips, learner stories and live sessions on upGrad's channels.</div><div class="socials">${UPGRAD_SOCIAL.links.map(([n, u, c]) => `<a href="${u}" target="_blank" rel="noopener" style="--c:${c}">${n}</a>`).join('')}</div></div>`));
@@ -1227,7 +1268,7 @@ function home() {
     lesson: () => cur && (S.hearts <= 0 ? outOfHearts() : go(lesson, cur.ui, cur.li)),
     quests: () => go(quests), league: () => go(league), jobs: () => { S.tab = 'jobs'; go(jobs); },
     courses: () => openCourses(), tour: () => go(tournaments), swipe: () => go(swipeRush), bug: () => go(bugHunt), boss: () => boss && go(bossFight, boss.ui),
-    course: () => openCourses('swdev'), free: () => openCourses('py101'),
+    course: () => openCourses('swdev'), free: () => openCourses(LANG_META[S.track].course),
     resume: () => { const cs = courseStats('swdev'); cs.next ? go(courseItem, 'swdev', cs.next.mi, cs.next.ii) : openCourses('swdev'); }, masterclass: () => toast('Seat saved (demo)'),
     alumni: () => toast('Alumni network opens here (demo)'), rsvp: () => toast("RSVP saved (demo)"), referral: () => toast('Referral link copied (demo)'),
     yt: () => { $('#ytv').innerHTML = `<iframe src="https://www.youtube-nocookie.com/embed/videoseries?list=UU${UPGRAD_SOCIAL.youtubeChannel.slice(2)}&autoplay=1" title="upGrad on YouTube" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe>`; },
@@ -1243,7 +1284,7 @@ function jobs() {
   const ok = rankOk(), st = S.stage || 'learner';
   const pts = Math.max(0, 1300 - S.rating);
   const applied = S.applied || {};
-  const visible = JOBS.filter(j => j.tier !== 'alumni' || st === 'alumni');
+  const visible = JOBS.filter(j => (j.tier !== 'alumni' || st === 'alumni') && (j.langs ? j.langs.includes(S.track) : (!j.skills.includes('Python') || S.track === 'python')));
   const jobCard = (j, i) => {
     const locked = j.tier === 'exclusive' && !ok;
     return `<div class="card col job ${locked ? 'locked' : ''}" style="gap:8px">
@@ -1284,7 +1325,7 @@ function jobs() {
 
 /* ================= AI mock interview ================= */
 function interview() {
-  const qs = INTERVIEW.pro;
+  const qs = INTERVIEW.pro.map((q, i) => i === 1 ? LANG_META[S.track].iq : q);
   const res = []; let i = 0;
   app.innerHTML = `<div class="lhead"><button class="xbtn" id="x">${ic('x', 26)}</button><div style="flex:1"><b>AI mock interview</b><div class="small mute" style="font-weight:700" id="qn">Question 1 of ${qs.length}</div></div><span class="aiav">${ic('spark', 20)}</span></div>
     <div class="scroll pad chat" id="chat"></div>
@@ -1556,9 +1597,9 @@ function endsIn(dayIdx) { const d = new Date(), target = new Date(d); target.set
 function bigTour(kind) {
   const city = tstate() && S.city;
   return kind === 'city'
-    ? { kind, id: `city:${city}`, name: `${city} City Cup`, scope: 'CITY', icon: 'shield', color: '#ff8a1f', dark: '#d96d06', players: 1240, ends: endsIn(0), size: 12,
+    ? { kind, id: `city:${city}:${S.track}`, name: `${city} ${TRACKS[S.track].name} Cup`, scope: 'CITY', icon: 'shield', color: '#ff8a1f', dark: '#d96d06', players: 1240, ends: endsIn(0), size: 12,
         prizes: [['1st', '500 gems + featured to hiring partners in ' + city], ['2nd–3rd', '250 gems'], ['Top 10', 'Qualify for the India Code Championship finals']] }
-    : { kind, id: 'nation:IN', name: 'India Code Championship', scope: 'COUNTRY', icon: 'trophy', color: '#7c5cff', dark: '#5b3ce0', players: 18500, ends: endsIn(0), size: 12,
+    : { kind, id: `nation:IN:${S.track}`, name: `India ${TRACKS[S.track].name} Championship`, scope: 'COUNTRY', icon: 'trophy', color: '#7c5cff', dark: '#5b3ce0', players: 18500, ends: endsIn(0), size: 12,
         prizes: [['1st', '2,000 gems + fast-track interviews with partner companies'], ['Top 10', 'Bespoke job matches, whatever your rank'], ['Top 100', 'National finalist badge on your profile']] };
 }
 function tourEntry(kind) { const t = tstate(); const T = bigTour(kind); if (!t[kind] || t[kind].id !== T.id) t[kind] = null; return t[kind]; }
@@ -1750,7 +1791,7 @@ function tourRecord(ctx, me, them, myTime) {
 const reelId = url => (String(url).match(/instagram\.com\/(?:reel|reels|p)\/([A-Za-z0-9_-]+)/) || [])[1];
 function reelList() {
   const real = (UPGRAD_REELS || []).map(u => reelId(u)).filter(Boolean).map(id => ({ id: 'ig:' + id, ig: id }));
-  return real.length ? real : SAMPLE_REELS.map((r, i) => ({ ...r, id: 's' + i }));
+  return real.length ? real : SAMPLE_REELS.map((r, i) => ({ ...r, id: 's' + i })).filter(r => !r.lang || r.lang === S.track);
 }
 function reelsRow() {
   const list = reelList(), seen = S.reelsSeen || {};

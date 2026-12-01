@@ -6,13 +6,17 @@
 //   order  – tap lines to put the code in the right order
 
 const TRACKS = {
-  pro: { name: 'Pro', who: 'Job seekers', sub: 'Interview problems and debugging', color: '#2fa4ff', icon: 'brief' },
+  python:     { name: 'Python',     who: 'Data, AI and interviews',  sub: 'The most popular first language', color: '#2fa4ff', icon: 'code' },
+  javascript: { name: 'JavaScript', who: 'Web and full stack',       sub: 'Build websites and web apps',     color: '#e2a300', icon: 'code' },
+  java:       { name: 'Java',       who: 'Backend and Android',      sub: 'Big in enterprise hiring',        color: '#ff4b6e', icon: 'code' },
+  cpp:        { name: 'C++',        who: 'DSA and competitive coding', sub: 'Fast, and loved in DSA rounds',  color: '#7c5cff', icon: 'code' },
 };
+const LANGS = Object.keys(TRACKS);
 
 const UNIT_COLORS = [['#7c5cff', '#5b3ce0'], ['#2bc46b', '#1f9f55'], ['#ff8a1f', '#d96d06'], ['#2fa4ff', '#1782d6']];
 
 const UNITS = {
-  pro: [
+  python: [
     { title: 'Arrays', desc: 'Lists, indexes and references', lessons: [
       { title: 'Indexing', ex: [
         { type: 'choice', say: 'sort() changes the list in place.', code: ['nums = [3, 1, 2]', 'nums.sort()', 'print(nums[-1])'], options: ['3', '2', '1', 'IndexError'], answer: '3' },
@@ -90,7 +94,7 @@ const BOTS = {
   expert: { name: 'Kernel', level: 'Expert', bio: 'The boss of all bugs.',                color: '#4b3fa8', delta: 300,  t: [9, 16],  miss: 0.06 },
 };
 Object.keys(BOTS).forEach(k => { BOTS[k].kind = k; });
-const TRACK_BOTS = { pro: ['medium', 'hard', 'expert'] };
+const TRACK_BOTS = Object.fromEntries(LANGS.map(l => [l, ['medium', 'hard', 'expert']]));
 
 const LEAGUE = [['Aarav K', 420], ['Diya M', 365], ['Kabir S', 310], ['Ananya R', 284], ['Vihaan P', 240], ['Ishita G', 198], ['Arjun T', 176], ['Meera N', 150], ['Rohan D', 122], ['Saanvi B', 95], ['Kunal V', 64], ['Tara J', 30]];
 const AV_COLORS = ['#ff8a1f', '#2bc46b', '#2fa4ff', '#ff4b6e', '#7c5cff', '#e2a300'];
@@ -104,7 +108,7 @@ const PLAYERS = [['Aarav Shah', 'Pune'], ['Diya Kapoor', 'Delhi'], ['Kabir Mehta
 // ---------- Bug Hunt: find the line with the bug, then pick the fix ----------
 // bug = index of the buggy line, fix = the corrected line, opts = wrong fixes, plain = block code (no syntax colours)
 const BUGS = {
-  pro: [
+  python: [
     { say: 'is_even should return True for even numbers.', code: ['def is_even(n):', '    return n % 2 == 1'], bug: 1, fix: '    return n % 2 == 0', opts: ['    return n / 2 == 0', '    return n % 2'], why: 'Even numbers leave a remainder of 0.' },
     { say: 'Binary search setup.', code: ['def find(nums, t):', '    lo, hi = 0, len(nums)', '    while lo <= hi:', '        mid = (lo + hi) // 2'], bug: 1, fix: '    lo, hi = 0, len(nums) - 1', opts: ['    lo, hi = 1, len(nums)', '    lo, hi = 0, len(nums) + 1'], why: 'With hi = len(nums), mid can point past the end.' },
     { say: 'Factorial with recursion.', code: ['def fact(n):', '    if n == 0:', '        return 0', '    return n * fact(n - 1)'], bug: 2, fix: '        return 1', opts: ['        return n', '        return fact(0)'], why: 'The base case must be 1, or every result becomes 0.' },
@@ -116,7 +120,7 @@ const BUGS = {
 
 // ---------- Swipe Rush: true or false? [statement, answer, why] ----------
 const SWIPE = {
-  pro: [
+  python: [
     ['dict lookup is O(1) on average', true, 'Hash tables give constant-time lookups.'],
     ['sorted() runs in O(n log n)', true, 'Timsort is O(n log n).'],
     ['list.append() is O(n)', false, 'Appending is amortised O(1).'],
@@ -139,14 +143,14 @@ const SWIPE = {
 };
 
 // ---------- Boss battles: one monster guards the end of each unit ----------
-const BOSS_FOR = { pro: ['medium', 'hard', 'expert'] };
+const BOSS_FOR = Object.fromEntries(LANGS.map(l => [l, ['medium', 'hard', 'expert']]));
 
 // mix a few bug exercises into the regular lessons
 (function addBugsToLessons() {
   const add = (track, ui, li, bug) => UNITS[track][ui].lessons[li].ex.push({ type: 'bug', ...bug });
-  add('pro', 0, 0, BUGS.pro[0]);
-  add('pro', 1, 0, BUGS.pro[3]);
-  add('pro', 2, 0, BUGS.pro[2]);
+  add('python', 0, 0, BUGS.python[0]);
+  add('python', 1, 0, BUGS.python[3]);
+  add('python', 2, 0, BUGS.python[2]);
 })();
 
 // ---------- Learner lifecycle stages (drives the personalised Home feed and notifications) ----------
@@ -178,6 +182,14 @@ const JOBS = [
   { role: 'Software Engineer, Platform', co: 'MedLoop Health', loc: 'Hyderabad · Hybrid', pay: '₹15–20 LPA', skills: ['Strings', 'Complexity'], tier: 'exclusive' },
   { role: 'Senior Developer (alumni referral)', co: 'Orbit Retail', loc: 'Mumbai · Hybrid', pay: '₹22–28 LPA', skills: ['Python', 'System design'], tier: 'alumni' },
 ];
+JOBS.push(
+  { role: 'Frontend Developer (React)', co: 'Kirana Cloud', loc: 'Bengaluru · Hybrid', pay: '₹8–12 LPA', skills: ['JavaScript', 'React'], tier: 'open', langs: ['javascript'] },
+  { role: 'Full Stack Engineer', co: 'PayNest', loc: 'Bengaluru · Hybrid', pay: '₹14–20 LPA', skills: ['JavaScript', 'Node.js'], tier: 'exclusive', langs: ['javascript'] },
+  { role: 'Java Backend Developer', co: 'Finlytics', loc: 'Gurugram · Hybrid', pay: '₹6–9 LPA', skills: ['Java', 'Spring'], tier: 'open', langs: ['java'] },
+  { role: 'SDE-1 (Java)', co: 'ShipFast Logistics', loc: 'Pune · On-site', pay: '₹13–18 LPA', skills: ['Java', 'DSA'], tier: 'exclusive', langs: ['java'] },
+  { role: 'C++ Developer', co: 'MedLoop Health', loc: 'Hyderabad · Hybrid', pay: '₹7–10 LPA', skills: ['C++', 'STL'], tier: 'open', langs: ['cpp'] },
+  { role: 'SDE-1 (DSA heavy)', co: 'Orbit Retail', loc: 'Mumbai · Hybrid', pay: '₹15–22 LPA', skills: ['C++', 'Algorithms'], tier: 'exclusive', langs: ['cpp'] },
+);
 const RANK_GOAL = 10; // top 10% unlocks bespoke roles
 
 // ---------- AI mock interview: questions with rubric points (feedback is rule-based in this prototype) ----------
@@ -264,16 +276,185 @@ const CITIES = ['Bengaluru', 'Mumbai', 'Delhi NCR', 'Pune', 'Hyderabad', 'Chenna
 const UPGRAD_REELS = [];
 // Sample bite-size reels shown until real links are added (each beat shows for ~3 seconds)
 const SAMPLE_REELS = [
-  { tag: 'PYTHON', title: 'List comprehensions in 30 seconds', len: '0:30', color: '#7c5cff', caption: 'One line instead of four. #python #bitesize',
+  { tag: 'PYTHON', lang: 'python', title: 'List comprehensions in 30 seconds', len: '0:30', color: '#7c5cff', caption: 'One line instead of four. #python #bitesize',
     beats: [{ text: 'Loops that build a list can be one line.' }, { code: 'squares = []\nfor n in nums:\n    squares.append(n * n)' }, { code: 'squares = [n * n for n in nums]', note: 'Same result. Read it as: n×n for every n in nums.' }] },
   { tag: 'INTERVIEWS', title: '3 Big-O facts to remember', len: '0:25', color: '#ff8a1f', caption: 'Say these confidently in your next interview.',
     beats: [{ text: 'Dict and set lookups: O(1) on average.' }, { text: 'Sorting a list: O(n log n).' }, { text: 'Two nested loops over n: O(n²).' }] },
-  { tag: 'PYTHON', title: 'f-strings, the clean way to format', len: '0:20', color: '#2bc46b', caption: 'Stop gluing strings with +.',
+  { tag: 'PYTHON', lang: 'python', title: 'f-strings, the clean way to format', len: '0:20', color: '#2bc46b', caption: 'Stop gluing strings with +.',
     beats: [{ code: 'print("Hi " + name + ", you are " + str(age))' }, { code: 'print(f"Hi {name}, you are {age}")', note: 'Put an f before the quotes and variables in {}.' }] },
   { tag: 'CAREERS', title: 'What makes a project stand out', len: '0:35', color: '#2fa4ff', caption: 'Recruiters skim. Make it easy for them.',
     beats: [{ text: 'Solve a real problem you can explain in one line.' }, { text: 'Clean README with a demo GIF or link.' }, { text: 'Share one number: users, speed-up or time saved.' }] },
   { tag: 'GIT', title: 'Git in 30 seconds', len: '0:30', color: '#ff4b6e', caption: 'The three commands you use every day.',
     beats: [{ code: 'git add .', note: 'Stage your changes.' }, { code: 'git commit -m "Add login"', note: 'Save a snapshot with a message.' }, { code: 'git push', note: 'Send it to GitHub.' }] },
-  { tag: 'DEBUGGING', title: 'Read the error from the bottom', len: '0:20', color: '#e2a300', caption: 'The last line tells you what broke.',
+  { tag: 'DEBUGGING', lang: 'python', title: 'Read the error from the bottom', len: '0:20', color: '#e2a300', caption: 'The last line tells you what broke.',
     beats: [{ text: 'Python tracebacks end with the actual error.' }, { code: 'KeyError: "email"', note: 'The key "email" is missing from the dict.' }, { text: 'Fix: use d.get("email") or check if the key exists.' }] },
 ];
+
+// ---------- Languages: JavaScript, Java and C++ content (Python content is above) ----------
+Object.assign(UNITS, {
+  javascript: [
+    { title: 'Arrays', desc: 'Arrays, references and loops', lessons: [
+      { title: 'Array basics', ex: [
+        { type: 'choice', say: 'push() adds to the end.', code: ['const nums = [3, 1, 2];', 'nums.push(5);', 'console.log(nums.length);'], options: ['3', '4', '5', 'undefined'], answer: '4' },
+        { type: 'slot', say: 'Fill the gaps so it returns the largest number.', code: ['function biggest(nums) {', '  let best = nums[0];', '  for (const n of nums) {', '    if (n {0} best) best = n;', '  }', '  return {1};', '}'], answers: ['>', 'best'], keys: ['>', '<', 'best', 'n'], output: 'biggest([4, 9, 2]) → 9', alt: 'return Math.max(...nums);' },
+        { type: 'choice', say: 'Careful: arrays are references.', code: ['const a = [1, 2];', 'const b = a;', 'b.push(3);', 'console.log(a.length);'], options: ['2', '3', 'undefined', 'TypeError'], answer: '3' },
+      ]},
+      { title: 'Map and filter', ex: [
+        { type: 'slot', say: 'Double every number.', code: ['const doubled = nums.{0}(n => n {1} 2);'], answers: ['map', '*'], keys: ['map', 'filter', '*', '+'], output: '[1, 2, 3] → [2, 4, 6]' },
+        { type: 'order', say: 'Keep only the even numbers, then print them.', lines: ['const nums = [1, 2, 3, 4];', 'const evens = nums.filter(n => n % 2 === 0);', 'console.log(evens);'], output: '[2, 4]' },
+      ]},
+    ]},
+    { title: 'Strings and objects', desc: 'Slicing, equality and counting', lessons: [
+      { title: 'Strings', ex: [
+        { type: 'choice', say: 'slice(start, end) stops before end.', code: ['const s = "hello";', 'console.log(s.slice(1, 3));'], options: ['el', 'he', 'ell', 'lo'], answer: 'el' },
+        { type: 'choice', say: 'Loose vs strict equality.', code: ['console.log(1 == "1", 1 === "1");'], options: ['true false', 'true true', 'false false', 'false true'], answer: 'true false' },
+        { type: 'slot', say: 'Count each word with an object.', code: ['const count = {};', 'for (const w of words) {', '  count[w] = (count[w] {0} 0) + 1;', '}'], answers: ['||'], keys: ['||', '&&', '+', '-'], output: '["a", "b", "a"] → { a: 2, b: 1 }' },
+      ]},
+    ]},
+    { title: 'Complexity', desc: 'Big-O for JavaScript interviews', lessons: [
+      { title: 'Big-O in JS', ex: [
+        { type: 'choice', say: 'Sets are hash-based.', q: 'Average time for set.has(x)?', code: ['const seen = new Set(nums);', 'seen.has(42);'], options: ['O(1)', 'O(n)', 'O(log n)', 'O(n²)'], answer: 'O(1)' },
+        { type: 'choice', say: 'includes() checks one item at a time.', q: 'Time complexity of arr.includes(x)?', code: ['arr.includes(x);'], options: ['O(n)', 'O(1)', 'O(log n)', 'O(n log n)'], answer: 'O(n)' },
+        { type: 'order', say: 'Return the first duplicate.', lines: ['const seen = new Set();', 'for (const x of nums) {', '  if (seen.has(x)) return x;', '  seen.add(x);', '}'] },
+      ]},
+    ]},
+  ],
+  java: [
+    { title: 'Arrays and lists', desc: 'Arrays, ArrayList and HashMap', lessons: [
+      { title: 'Arrays', ex: [
+        { type: 'choice', say: 'Arrays.sort sorts in place.', code: ['int[] nums = {3, 1, 2};', 'Arrays.sort(nums);', 'System.out.println(nums[nums.length - 1]);'], options: ['3', '2', '1', 'ArrayIndexOutOfBoundsException'], answer: '3' },
+        { type: 'slot', say: 'Fill the gaps so it returns the largest number.', code: ['static int biggest(int[] nums) {', '    int best = nums[0];', '    for (int n : nums) {', '        if (n {0} best) best = n;', '    }', '    return {1};', '}'], answers: ['>', 'best'], keys: ['>', '<', 'best', 'n'], output: 'biggest({4, 9, 2}) → 9' },
+        { type: 'choice', say: 'An ArrayList grows as you add.', code: ['List<Integer> list = new ArrayList<>();', 'list.add(5);', 'list.add(7);', 'System.out.println(list.size());'], options: ['2', '0', '7', '12'], answer: '2' },
+      ]},
+      { title: 'HashMap', ex: [
+        { type: 'slot', say: 'Count words with a HashMap.', code: ['Map<String, Integer> count = new HashMap<>();', 'for (String w : words) {', '    count.put(w, count.{0}(w, 0) {1} 1);', '}'], answers: ['getOrDefault', '+'], keys: ['getOrDefault', 'get', '+', '-'], output: '[a, b, a] → {a=2, b=1}' },
+        { type: 'order', say: 'Print each name in the list.', lines: ['List<String> names = List.of("Riya", "Kabir");', 'for (String n : names) {', '    System.out.println(n);', '}'], output: 'Riya\nKabir' },
+      ]},
+    ]},
+    { title: 'Strings', desc: 'equals, substring and StringBuilder', lessons: [
+      { title: 'Strings', ex: [
+        { type: 'choice', say: 'Compare text the right way.', q: 'Which checks that two strings have the same text?', code: ['String a = "hi";', 'String b = new String("hi");'], options: ['a.equals(b)', 'a == b', 'a = b', 'a.same(b)'], answer: 'a.equals(b)' },
+        { type: 'choice', say: 'substring(start, end) stops before end.', code: ['String s = "hello";', 'System.out.println(s.substring(1, 3));'], options: ['el', 'he', 'ell', 'lo'], answer: 'el' },
+        { type: 'slot', say: 'Build a string efficiently in a loop.', code: ['StringBuilder sb = new {0}();', 'for (String w : words) sb.{1}(w);'], answers: ['StringBuilder', 'append'], keys: ['StringBuilder', 'String', 'append', 'add'], output: '[a, b, c] → "abc"' },
+      ]},
+    ]},
+    { title: 'Complexity', desc: 'Big-O of Java collections', lessons: [
+      { title: 'Collections Big-O', ex: [
+        { type: 'choice', say: 'Hash maps are fast.', q: 'Average time for HashMap.get(key)?', code: ['map.get("key");'], options: ['O(1)', 'O(n)', 'O(log n)', 'O(n²)'], answer: 'O(1)' },
+        { type: 'choice', say: 'TreeMap keeps keys sorted.', q: 'Time for TreeMap.get(key)?', code: ['treeMap.get("key");'], options: ['O(log n)', 'O(1)', 'O(n)', 'O(n log n)'], answer: 'O(log n)' },
+        { type: 'choice', say: 'Two nested loops over n…', q: 'What is the time complexity?', code: ['for (int i = 0; i < n; i++)', '    for (int j = 0; j < n; j++)', '        total++;'], options: ['O(n²)', 'O(n)', 'O(log n)', 'O(1)'], answer: 'O(n²)' },
+      ]},
+    ]},
+  ],
+  cpp: [
+    { title: 'Vectors and maps', desc: 'vector, sort and unordered_map', lessons: [
+      { title: 'Vectors', ex: [
+        { type: 'choice', say: 'push_back adds to the end.', code: ['vector<int> v = {3, 1, 2};', 'v.push_back(5);', 'cout << v.size();'], options: ['4', '3', '5', '0'], answer: '4' },
+        { type: 'slot', say: 'Fill the gaps so it returns the largest number.', code: ['int biggest(vector<int>& v) {', '    int best = v[0];', '    for (int n : v)', '        if (n {0} best) best = n;', '    return {1};', '}'], answers: ['>', 'best'], keys: ['>', '<', 'best', 'n'], output: 'biggest({4, 9, 2}) → 9', alt: 'return *max_element(v.begin(), v.end());' },
+        { type: 'choice', say: 'Sorting a vector.', code: ['vector<int> v = {3, 1, 2};', 'sort(v.begin(), v.end());', 'cout << v[0];'], options: ['1', '3', '2', '0'], answer: '1' },
+      ]},
+      { title: 'Maps', ex: [
+        { type: 'slot', say: 'Count words with an unordered_map.', code: ['unordered_map<string, int> count;', 'for (auto& w : words)', '    count[w]{0};'], answers: ['++'], keys: ['++', '--', ' = 0', ' *= 2'], output: '{a, b, a} → a:2 b:1' },
+        { type: 'order', say: 'Print each number.', lines: ['vector<int> v = {1, 2};', 'for (int x : v) {', '    cout << x << endl;', '}'], output: '1\n2' },
+      ]},
+    ]},
+    { title: 'Strings and references', desc: 'substr, references and const&', lessons: [
+      { title: 'Strings and references', ex: [
+        { type: 'choice', say: 'substr(start, length) takes a length, not an end!', code: ['string s = "hello";', 'cout << s.substr(1, 3);'], options: ['ell', 'el', 'hel', 'llo'], answer: 'ell' },
+        { type: 'choice', say: 'A reference is another name for a variable.', code: ['int a = 5;', 'int& r = a;', 'r = 9;', 'cout << a;'], options: ['9', '5', 'Error', '0'], answer: '9' },
+        { type: 'slot', say: 'Pass a big vector without copying it.', code: ['void print(const vector<int>{0} v) {', '    for (int x : v) cout << x;', '}'], answers: ['&'], keys: ['&', '*', '[]', '%'], output: 'No copy is made.' },
+      ]},
+    ]},
+    { title: 'Complexity', desc: 'Big-O of the STL', lessons: [
+      { title: 'STL Big-O', ex: [
+        { type: 'choice', say: 'Hash tables are fast.', q: 'Average time for an unordered_map lookup?', code: ['m.find(key);'], options: ['O(1)', 'O(log n)', 'O(n)', 'O(n²)'], answer: 'O(1)' },
+        { type: 'choice', say: 'std::map is a balanced tree.', q: 'Time for a std::map lookup?', code: ['m.find(key);'], options: ['O(log n)', 'O(1)', 'O(n)', 'O(n log n)'], answer: 'O(log n)' },
+        { type: 'choice', say: 'Sorting n items.', q: 'Time complexity of std::sort?', code: ['sort(v.begin(), v.end());'], options: ['O(n log n)', 'O(n)', 'O(n²)', 'O(log n)'], answer: 'O(n log n)' },
+      ]},
+    ]},
+  ],
+});
+
+Object.assign(BUGS, {
+  javascript: [
+    { say: 'This should add up the array.', code: ['let total = 0;', 'for (let i = 0; i <= nums.length; i++) {', '  total += nums[i];', '}'], bug: 1, fix: 'for (let i = 0; i < nums.length; i++) {', opts: ['for (let i = 1; i <= nums.length; i++) {', 'for (let i = 0; i <= nums.length - 2; i++) {'], why: '<= reads one past the end and adds undefined, giving NaN.' },
+    { say: 'Print "five" when the input is 5.', code: ['const input = "5";', 'if (input === 5) {', '  console.log("five");', '}'], bug: 1, fix: 'if (Number(input) === 5) {', opts: ['if (input = 5) {', 'if (input === "5" + 0) {'], why: 'input is a string. Convert it before a strict comparison.' },
+    { say: 'Sort a copy, not the original.', code: ['const sorted = nums;', 'sorted.sort((a, b) => a - b);'], bug: 0, fix: 'const sorted = [...nums];', opts: ['const sorted = nums.sort;', 'let sorted = nums;'], why: 'Assigning an array copies the reference, so sort() changes nums too.' },
+    { say: 'Sort numbers from smallest to largest.', code: ['const nums = [10, 2, 33];', 'nums.sort();'], bug: 1, fix: 'nums.sort((a, b) => a - b);', opts: ['nums.sort((a, b) => b - a);', 'nums.reverse();'], why: 'The default sort compares as strings, so 10 comes before 2.' },
+  ],
+  java: [
+    { say: 'Greet Riya by name.', code: ['String a = scanner.next();', 'if (a == "Riya") {', '    System.out.println("Hi Riya");', '}'], bug: 1, fix: 'if (a.equals("Riya")) {', opts: ['if (a = "Riya") {', 'if (a.equals == "Riya") {'], why: '== compares references, not text. Use equals().' },
+    { say: 'Print every item.', code: ['for (int i = 0; i <= nums.length; i++) {', '    System.out.println(nums[i]);', '}'], bug: 0, fix: 'for (int i = 0; i < nums.length; i++) {', opts: ['for (int i = 1; i <= nums.length; i++) {', 'for (int i = 0; i < nums.length - 1; i++) {'], why: 'i = nums.length is past the end: ArrayIndexOutOfBoundsException.' },
+    { say: 'The average of 5 and 2 should be 3.5.', code: ['int a = 5, b = 2;', 'double avg = (a + b) / 2;'], bug: 1, fix: 'double avg = (a + b) / 2.0;', opts: ['double avg = a + b / 2;', 'int avg = (a + b) / 2;'], why: 'int / int drops the decimal: 3 instead of 3.5.' },
+    { say: 'Print 1 to 10.', code: ['int i = 1;', 'while (i <= 10) {', '    System.out.println(i);', '    i--;', '}'], bug: 3, fix: '    i++;', opts: ['    i = 0;', '    i += 0;'], why: 'i-- counts down forever: an infinite loop.' },
+  ],
+  cpp: [
+    { say: 'Print every element.', code: ['for (int i = 0; i <= v.size(); i++)', '    cout << v[i];'], bug: 0, fix: 'for (int i = 0; i < v.size(); i++)', opts: ['for (int i = 1; i <= v.size(); i++)', 'for (int i = 0; i < v.size() - 2; i++)'], why: 'v[v.size()] is past the end: undefined behaviour.' },
+    { say: 'The average of 5 and 2 should be 3.5.', code: ['int a = 5, b = 2;', 'double avg = (a + b) / 2;'], bug: 1, fix: 'double avg = (a + b) / 2.0;', opts: ['double avg = a + b / 2;', 'int avg = (a + b) / 2;'], why: 'int / int drops the decimal.' },
+    { say: 'Swap two numbers.', code: ['void swap2(int a, int b) {', '    int t = a; a = b; b = t;', '}'], bug: 0, fix: 'void swap2(int& a, int& b) {', opts: ['void swap2(int* a, int b) {', 'int swap2(int a, int b) {'], why: 'Without &, the function swaps copies, not the originals.' },
+    { say: 'Print "ten" only when x is 10.', code: ['int x = 3;', 'if (x = 10) {', '    cout << "ten";', '}'], bug: 1, fix: 'if (x == 10) {', opts: ['if (x === 10) {', 'if (x => 10) {'], why: '= assigns 10, which is always true. Use ==.' },
+  ],
+});
+
+Object.assign(SWIPE, {
+  javascript: [
+    ['typeof null === "object"', true, 'A famous JavaScript quirk.'],
+    ['"5" + 1 === "51"', true, '+ with a string joins them.'],
+    ['"5" - 1 === 4', true, '- converts the string to a number.'],
+    ['0.1 + 0.2 === 0.3', false, 'Floating point gives 0.30000000000000004.'],
+    ['[] === []', false, 'Two arrays are two different objects.'],
+    ['NaN === NaN', false, 'NaN is not equal to anything, even itself.'],
+    ['const lets you reassign a variable', false, 'const stops reassignment (objects can still change inside).'],
+    ['map() returns a new array', true, 'It never changes the original.'],
+    ['set.has(x) is O(1) on average', true, 'Sets are hash-based.'],
+    ['arr.includes(x) is O(1)', false, 'It scans the array: O(n).'],
+    ['let is block-scoped', true, 'It only exists inside its { } block.'],
+    ['"abc".toUpperCase() === "ABC"', true, 'toUpperCase() makes capitals.'],
+  ],
+  java: [
+    ['"hi" == new String("hi")', false, '== compares references. Use equals().'],
+    ['"hi".equals(new String("hi"))', true, 'equals() compares the text.'],
+    ['7 / 2 == 3 with ints', true, 'Integer division drops the decimal.'],
+    ['Java strings are immutable', true, 'String methods return new strings.'],
+    ['ArrayList.get(i) is O(1)', true, 'It is backed by an array.'],
+    ['LinkedList.get(i) is O(1)', false, 'It walks the list: O(n).'],
+    ['HashMap keeps insertion order', false, 'Use LinkedHashMap for that.'],
+    ['TreeMap keeps keys sorted', true, 'It is a red-black tree.'],
+    ['An int can be null', false, 'Primitives cannot be null. Integer can.'],
+    ['Every class extends Object', true, 'Object is the root of all classes.'],
+    ['A final variable can be reassigned', false, 'final means assign once.'],
+    ['HashMap.get() is O(1) on average', true, 'Hashing gives constant time.'],
+  ],
+  cpp: [
+    ['push_back is amortised O(1)', true, 'vector grows its capacity in chunks.'],
+    ['std::map lookups are O(1)', false, 'map is a tree: O(log n). unordered_map is O(1) on average.'],
+    ['7 / 2 == 3 with ints', true, 'Integer division drops the decimal.'],
+    ['A reference can be null', false, 'A reference must refer to an object.'],
+    ['With int& r = a, changing r changes a', true, 'A reference is another name for a.'],
+    ['s.substr(1, 3) takes 3 characters', true, 'The second argument is a length.'],
+    ['Reading v[v.size()] is safe', false, 'It is past the end: undefined behaviour.'],
+    ['std::sort is O(n log n)', true, 'Introsort guarantees it.'],
+    ['if (x = 5) compares x with 5', false, 'It assigns 5. Use ==.'],
+    ['Passing const vector<int>& avoids a copy', true, 'Pass big objects by const reference.'],
+    ['unordered_map keeps keys sorted', false, 'Use std::map for sorted keys.'],
+    ['new without delete can leak memory', true, 'Prefer smart pointers.'],
+  ],
+});
+
+// mix one "find the bug" exercise into each new language's first two units
+['javascript', 'java', 'cpp'].forEach(l => { UNITS[l][0].lessons[0].ex.push({ type: 'bug', ...BUGS[l][0] }); UNITS[l][1].lessons[0].ex.push({ type: 'bug', ...BUGS[l][1] }); });
+
+// Per-language extras: tip of the day, one interview question, recommended course
+const LANG_META = {
+  python: { tip: ['Use enumerate() instead of range(len())', ['for i, name in enumerate(names):', '    print(i, name)'], 'You get the index and the item together, with less code.'],
+    iq: { q: 'What is the difference between a list and a set in Python, and when would you use each?', keys: ['order', 'duplicate', 'unique', 'hash', 'lookup', 'index'] }, course: 'py101' },
+  javascript: { tip: ['Use const by default', ['const user = { name: "Riya" };', 'user.name = "Aarav"; // allowed', '// user = {};  would be an error'], 'const stops reassignment, not changes inside an object.'],
+    iq: { q: 'What is the difference between == and === in JavaScript?', keys: ['type', 'coercion', 'strict', 'convert', 'equal', 'value'] }, course: 'fs' },
+  java: { tip: ['Count with getOrDefault', ['map.put(w, map.getOrDefault(w, 0) + 1);'], 'No null checks needed when counting.'],
+    iq: { q: 'What is the difference between an ArrayList and a LinkedList?', keys: ['array', 'node', 'index', 'insert', 'o(1)', 'o(n)', 'memory'] }, course: 'swdev' },
+  cpp: { tip: ['Pass big objects by const reference', ['void print(const vector<int>& v);'], 'No copy is made, and the function cannot change it.'],
+    iq: { q: 'What is the difference between a pointer and a reference in C++?', keys: ['null', 'address', 'reassign', 'alias', 'memory', 'dereference'] }, course: 'swdev' },
+};
+
+// Learners per language, used for leaderboard ranks (sample numbers)
+const LANG_LEARNERS = { python: 2340, javascript: 1810, java: 1460, cpp: 1290 };

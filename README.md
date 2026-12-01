@@ -31,7 +31,8 @@ A mobile-web prototype of a coding games app for job seekers: interview-style Py
 - **PvP timer:** a countdown clock sits between the players in every match and turns orange at 20 s and red (pulsing, with ticks) in the last 10 s.
 - **Match report:** after every PvP match: average solve times, first-try solves, wrong submits, a round-by-round breakdown, strong points and weak points by topic and skill, plus a button to practise the weakest unit.
 - **Pro track:** every lesson and boss is unlocked from the start.
-- **Single track:** Pro (job seekers), with every stage unlocked. The beginner Python questions are kept only as the quiz bank for course modules.
+- **Coding language (asked in onboarding):** Python, JavaScript, Java or C++. The chosen language drives the practice path, Swipe Rush cards, Bug Hunt bugs, boss fights and duels, the Home feed (tip of the day, bug challenge, recommended course for prospects), language-specific jobs, one interview question, the City/National tournament names, reels, and the Profile leaderboard. Switch from the chip in the top bar or in Profile; progress is kept per language. All stages are unlocked (interview prep for job seekers). The beginner Python questions are kept as the quiz bank for course modules.
+- **Profile leaderboard:** ranked by XP in your chosen language, with Friends, your city and India views (sample players and learner counts).
 
 ## Notes
 - Static HTML, CSS and JS with no build step. Content lives in `content.js`.
