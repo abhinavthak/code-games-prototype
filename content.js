@@ -254,3 +254,6 @@ const COURSES = [
     about: 'Query data with SELECT, WHERE, JOIN and GROUP BY.',
     modules: [{ t: 'SELECT and WHERE' }, { t: 'JOINs' }, { t: 'GROUP BY' }] },
 ];
+
+// Cities for City Cup tournaments
+const CITIES = ['Bengaluru', 'Mumbai', 'Delhi NCR', 'Pune', 'Hyderabad', 'Chennai', 'Kolkata', 'Ahmedabad', 'Jaipur', 'Lucknow', 'Kochi', 'Chandigarh'];

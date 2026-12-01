@@ -20,6 +20,11 @@ A mobile-web prototype of a coding games app for job seekers: interview-style Py
 - **Arcade (Play tab):**
   - **Swipe Rush:** 60 seconds of true/false cards. Swipe right for true, left for false (or use the buttons or arrow keys). Combos multiply your score; wrong answers cost 3 s.
   - **Bug Hunt:** 5 buggy programs in 2 minutes. Tap the broken line, then pick the fix. Wrong taps cost 5 s.
+- **Tournaments (Play tab):**
+  - **City Cup:** weekend points tournament for your city (change city in the tournament hub). Up to 5 matches; win 3 pts, draw 1. Top 3 win prizes and get featured to hiring partners; top 10 qualify for the national finals.
+  - **India Code Championship:** the same format nationally, with job-linked rewards.
+  - **Private:** create a 4- or 8-player knockout, invite friends, share a CG-XXXX code, or join with a code. Live bracket; ties go to the faster solver. Winning the final gives +100 gems.
+  - Tournament matches don't change your ranked rating. Opponents are bots shown as players (see `MATCH.disguisedBots`); leaderboards and prizes are sample data.
 - **Boss battles:** each unit ends with a glitch-monster boss instead of a chest. Correct answers deal damage (critical hits under 10 s), wrong or slow answers cost you one of 3 hearts. Beat the boss to unlock the next unit and earn 30 gems.
 - **Bug exercises in lessons:** "find the bug" questions are mixed into the regular lessons.
 - **PvP timer:** a countdown clock sits between the players in every match and turns orange at 20 s and red (pulsing, with ticks) in the last 10 s.

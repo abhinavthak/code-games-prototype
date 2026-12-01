@@ -560,6 +560,7 @@ function battle() {
       </div>
       <div style="flex:none">${mascot('cheer', 84)}</div>
     </div>
+    <button class="press tbanner" id="g-tour"><div style="flex:1;text-align:left"><span class="tag" style="background:#fff1dc;color:#c46a00">LIVE</span><b>Tournaments</b><span>${esc(S.city || 'Bengaluru')} City Cup · India Championship · Private</span></div>${ic('trophy', 54, '#e2a300')}</button>
     <div class="h3">Arcade</div>
     <div class="arc">
       <button class="press arcard" id="g-swipe" style="--c:#e9e3ff"><div class="art"><div class="minicard" style="transform:rotate(-10deg) translate(-16px,4px);color:var(--bad)">${ic('x', 26)}</div><div class="minicard" style="transform:rotate(9deg) translate(16px,-2px);color:var(--good)">${ic('check', 28)}</div></div><div class="tx"><b>Swipe Rush</b><span>True or false? 60 seconds</span><span class="tag pri" style="margin-top:6px;align-self:flex-start">BEST ${S.best[bestKey('swipe')] || 0}</span></div></button>
@@ -569,13 +570,14 @@ function battle() {
     <div class="botcards">${TRACK_BOTS[S.track].map(k => { const B = BOTS[k]; return `<button class="press botcard" data-b="${k}">${monster('happy', 76, B)}<b>${B.name}</b><span>${B.level} · ~${fmt(S.rating + B.delta)}</span></button>`; }).join('')}</div>
     <button class="press li" id="fr" style="padding:12px 14px;border-top-width:2px"><span class="av" style="background:var(--gem)">${ic('user', 24)}</span><span style="flex:1"><b style="font-size:16px">Challenge a friend</b><div class="mute small" style="font-weight:700">Send a puzzle and race their time</div></span><span class="tag pri">SOON</span></button>
     <div class="h3">Recent battles</div>
-    <div>${S.history.length ? S.history.slice(-5).reverse().map(m => { const w = m.me > m.them, d = m.me === m.them; return `<div class="li"><span class="av" style="background:${w ? 'var(--good)' : d ? 'var(--mute)' : 'var(--bad)'}">${w ? 'W' : d ? 'D' : 'L'}</span><span style="flex:1"><b>${esc(m.opp)}</b> ${m.bot ? '<span class="tag">BOT</span>' : ''}${m.ranked ? `<span class="tag pri">RANKED ${m.delta >= 0 ? '+' : ''}${m.delta}</span>` : ''}<div class="mute small" style="font-weight:700">${m.when === day() ? 'Today' : esc(m.when)}</div></span><b style="font-size:18px">${m.me}–${m.them}</b></div>`; }).join('') : '<div class="mute">No battles yet.</div>'}</div>
+    <div>${S.history.length ? S.history.slice(-5).reverse().map(m => { const w = m.me > m.them, d = m.me === m.them; return `<div class="li"><span class="av" style="background:${w ? 'var(--good)' : d ? 'var(--mute)' : 'var(--bad)'}">${w ? 'W' : d ? 'D' : 'L'}</span><span style="flex:1"><b>${esc(m.opp)}</b> ${m.bot ? '<span class="tag">BOT</span>' : ''}${m.ranked ? `<span class="tag pri">RANKED ${m.delta >= 0 ? '+' : ''}${m.delta}</span>` : ''}${m.tour ? '<span class="tag" style="background:#fff1dc;color:#c46a00">TOURNAMENT</span>' : ''}<div class="mute small" style="font-weight:700">${m.when === day() ? 'Today' : esc(m.when)}</div></span><b style="font-size:18px">${m.me}–${m.them}</b></div>`; }).join('') : '<div class="mute">No battles yet.</div>'}</div>
   </div>${nav('battle')}`;
   bindNav();
   $('#qm').onclick = () => go(matchmaking);
   $$('[data-b]').forEach(b => b.onclick = () => go(vsIntro, b.dataset.b));
   $('#fr').onclick = () => toast('Friend challenges are coming soon');
   $('#g-swipe').onclick = () => go(swipeRush);
+  $('#g-tour').onclick = () => go(tournaments);
   $('#g-bug').onclick = () => go(bugHunt);
 }
 const recBot = () => TRACK_BOTS[S.track][Math.min(1, TRACK_BOTS[S.track].length - 1)];
@@ -629,7 +631,7 @@ function matchmaking() {
   cleanup = () => { clearInterval(iv); clearTimeout(goT); $$('.sheet-bg').forEach(e => e.remove()); };
   $('#x').onclick = () => go(battle);
 }
-function vsIntro(botKey, opp) {
+function vsIntro(botKey, opp, ctx) {
   const B = BOTS[botKey];
   const right = opp
     ? `<div class="col center" style="gap:6px">${avatar(opp, 104)}<b style="font-size:17px">${esc(opp.name)}</b><span class="tag" style="background:rgba(255,255,255,.2);color:#fff">RATING ${fmt(opp.rating)}</span><span style="font-weight:700;opacity:.85;font-size:13px">${esc(opp.city)} · ${opp.streak}-day streak</span></div>`
@@ -640,12 +642,12 @@ function vsIntro(botKey, opp) {
       <div style="font-size:40px;font-weight:900">VS</div>
       ${right}
     </div>
-    <div style="font-weight:800;opacity:.9">${opp ? 'Ranked · ' : ''}3 rounds · first to solve wins the round</div>
+    <div style="font-weight:800;opacity:.9">${ctx ? esc(ctx.label) + ' · ' : opp ? 'Ranked · ' : ''}3 rounds · first to solve wins the round</div>
   </div>`;
-  const t = setTimeout(() => go(duel, botKey, opp), 1900);
+  const t = setTimeout(() => go(duel, botKey, opp, ctx), 1900);
   cleanup = () => clearTimeout(t);
 }
-function duel(botKey, opp) {
+function duel(botKey, opp, ctx) {
   const B = BOTS[botKey];
   const oName = opp ? first(opp.name) : B.name;
   const rounds = shuffle(allEx()).slice(0, 3);
@@ -716,15 +718,16 @@ function duel(botKey, opp) {
     const xp = 5 + me * 5 + (opp ? 5 : 0); addXp(xp); if (me > them) today().wins++;
     const newDay = markToday();
     let delta = 0;
-    if (opp) { delta = me > them ? Math.round(rnd(12, 18)) : me < them ? -Math.round(rnd(9, 14)) : 0; S.rating += delta; }
+    if (opp && !ctx) { delta = me > them ? Math.round(rnd(12, 18)) : me < them ? -Math.round(rnd(9, 14)) : 0; S.rating += delta; }
+    const tourMsg = ctx ? tourRecord({ ...ctx, oppName: opp.name }, me, them, myTime) : '';
     // `ai` is an internal flag only (never shown in the UI) so analytics can tell these matches apart
-    S.history.push(opp ? { opp: opp.name, bot: false, ranked: true, ai: true, delta, me, them, when: day() } : { opp: B.name, bot: true, me, them, when: day() });
+    S.history.push(opp ? { opp: opp.name, bot: false, ranked: !ctx, tour: ctx ? ctx.label : undefined, ai: true, delta, me, them, when: day() } : { opp: B.name, bot: true, me, them, when: day() });
     save();
-    go(result, { botKey, opp, delta, me, them, xp, time: myTime, rounds, res, newDay, log, oName });
+    go(result, { botKey, opp, delta, me, them, xp, time: myTime, rounds, res, newDay, log, oName, ctx, tourMsg });
   };
   cleanup = () => { clearTimeout(botT); clearInterval(tick); };
   $('#quit').onclick = () => sheet(`<div class="col center">${mascot('sad', 80)}<div class="h2">Leave the battle?</div><div class="mute" style="font-weight:700">${opp ? 'Leaving a ranked match counts as a loss.' : "This match won't count."}</div></div><button class="b3" data-k>Keep playing</button><button class="b3 text" data-e style="color:var(--bad)">Leave</button>`,
-    (b, c) => { $('[data-k]', b).onclick = c; $('[data-e]', b).onclick = () => { c(); if (opp) { S.rating -= 12; S.history.push({ opp: opp.name, bot: false, ranked: true, ai: true, delta: -12, me: 0, them: 2, when: day() }); save(); } go(battle); }; });
+    (b, c) => { $('[data-k]', b).onclick = c; $('[data-e]', b).onclick = () => { c(); if (ctx) { tourRecord({ ...ctx, oppName: opp.name }, 0, 2, 999); return go(tournaments); } if (opp) { S.rating -= 12; S.history.push({ opp: opp.name, bot: false, ranked: true, ai: true, delta: -12, me: 0, them: 2, when: day() }); save(); } go(battle); }; });
   start();
 }
 
@@ -772,18 +775,20 @@ function result(m) {
   app.innerHTML = `<div class="scroll col pad" style="padding-top:28px;padding-bottom:16px;gap:16px">
       <div class="col center" style="gap:8px"><div class="pop-in">${won ? mascot('cheer', 120) : mascot('sad', 120)}</div>
         <div class="h1" style="color:${won ? 'var(--gold-d)' : draw ? 'var(--ink)' : 'var(--bad)'}">${won ? 'You won!' : draw ? "It's a draw" : 'So close!'}</div>
-        <div class="mute" style="font-weight:800">${m.me}–${m.them} vs ${esc(o ? o.name : B.name)} · ${o ? 'ranked match' : 'practice match, unranked'}</div></div>
+        <div class="mute" style="font-weight:800">${m.me}–${m.them} vs ${esc(o ? o.name : B.name)} · ${m.ctx ? esc(m.ctx.label) : o ? 'ranked match' : 'practice match, unranked'}</div></div>
       <div class="stats3">
-        ${o ? `<div class="sc" style="--c:${d >= 0 ? 'var(--good)' : 'var(--bad)'}"><div class="l">Rating</div><div class="v">${d >= 0 ? '+' : ''}${d}</div></div>` : `<div class="sc" style="--c:var(--good)"><div class="l">Rounds</div><div class="v">${m.me}/${m.res.length}</div></div>`}
+        ${m.ctx ? `<div class="sc" style="--c:var(--pri)"><div class="l">Rounds</div><div class="v">${m.me}/${m.res.length}</div></div>` : o ? `<div class="sc" style="--c:${d >= 0 ? 'var(--good)' : 'var(--bad)'}"><div class="l">Rating</div><div class="v">${d >= 0 ? '+' : ''}${d}</div></div>` : `<div class="sc" style="--c:var(--good)"><div class="l">Rounds</div><div class="v">${m.me}/${m.res.length}</div></div>`}
         <div class="sc" style="--c:var(--gold)"><div class="l">XP</div><div class="v">${ic('bolt', 20)}+${m.xp}</div></div>
         <div class="sc" style="--c:var(--gem)"><div class="l">Time</div><div class="v">${ic('clock', 20)}${mm}:${ss}</div></div>
       </div>
-      ${o ? `<div class="card row">${ic('shield', 30, 'var(--pri)')}<div style="flex:1"><b>New rating: ${fmt(S.rating)}</b><div class="mute small" style="font-weight:700">${d > 0 ? 'Nice climb. Keep the streak going!' : d < 0 ? 'Shake it off and queue again.' : 'Even match.'}</div></div></div>` : ''}
+      ${m.ctx ? `<div class="card row" style="background:var(--pri-l);border-color:#d9cfff">${ic('trophy', 30, '#e2a300')}<div style="flex:1"><b>${esc(m.tourMsg)}</b><div class="mute small" style="font-weight:700">${esc(m.ctx.label)}</div></div></div>` : ''}
+      ${o && !m.ctx ? `<div class="card row">${ic('shield', 30, 'var(--pri)')}<div style="flex:1"><b>New rating: ${fmt(S.rating)}</b><div class="mute small" style="font-weight:700">${d > 0 ? 'Nice climb. Keep the streak going!' : d < 0 ? 'Shake it off and queue again.' : 'Even match.'}</div></div></div>` : ''}
       ${matchReport(m)}
       ${alt ? `<div class="card col" style="gap:8px"><div class="h3">Another way to solve it</div>${codeBlock([alt.alt])}<div class="mute small" style="font-weight:700">A shorter answer using a Python built-in.</div></div>` : ''}
     </div>
-    <div class="foot" style="border:0">${o ? '<button class="b3" id="h">Play again</button>' : `<button class="b3" id="h">Quick match</button><button class="b3 ghost" id="re">Rematch</button>`}<button class="b3 text" id="bk">Back to Battle</button></div>`;
+    <div class="foot" style="border:0">${m.ctx ? '<button class="b3" id="tb">Back to tournament</button>' : o ? '<button class="b3" id="h">Play again</button>' : `<button class="b3" id="h">Quick match</button><button class="b3 ghost" id="re">Rematch</button>`}<button class="b3 text" id="bk">Back to Battle</button></div>`;
   if ($('#h')) $('#h').onclick = () => go(matchmaking);
+  if ($('#tb')) $('#tb').onclick = () => m.ctx.kind === 'priv' ? go(privScreen, m.ctx.id) : go(bigTourScreen, m.ctx.kind);
   if ($('#re')) $('#re').onclick = () => go(vsIntro, m.botKey);
   if ($('#prac')) $('#prac').onclick = () => go(lesson, +$('#prac').dataset.ui, 0);
   $('#bk').onclick = () => m.newDay ? go(streakScreen) : (S.tab = 'battle', go(battle));
@@ -1102,6 +1107,7 @@ function clmRules() {
     { id: 'jobs', name: 'Job unlock nudge', when: 'Close to the top 10%', on: !rankOk(), title: `${pts} rating points to exclusive jobs`, body: `You're in the top ${topPct()}%. Win about ${Math.ceil(pts / 15)} ranked matches to unlock bespoke roles.`, icon: 'brief', c: 'var(--gem)', go: 'jobs' },
     { id: 'jobsopen', name: 'New job matches', when: 'Ranked in the top 10%', on: rankOk(), title: '3 bespoke roles match your profile', body: 'Top-ranked coders get first access. Apply before they close.', icon: 'brief', c: 'var(--gem)', go: 'jobs' },
     { id: 'boss', name: 'Boss unlocked', when: 'A unit boss is open', on: !!boss, title: boss ? `${BOTS[BOSS_FOR[S.track][boss.ui]].name} is waiting for you` : '', body: 'Beat the boss to open the next unit and win 30 gems.', icon: 'bolt', c: 'var(--pri)', go: 'learn' },
+    { id: 'tour', name: 'City tournament live', when: 'Not yet in this weekend\'s City Cup', on: !tourEntry('city'), title: `${tstate() && S.city} City Cup is live`, body: 'Play 5 matches this weekend. Top 3 win prizes and get featured to hiring partners.', icon: 'trophy', c: '#e2a300', go: 'tour' },
     { id: 'quests', name: 'Quest reminder', when: 'Daily quests unfinished', on: t.lessons < 2, title: 'Your daily quests are half done', body: 'Finish 2 lessons today to claim the chest.', icon: 'target', c: 'var(--gold-d)', go: 'quests' },
     { id: 'course', name: 'Course deadline', when: 'Stage: current learner', on: S.stage === 'learner', title: SAMPLE_COURSE.due, body: `${SAMPLE_COURSE.name} · ${SAMPLE_COURSE.module}`, icon: 'book', c: 'var(--pri)', go: 'courses' },
     { id: 'alumni', name: 'Alumni event', when: 'Stage: alumni', on: S.stage === 'alumni', title: 'Alumni meetup this Saturday', body: 'Meet alumni from your program in Bengaluru. RSVP in the app.', icon: 'user', c: 'var(--good)', go: 'home' },
@@ -1121,7 +1127,7 @@ function runClm() {
   S.lastSeen = Date.now(); save();
   return fresh;
 }
-const openTarget = g => g === 'courses' ? openCourses('swdev') : (S.tab = TABS[g] ? g : 'home', go(TABS[S.tab]));
+const openTarget = g => g === 'tour' ? go(tournaments) : g === 'courses' ? openCourses('swdev') : (S.tab = TABS[g] ? g : 'home', go(TABS[S.tab]));
 const unread = () => (S.notifs || []).filter(n => !n.read).length;
 function pushBanner(n) {
   if (!n) return;
@@ -1191,6 +1197,7 @@ function home() {
     ['swipe', 'Swipe Rush', 'check', 'var(--pri)', true],
     ['bug', 'Bug Hunt', 'x', 'var(--bad)', true],
     ...(boss ? [['boss', 'Boss', 'bolt', '#2d2f45', true]] : []),
+    ['tour', 'Tourneys', 'trophy', '#e2a300', !tourEntry('city')],
     ['jobs', 'Jobs', 'brief', 'var(--gem)', !rankOk()],
     ['league', 'League', 'shield', '#e09a5a', false],
   ];
@@ -1219,7 +1226,7 @@ function home() {
   const goMap = {
     lesson: () => cur && (S.hearts <= 0 ? outOfHearts() : go(lesson, cur.ui, cur.li)),
     quests: () => go(quests), league: () => go(league), jobs: () => { S.tab = 'jobs'; go(jobs); },
-    courses: () => openCourses(), swipe: () => go(swipeRush), bug: () => go(bugHunt), boss: () => boss && go(bossFight, boss.ui),
+    courses: () => openCourses(), tour: () => go(tournaments), swipe: () => go(swipeRush), bug: () => go(bugHunt), boss: () => boss && go(bossFight, boss.ui),
     course: () => openCourses('swdev'), free: () => openCourses('py101'),
     resume: () => { const cs = courseStats('swdev'); cs.next ? go(courseItem, 'swdev', cs.next.mi, cs.next.ii) : openCourses('swdev'); }, masterclass: () => toast('Seat saved (demo)'),
     alumni: () => toast('Alumni network opens here (demo)'), rsvp: () => toast("RSVP saved (demo)"), referral: () => toast('Referral link copied (demo)'),
@@ -1535,6 +1542,205 @@ function courseItem(cid, mi, ii) {
       $('#sub').onclick = () => { complete(); sfx.win(); toast('Submitted (demo, the file stays on your device)'); go(courseItem, cid, mi, ii); };
     }
   }
+}
+
+/* ================= Tournaments: city, country and private ================= */
+// City and country tournaments use a points format (play up to 5 matches; win 3, draw 1).
+// Private tournaments are 4 or 8 player knockouts with a join code.
+const TOUR_POINTS = { win: 3, draw: 1, loss: 0 }, TOUR_MAX = 5;
+const RNAMES = { 4: ['Semi-final', 'Final'], 8: ['Quarter-final', 'Semi-final', 'Final'] };
+function tstate() { S.tour = S.tour || { city: null, nation: null, priv: [] }; S.city = S.city || 'Bengaluru'; return S.tour; }
+function seededRand(seed) { let s = 0; for (const ch of seed) s = (s * 31 + ch.charCodeAt(0)) % 2147483647; return () => (s = s * 16807 % 2147483647) / 2147483647; }
+function endsIn(dayIdx) { const d = new Date(), target = new Date(d); target.setDate(d.getDate() + ((dayIdx - d.getDay() + 7) % 7 || 7)); target.setHours(21, 0, 0, 0); const h = Math.max(1, Math.round((target - d) / 36e5)); return h >= 24 ? `${Math.floor(h / 24)}d ${h % 24}h` : `${h}h`; }
+function bigTour(kind) {
+  const city = tstate() && S.city;
+  return kind === 'city'
+    ? { kind, id: `city:${city}`, name: `${city} City Cup`, scope: 'CITY', icon: 'shield', color: '#ff8a1f', dark: '#d96d06', players: 1240, ends: endsIn(0), size: 12,
+        prizes: [['1st', '500 gems + featured to hiring partners in ' + city], ['2nd–3rd', '250 gems'], ['Top 10', 'Qualify for the India Code Championship finals']] }
+    : { kind, id: 'nation:IN', name: 'India Code Championship', scope: 'COUNTRY', icon: 'trophy', color: '#7c5cff', dark: '#5b3ce0', players: 18500, ends: endsIn(0), size: 12,
+        prizes: [['1st', '2,000 gems + fast-track interviews with partner companies'], ['Top 10', 'Bespoke job matches, whatever your rank'], ['Top 100', 'National finalist badge on your profile']] };
+}
+function tourEntry(kind) { const t = tstate(); const T = bigTour(kind); if (!t[kind] || t[kind].id !== T.id) t[kind] = null; return t[kind]; }
+function tourBoard(kind) {
+  const T = bigTour(kind), me = tourEntry(kind), r = seededRand(T.id + day());
+  const pool = kind === 'city' ? PLAYERS.map(p => p[0]) : PLAYERS.map(p => `${p[0]} · ${p[1]}`);
+  const rows = pool.slice(0, T.size).map((n, i) => ({ n, pts: Math.max(0, Math.round(15 - i * 1.1 - r() * 2)), played: Math.min(TOUR_MAX, 3 + Math.round(r() * 2)) }));
+  if (me) rows.push({ n: `${S.name} (you)${kind === 'nation' ? ' · ' + S.city : ''}`, pts: me.pts, played: me.played, me: true });
+  rows.sort((a, b) => b.pts - a.pts || (a.me ? -1 : 1));
+  // scale ranks to the real field size so "you" sit realistically in a big table
+  const myIdx = rows.findIndex(x => x.me);
+  const scale = (T.players / rows.length);
+  return { rows, myRank: me ? Math.max(1, Math.round((myIdx + 1) * (me.pts >= rows[0].pts ? 1 : scale / 3))) : null };
+}
+function tourOpp(kind) {
+  const [name] = pick(PLAYERS);
+  const city = kind === 'city' ? S.city : pick(PLAYERS)[1];
+  return { name, city, rating: S.rating + Math.round(rnd(-60, 80)), color: pick(AV_COLORS), botKey: pick(TRACK_BOTS[S.track]), streak: Math.round(rnd(2, 30)) };
+}
+
+/* ----- hub ----- */
+function tournaments() {
+  const t = tstate();
+  const big = kind => {
+    const T = bigTour(kind), me = tourEntry(kind), b = tourBoard(kind);
+    return `<button class="press tcard" data-t="${kind}" style="--tc:${T.color};--td:${T.dark}">
+      <div class="thead">${ic(T.icon, 30)}<div style="flex:1;min-width:0;text-align:left"><span class="tag" style="background:rgba(255,255,255,.22);color:#fff">${T.scope} · LIVE</span><b>${esc(T.name)}</b><span>${fmt(T.players)} players · ends in ${T.ends}</span></div></div>
+      <div class="tbody">${me ? `<div><b>Rank #${fmt(b.myRank)}</b><span>${me.pts} pts · ${me.played}/${TOUR_MAX} matches played</span></div><span class="tag pri">${me.played >= TOUR_MAX ? 'DONE' : 'PLAY'}</span>` : `<div><b>${esc(T.prizes[0][1])}</b><span>Play up to ${TOUR_MAX} matches · win 3 pts, draw 1</span></div><span class="tag pri">JOIN</span>`}</div>
+    </button>`;
+  };
+  app.innerHTML = `<div class="lhead"><button class="xbtn" id="x">${ic('x', 26)}</button><div class="h3" style="flex:1">Tournaments</div><button class="tag pri" id="city" style="font-size:12px;padding:6px 10px">${ic('home', 12)} ${esc(S.city)} ▾</button></div>
+    <div class="scroll pad col" style="padding-bottom:24px">
+      <div class="row" style="gap:12px"><div style="flex:1"><div class="h2">Compete and get noticed</div><div class="mute small" style="font-weight:700">City and national winners get featured to hiring partners.</div></div>${ic('trophy', 56, '#e2a300')}</div>
+      <div class="h3">Live now</div>
+      ${big('city')}${big('nation')}
+      <div class="row between"><div class="h3">Private tournaments</div></div>
+      <div class="row" style="gap:10px"><button class="b3" id="create" style="flex:1">Create</button><button class="b3 ghost" id="join" style="flex:1">Join with code</button></div>
+      ${t.priv.length ? t.priv.slice().reverse().map(p => { const st = privStatus(p); return `<button class="press li" data-p="${p.id}" style="padding:12px 14px;border-top-width:2px"><span class="av" style="background:var(--pri);border-radius:12px">${ic('user', 22)}</span><span style="flex:1;min-width:0"><b>${esc(p.name)}</b><div class="small mute" style="font-weight:700">${p.size} players · code ${esc(p.code)}</div></span><span class="tag ${st.done ? '' : 'pri'}">${esc(st.label)}</span></button>`; }).join('')
+        : `<div class="card col center" style="gap:6px;background:var(--soft);border:0">${mascot('happy', 70)}<b>Play with your friends</b><div class="mute small" style="font-weight:700;text-align:center">Create a knockout for 4 or 8 players and share the code.</div></div>`}
+      <div class="mute small" style="font-weight:700;text-align:center">Sample players, prizes and numbers for this prototype.</div>
+    </div>`;
+  $('#x').onclick = () => { S.tab = 'battle'; go(battle); };
+  $('#city').onclick = citySheet;
+  $$('[data-t]').forEach(b => b.onclick = () => go(bigTourScreen, b.dataset.t));
+  $$('[data-p]').forEach(b => b.onclick = () => go(privScreen, b.dataset.p));
+  $('#create').onclick = createPriv;
+  $('#join').onclick = joinPriv;
+}
+function citySheet() {
+  sheet(`<div class="h2" style="text-align:center">Your city</div><div class="mute small" style="font-weight:700;text-align:center">You compete in this city's City Cup.</div><div class="cities">${CITIES.map(c => `<button class="tile ${c === S.city ? 'sel' : ''}" data-c="${esc(c)}" style="font-family:Nunito;font-weight:800">${esc(c)}</button>`).join('')}</div>`,
+    (b, close) => $$('[data-c]', b).forEach(x => x.onclick = () => { S.city = x.dataset.c; save(); close(); go(tournaments); toast(`City set to ${S.city}`); }));
+}
+
+/* ----- city / country (points format) ----- */
+function bigTourScreen(kind) {
+  const T = bigTour(kind), me = tourEntry(kind), b = tourBoard(kind);
+  const medal = ['#e2a300', '#b8c0cc', '#e09a5a'];
+  app.innerHTML = `<div class="chero" style="--cc:${T.color}"><button class="xbtn" id="x" style="color:#fff;opacity:.85">${ic('x', 26)}</button><span class="tag" style="background:rgba(255,255,255,.22);color:#fff;align-self:flex-start">${T.scope} · LIVE · ENDS IN ${T.ends.toUpperCase()}</span><div class="h2" style="color:#fff">${esc(T.name)}</div><div style="font-weight:700;opacity:.92">${fmt(T.players)} players · up to ${TOUR_MAX} matches · win 3 pts, draw 1</div>
+      ${me ? `<div class="row" style="gap:10px;margin-top:6px"><div class="tstat"><b>#${fmt(b.myRank)}</b><span>Your rank</span></div><div class="tstat"><b>${me.pts}</b><span>Points</span></div><div class="tstat"><b>${me.played}/${TOUR_MAX}</b><span>Played</span></div></div>` : ''}</div>
+    <div class="scroll pad col" style="padding-top:14px;padding-bottom:20px">
+      <div class="card col" style="gap:8px"><div class="h3">Prizes</div>${T.prizes.map(([k, v], i) => `<div class="row" style="align-items:flex-start;gap:10px"><span style="color:${medal[i] || 'var(--pri)'};flex:none">${ic(i === 0 ? 'trophy' : i === 1 ? 'star' : 'brief', 22)}</span><div><b>${esc(k)}</b><div class="small mute" style="font-weight:700">${esc(v)}</div></div></div>`).join('')}</div>
+      ${me && me.results.length ? `<div class="card col" style="gap:0"><div class="h3" style="margin-bottom:4px">Your matches</div>${me.results.map((r, i) => `<div class="rrow"><span class="rn">${i + 1}</span><div style="flex:1;min-width:0"><b>${esc(r.opp)}</b><div class="small mute" style="font-weight:700">${r.me}–${r.them}</div></div><span class="rp ${r.pts === 3 ? 'w' : r.pts === 1 ? 'd' : 'l'}">+${r.pts} pts</span></div>`).join('')}</div>` : ''}
+      <div class="row between"><div class="h3">Leaderboard</div><span class="small mute" style="font-weight:800">Top ${b.rows.length} shown</span></div>
+      <div>${b.rows.map((r, i) => `${kind === 'city' && i === 3 ? '<div class="zone">TOP 3 WIN PRIZES</div>' : ''}<div class="lrow ${r.me ? 'me' : ''}"><span class="lrank" style="${i < 3 ? `color:${medal[i]}` : ''}">${r.me ? '#' + fmt(b.myRank) : i + 1}</span><span class="av" style="width:36px;height:36px;font-size:14px;background:${r.me ? 'var(--pri)' : AV_COLORS[i % AV_COLORS.length]}">${esc(r.n[0])}</span><b style="flex:1;min-width:0;${r.me ? 'color:var(--pri)' : ''}">${esc(r.n)}</b><span class="small mute" style="font-weight:800">${r.played} played</span><b style="width:52px;text-align:right">${r.pts} pts</b></div>`).join('')}</div>
+    </div>
+    <div class="foot">${!me ? `<button class="b3" id="go" style="background:${T.color};box-shadow:0 4px 0 ${T.dark}">Join tournament · free</button>`
+      : me.played < TOUR_MAX ? `<button class="b3" id="go" style="background:${T.color};box-shadow:0 4px 0 ${T.dark}">Play match ${me.played + 1} of ${TOUR_MAX}</button>`
+      : `<div class="small mute" style="font-weight:800;text-align:center">You've played all ${TOUR_MAX} matches. Final ranks are announced when it ends.</div>`}</div>`;
+  $('#x').onclick = () => go(tournaments);
+  if ($('#go')) $('#go').onclick = () => {
+    const t = tstate();
+    if (!me) { t[kind] = { id: T.id, pts: 0, played: 0, results: [] }; save(); sfx.good(); toast(`Joined ${T.name}`); return go(bigTourScreen, kind); }
+    const o = tourOpp(kind);
+    go(tourFind, o, { kind, id: T.id, label: T.name });
+  };
+}
+// short "finding a tournament opponent" screen before the VS intro
+function tourFind(o, ctx) {
+  app.innerHTML = `<div class="scroll col center pad" style="justify-content:center;gap:16px">
+    <div class="spin" style="width:56px;height:56px;border-radius:50%;border:5px solid var(--line);border-top-color:var(--pri)"></div>
+    <div class="h2">Finding your opponent…</div><div class="mute" style="font-weight:800">${esc(ctx.label)}</div></div>`;
+  const t = setTimeout(() => go(vsIntro, o.botKey, o, ctx), 1600 + Math.random() * 1600);
+  cleanup = () => clearTimeout(t);
+}
+
+/* ----- private knockout ----- */
+const code6 = () => 'CG-' + Array.from({ length: 4 }, () => 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'[Math.floor(Math.random() * 31)]).join('');
+function newBracket(name, size, friends, code) {
+  const others = shuffle(PLAYERS.map(p => p[0]).filter(n => !friends.includes(n)));
+  const players = [S.name + ' (you)', ...friends, ...others].slice(0, size);
+  const seeded = [players[0], ...shuffle(players.slice(1))];
+  const first = []; for (let i = 0; i < size; i += 2) first.push({ a: seeded[i], b: seeded[i + 1], w: null, score: '' });
+  return { id: 'p' + Date.now(), name, code: code || code6(), size, players, rounds: [first], out: false, champion: null };
+}
+function createPriv() {
+  let size = 8; const picked = new Set();
+  const friends = PLAYERS.slice(0, 8).map(p => p[0]);
+  sheet(`<div class="h2" style="text-align:center">Create a tournament</div>
+    <input id="tn" value="${esc(S.name)}'s Friday Fight" maxlength="40" aria-label="Tournament name">
+    <div class="seg" id="sz"><button data-s="4">4 players</button><button data-s="8" class="on">8 players</button></div>
+    <b>Invite friends</b><div class="mute small" style="font-weight:700;margin-top:-6px">Empty spots are filled with players at your level.</div>
+    <div class="cities">${friends.map(f => `<button class="tile" data-f="${esc(f)}" style="font-family:Nunito;font-weight:800">${esc(f)}</button>`).join('')}</div>
+    <button class="b3" data-go>Create tournament</button>`,
+    (b, close) => {
+      $$('[data-s]', b).forEach(x => x.onclick = () => { size = +x.dataset.s; $$('[data-s]', b).forEach(y => y.classList.toggle('on', y === x)); });
+      $$('[data-f]', b).forEach(x => x.onclick = () => { const f = x.dataset.f; if (picked.has(f)) picked.delete(f); else if (picked.size < size - 1) picked.add(f); else return toast(`Max ${size - 1} friends`); x.classList.toggle('sel', picked.has(f)); });
+      $('[data-go]', b).onclick = () => {
+        const name = ($('#tn', b).value || '').trim() || 'Private tournament';
+        const p = newBracket(name, size, [...picked]); tstate().priv.push(p); save(); close(); sfx.win();
+        go(privScreen, p.id);
+        setTimeout(() => sheet(`<div class="col center">${ic('trophy', 56, '#e2a300')}<div class="h2">Tournament created</div><div class="mute" style="font-weight:700">Share this code with your friends:</div><div class="codebox">${esc(p.code)}</div><div class="mute small" style="font-weight:700">Invites sent to ${picked.size} friend${picked.size === 1 ? '' : 's'} (demo).</div></div><button class="b3" data-c>Done</button>`, (sb, c) => $('[data-c]', sb).onclick = c), 300);
+      };
+    });
+}
+function joinPriv() {
+  sheet(`<div class="h2" style="text-align:center">Join with code</div><input id="jc" placeholder="CG-XXXX" maxlength="7" style="text-transform:uppercase;text-align:center;font:900 22px 'JetBrains Mono',monospace;letter-spacing:.1em" aria-label="Tournament code"><button class="b3" data-go>Join</button><div class="mute small" style="font-weight:700;text-align:center">Prototype: any code joins a sample friends' tournament.</div>`,
+    (b, close) => $('[data-go]', b).onclick = () => {
+      const c = ($('#jc', b).value || '').trim().toUpperCase();
+      if (c.length < 4) return toast('Enter the code your friend shared');
+      const host = pick(PLAYERS)[0];
+      const p = newBracket(`${host.split(' ')[0]}'s Code Clash`, 8, [host], c.startsWith('CG-') ? c : 'CG-' + c.slice(-4));
+      tstate().priv.push(p); save(); close(); sfx.good(); go(privScreen, p.id); toast(`Joined ${p.name}`);
+    });
+}
+const findPriv = id => tstate().priv.find(p => p.id === id);
+const isMe = n => n && n.endsWith('(you)');
+function myMatch(p) { const r = p.rounds[p.rounds.length - 1]; return r.find(m => (isMe(m.a) || isMe(m.b)) && !m.w); }
+function privStatus(p) { return p.champion ? { done: true, label: isMe(p.champion) ? 'CHAMPION' : 'FINISHED' } : p.out ? { done: true, label: 'KNOCKED OUT' } : { done: false, label: RNAMES[p.size][p.rounds.length - 1].toUpperCase() }; }
+function simulateRound(p) {
+  // fill in every unfinished match in the current round, then build the next round
+  const r = p.rounds[p.rounds.length - 1];
+  r.forEach(m => { if (!m.w) { const aw = Math.random() < .5; m.w = aw ? m.a : m.b; m.score = aw ? '2–1' : '1–2'; } });
+  if (r.length === 1) { p.champion = r[0].w; return; }
+  const next = []; for (let i = 0; i < r.length; i += 2) next.push({ a: r[i].w, b: r[i + 1].w, w: null, score: '' });
+  p.rounds.push(next);
+}
+function privScreen(id) {
+  const p = findPriv(id); if (!p) return go(tournaments);
+  const mm = myMatch(p), names = RNAMES[p.size], st = privStatus(p);
+  const total = names.length;
+  const col = (ri) => {
+    const r = p.rounds[ri];
+    const slots = r || Array.from({ length: p.size / 2 ** (ri + 1) }, () => ({ a: null, b: null }));
+    return `<div class="bcol"><div class="small" style="font-weight:900;color:var(--mute);letter-spacing:.05em">${names[ri].toUpperCase()}</div><div class="bmatches">${slots.map(m => `<div class="bm ${(isMe(m.a) || isMe(m.b)) ? 'mine' : ''}">${[m.a, m.b].map(n => `<div class="bp ${m.w && m.w === n ? 'win' : m.w ? 'lose' : ''} ${isMe(n) ? 'me' : ''}"><span>${n ? esc(n.replace(' (you)', '')) : 'TBD'}${isMe(n) ? ' <i class="tag pri" style="font-style:normal;font-size:9px;padding:1px 4px">YOU</i>' : ''}</span>${m.w === n ? ic('check', 14) : ''}</div>`).join('')}${m.score ? `<div class="bs">${esc(m.score)}</div>` : ''}</div>`).join('')}</div></div>`;
+  };
+  const opp = mm ? (isMe(mm.a) ? mm.b : mm.a) : null;
+  app.innerHTML = `<div class="chero" style="--cc:#7c5cff"><button class="xbtn" id="x" style="color:#fff;opacity:.85">${ic('x', 26)}</button><span class="tag" style="background:rgba(255,255,255,.22);color:#fff;align-self:flex-start">PRIVATE · ${p.size} PLAYERS · KNOCKOUT</span><div class="h2" style="color:#fff">${esc(p.name)}</div><div class="row" style="gap:8px;font-weight:800"><span>Code</span><span class="codebox sm">${esc(p.code)}</span><button class="tag" id="share" style="background:rgba(255,255,255,.22);color:#fff">SHARE</button></div></div>
+    <div class="scroll col" style="padding:14px 0 20px">
+      ${p.champion ? `<div class="pad"><div class="card row" style="gap:12px;background:${isMe(p.champion) ? '#fff7df' : 'var(--soft)'};border:0">${isMe(p.champion) ? mascot('cheer', 70) : ic('trophy', 46, '#e2a300')}<div><b style="font-size:17px">${isMe(p.champion) ? 'You are the champion!' : `${esc(p.champion)} won`}</b><div class="small mute" style="font-weight:700">${isMe(p.champion) ? '+100 gems and a Champion badge' : 'Rematch with a new tournament any time.'}</div></div></div></div>` : ''}
+      <div class="bracket">${Array.from({ length: total }, (_, ri) => col(ri)).join('')}</div>
+      <div class="pad mute small" style="font-weight:700;margin-top:8px">Best of 3 rounds per match. Ties go to the faster solver. Scroll sideways to see the full bracket.</div>
+    </div>
+    <div class="foot">${mm ? `<button class="b3" id="play">Play your ${names[p.rounds.length - 1].toLowerCase()} vs ${esc(opp.split(' ')[0])}</button>`
+      : !p.champion ? `<button class="b3 ghost" id="sim">${p.out ? 'Watch the rest' : 'Waiting for other matches · play on'}</button>` : `<button class="b3" id="again">Create a new tournament</button>`}</div>`;
+  $('#x').onclick = () => go(tournaments);
+  $('#share').onclick = () => { try { navigator.clipboard.writeText(p.code).then(() => toast('Code copied')).catch(() => toast(`Code: ${p.code}`)); } catch (e) { toast(`Code: ${p.code}`); } };
+  if ($('#play')) $('#play').onclick = () => {
+    const o = { name: opp, city: S.city, rating: S.rating + Math.round(rnd(-60, 60)), color: pick(AV_COLORS), botKey: pick(TRACK_BOTS[S.track]), streak: Math.round(rnd(2, 30)) };
+    go(vsIntro, o.botKey, o, { kind: 'priv', id: p.id, label: `${p.name} · ${names[p.rounds.length - 1]}` });
+  };
+  if ($('#sim')) $('#sim').onclick = () => { while (!p.champion && !myMatch(p)) simulateRound(p); save(); go(privScreen, p.id); };
+  if ($('#again')) $('#again').onclick = createPriv;
+  // scroll the bracket to the current round
+  const br = $('.bracket'); if (br) br.scrollLeft = (p.rounds.length - 1) * 190;
+}
+// called by the duel when a tournament match ends
+function tourRecord(ctx, me, them, myTime) {
+  let won = me > them, draw = me === them;
+  if (ctx.kind === 'priv') {
+    const p = findPriv(ctx.id), m = myMatch(p); if (!m) return 'Match recorded';
+    if (draw) won = myTime < 150; // tie-break: faster solver
+    const mine = isMe(m.a) ? m.a : m.b, theirs = isMe(m.a) ? m.b : m.a;
+    m.w = won ? mine : theirs; m.score = isMe(m.a) ? `${me}–${them}` : `${them}–${me}`;
+    const roundName = RNAMES[p.size][p.rounds.length - 1];
+    if (!won) { p.out = true; save(); return draw ? `Lost the tie-break on time. Out in the ${roundName.toLowerCase()}.` : `Knocked out in the ${roundName.toLowerCase()}.`; }
+    simulateRound(p);
+    if (p.champion) { S.gems += 100; save(); return 'Champion! +100 gems'; }
+    save(); return `Through to the ${RNAMES[p.size][p.rounds.length - 1].toLowerCase()}!`;
+  }
+  const e = tstate()[ctx.kind]; if (!e) return '';
+  const pts = won ? TOUR_POINTS.win : draw ? TOUR_POINTS.draw : TOUR_POINTS.loss;
+  e.pts += pts; e.played++; e.results.push({ opp: ctx.oppName, me, them, pts }); save();
+  return `+${pts} tournament points · ${e.played}/${TOUR_MAX} played`;
 }
 
 const TABS = { home, learn, battle, jobs, quests, league, profile };
