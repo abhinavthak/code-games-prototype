@@ -275,3 +275,67 @@ const INTERVIEW = {
     { q: 'Why do you want this role?', keys: ['learn', 'grow', 'impact', 'team', 'skills', 'product'] },
   ],
 };
+
+// ---------- Courses (sample catalogue; opens fully inside the app) ----------
+// item types: video (min = minutes), read (points = key ideas), quiz (n = questions), assign (due, brief)
+const COURSES = [
+  { id: 'swdev', name: 'PG Certificate in Software Development', dur: '9 months', mode: 'Online · live classes on weekends', color: '#7c5cff', price: 'Paid program', tag: 'Your program',
+    about: 'Go from programming basics to building and shipping real software, with mentors, live classes and a capstone project.',
+    modules: [
+      { t: 'Python foundations', items: [
+        { type: 'video', t: 'Welcome to the program', min: 6 },
+        { type: 'video', t: 'Variables and data types', min: 14 },
+        { type: 'read', t: 'How to write clean Python', min: 5, points: ['Use clear, descriptive names: total_price, not tp.', 'Keep functions short and focused on one job.', 'Follow PEP 8: 4-space indents, snake_case names.', 'Comment the why, not the what.'] },
+        { type: 'quiz', t: 'Foundations quiz', n: 3 },
+      ]},
+      { t: 'Control flow', items: [
+        { type: 'video', t: 'Conditions with if / elif / else', min: 12 },
+        { type: 'video', t: 'Loops in practice', min: 16 },
+        { type: 'quiz', t: 'Control flow quiz', n: 3 },
+      ]},
+      { t: 'Functions and modules', items: [
+        { type: 'video', t: 'Writing functions', min: 15 },
+        { type: 'read', t: 'Scope and return values', min: 6, points: ['Variables created inside a function are local to it.', 'return sends a value back; without it a function returns None.', 'Pass data in through parameters instead of using globals.'] },
+        { type: 'assign', t: 'Assignment 2: Tip calculator', due: 'Submitted', brief: 'Write a function that splits a bill and tip between friends.' },
+      ]},
+      { t: 'Data structures', items: [
+        { type: 'video', t: 'Lists and tuples', min: 13 },
+        { type: 'video', t: 'Dictionaries and sets', min: 15 },
+        { type: 'read', t: 'Choosing the right structure', min: 7, points: ['List: ordered, allows duplicates, index access.', 'Set: unique items, fast membership checks.', 'Dict: key → value lookups in O(1) on average.', 'Tuple: like a list, but cannot change.'] },
+        { type: 'quiz', t: 'Data structures quiz', n: 3 },
+        { type: 'assign', t: 'Assignment 3: Contact book', due: 'Due Friday', brief: 'Build a contact book that can add, search and delete contacts using a dictionary. Submit a .py file.' },
+      ]},
+      { t: 'Algorithms and Big-O', items: [
+        { type: 'video', t: 'Searching and sorting', min: 18 },
+        { type: 'video', t: 'Big-O for interviews', min: 14 },
+        { type: 'quiz', t: 'Algorithms quiz', n: 3 },
+      ]},
+      { t: 'Capstone project', items: [
+        { type: 'read', t: 'Capstone brief', min: 8, points: ['Build a small REST API for a to-do app.', 'Include tests for every endpoint.', 'Present a 5-minute demo to your mentor.'] },
+        { type: 'assign', t: 'Capstone: To-do REST API', due: 'Due in 6 weeks', brief: 'Submit your repository link and a short demo video.' },
+      ]},
+    ] },
+  { id: 'py101', name: 'Python for Beginners', dur: '2 weeks', mode: 'Self-paced', color: '#2bc46b', price: 'Free', tag: 'Free course',
+    about: 'A free starter course: write your first Python programs in short videos and quizzes.',
+    modules: [
+      { t: 'Getting started', items: [
+        { type: 'video', t: 'What is programming?', min: 5 },
+        { type: 'video', t: 'Your first program', min: 8 },
+        { type: 'quiz', t: 'Quick check', n: 3 },
+      ]},
+      { t: 'Making decisions', items: [
+        { type: 'video', t: 'If statements', min: 9 },
+        { type: 'read', t: 'Comparison operators', min: 4, points: ['== checks equality; = assigns a value.', '!= means not equal.', '<, >, <=, >= compare numbers.'] },
+        { type: 'quiz', t: 'Decisions quiz', n: 3 },
+      ]},
+    ] },
+  { id: 'ds', name: 'Executive PG Program in Data Science & AI', dur: '12 months', mode: 'Online · live + mentorship', color: '#ff8a1f', price: 'Paid program', tag: 'Program',
+    about: 'Statistics, machine learning, deep learning and GenAI, with industry projects and career support.',
+    modules: [{ t: 'Python and statistics' }, { t: 'Machine learning' }, { t: 'Deep learning' }, { t: 'Generative AI' }, { t: 'Industry capstone' }] },
+  { id: 'fs', name: 'Full Stack Development Bootcamp', dur: '6 months', mode: 'Online · cohort based', color: '#2fa4ff', price: 'Paid program', tag: 'Program',
+    about: 'Build complete web apps with JavaScript, React, Node.js and databases.',
+    modules: [{ t: 'HTML, CSS and JavaScript' }, { t: 'React' }, { t: 'Node.js and APIs' }, { t: 'Databases' }, { t: 'Deploying apps' }] },
+  { id: 'sql', name: 'SQL Basics', dur: '1 week', mode: 'Self-paced', color: '#e2a300', price: 'Free', tag: 'Free course',
+    about: 'Query data with SELECT, WHERE, JOIN and GROUP BY.',
+    modules: [{ t: 'SELECT and WHERE' }, { t: 'JOINs' }, { t: 'GROUP BY' }] },
+];

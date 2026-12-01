@@ -73,6 +73,7 @@ const P = {
   bookmark: '<path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" d="M6 3.5h12v17l-6-4-6 4z"/>',
   spark: '<path fill="currentColor" d="M12 2l2.2 6.3L20.5 10l-6.3 2.2L12 18.5l-2.2-6.3L3.5 10l6.3-1.7zM19 15l1 2.6 2.6 1-2.6 1L19 22l-1-2.4-2.6-1 2.6-1z"/>',
   mic: '<path fill="currentColor" d="M12 2.5a3.5 3.5 0 0 0-3.5 3.5v6a3.5 3.5 0 0 0 7 0V6A3.5 3.5 0 0 0 12 2.5z"/><path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3.5"/>',
+  pause: '<path fill="currentColor" d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z"/>',
   x: '<path fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" d="M6 6l12 12M18 6 6 18"/>',
   up: '<path fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" d="M12 19V5M6 11l6-6 6 6"/>',
   left: '<path fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" d="M9 14 4 9l5-5M4 9h9a6 6 0 0 1 6 6v5"/>',
@@ -296,9 +297,11 @@ function nodeList() {
   return out;
 }
 function learn() {
+  if (S.learnView === 'courses') return courses();
   const nodes = nodeList();
   const cur = nodes.find(n => n.open && n.kind === 'lesson');
   app.innerHTML = `${topbar()}<div class="scroll pad" id="pathScroll">
+    ${learnSeg('path')}
     ${S.track === 'pro' ? `<div class="card row" style="margin-top:14px;padding:10px 14px;background:var(--pri-l);border-color:#d9cfff">${ic('bolt', 22, 'var(--pri)')}<b style="flex:1;color:var(--pri-d)">All stages unlocked. Jump to any topic or boss.</b></div>` : ''}
     ${units().map((u, ui) => {
       const [c, d] = UNIT_COLORS[ui % UNIT_COLORS.length];
@@ -322,7 +325,7 @@ function learn() {
     }).join('')}
     <div class="col center" style="padding:10px 0 40px">${ic('trophy', 54, '#e2a300')}<div class="h3">More units coming soon</div></div>
   </div>${nav('learn')}`;
-  bindNav();
+  bindNav(); bindSeg();
   openNode = null;
   $$('[data-n]').forEach(b => b.onclick = e => { e.stopPropagation(); sfx.tap(); showPop(nodes.find(n => n.id === b.dataset.n)); });
   $('#pathScroll').onclick = () => closePop();
@@ -1107,7 +1110,7 @@ function clmRules() {
     { id: 'jobsopen', name: 'New job matches', when: 'Ranked in the top 10%', on: S.track !== 'explorer' && rankOk(), title: '3 bespoke roles match your profile', body: 'Top-ranked coders get first access. Apply before they close.', icon: 'brief', c: 'var(--gem)', go: 'jobs' },
     { id: 'boss', name: 'Boss unlocked', when: 'A unit boss is open', on: !!boss, title: boss ? `${BOTS[BOSS_FOR[S.track][boss.ui]].name} is waiting for you` : '', body: 'Beat the boss to open the next unit and win 30 gems.', icon: 'bolt', c: 'var(--pri)', go: 'learn' },
     { id: 'quests', name: 'Quest reminder', when: 'Daily quests unfinished', on: t.lessons < 2, title: 'Your daily quests are half done', body: 'Finish 2 lessons today to claim the chest.', icon: 'target', c: 'var(--gold-d)', go: 'quests' },
-    { id: 'course', name: 'Course deadline', when: 'Stage: current learner', on: S.stage === 'learner', title: SAMPLE_COURSE.due, body: `${SAMPLE_COURSE.name} · ${SAMPLE_COURSE.module}`, icon: 'book', c: 'var(--pri)', go: 'home' },
+    { id: 'course', name: 'Course deadline', when: 'Stage: current learner', on: S.stage === 'learner', title: SAMPLE_COURSE.due, body: `${SAMPLE_COURSE.name} · ${SAMPLE_COURSE.module}`, icon: 'book', c: 'var(--pri)', go: 'courses' },
     { id: 'alumni', name: 'Alumni event', when: 'Stage: alumni', on: S.stage === 'alumni', title: 'Alumni meetup this Saturday', body: 'Meet alumni from your program in Bengaluru. RSVP in the app.', icon: 'user', c: 'var(--good)', go: 'home' },
     { id: 'masterclass', name: 'Free masterclass', when: 'Stage: exploring', on: S.stage === 'new', title: 'Free masterclass: Python in 60 minutes', body: 'Taught by upGrad faculty. Save your seat.', icon: 'spark', c: 'var(--pri)', go: 'home' },
   ];
@@ -1125,6 +1128,7 @@ function runClm() {
   S.lastSeen = Date.now(); save();
   return fresh;
 }
+const openTarget = g => g === 'courses' ? openCourses('swdev') : (S.tab = TABS[g] ? g : 'home', go(TABS[S.tab]));
 const unread = () => (S.notifs || []).filter(n => !n.read).length;
 function pushBanner(n) {
   if (!n) return;
@@ -1134,7 +1138,7 @@ function pushBanner(n) {
   setTimeout(() => { b.classList.add('show'); buzz(20); }, 1200);
   const hide = () => { b.classList.remove('show'); setTimeout(() => b.remove(), 300); };
   const t = setTimeout(hide, 6200);
-  b.onclick = () => { clearTimeout(t); n.read = true; save(); hide(); S.tab = TABS[n.go] ? n.go : 'home'; go(TABS[S.tab]); };
+  b.onclick = () => { clearTimeout(t); n.read = true; save(); hide(); openTarget(n.go); };
   // also send a real browser notification if the learner turned push on
   if (S.pushOn && 'Notification' in window && Notification.permission === 'granted') { try { new Notification(n.title, { body: n.body }); } catch (e) {} }
 }
@@ -1147,7 +1151,7 @@ function inbox() {
     </div>`;
   $('#x').onclick = () => go(TABS[S.tab] || home);
   $('#all').onclick = () => { list.forEach(n => n.read = true); save(); go(inbox); };
-  $$('[data-i]').forEach(b => b.onclick = () => { const n = list[+b.dataset.i]; n.read = true; save(); S.tab = TABS[n.go] ? n.go : 'home'; go(TABS[S.tab]); });
+  $$('[data-i]').forEach(b => b.onclick = () => { const n = list[+b.dataset.i]; n.read = true; save(); openTarget(n.go); });
 }
 function ago(t) { const m = Math.round((Date.now() - t) / 6e4); return m < 1 ? 'Just now' : m < 60 ? `${m} min ago` : m < 1440 ? `${Math.round(m / 60)} h ago` : `${Math.round(m / 1440)} d ago`; }
 function clmScreen() {
@@ -1189,6 +1193,7 @@ function home() {
   const stories = [
     ...(st === 'alumni' ? [['alumni', 'Alumni', 'user', 'var(--good)', true]] : []),
     ...(st === 'learner' ? [['course', 'My course', 'book', 'var(--pri)', true]] : []),
+    ...(st !== 'learner' ? [['courses', 'Courses', 'book', 'var(--pri)', st === 'new']] : []),
     ['quests', 'Quests', 'target', 'var(--gold-d)', t.lessons < 2],
     ['swipe', 'Swipe Rush', 'check', 'var(--pri)', true],
     ['bug', 'Bug Hunt', 'x', 'var(--bad)', true],
@@ -1199,7 +1204,8 @@ function home() {
 
   const cards = [];
   if (cur) cards.push(post('Bugsy', bugsyAv, 'Your learning path', `<div class="pbody"><div class="h3">Continue: ${esc(cur.l.title)}</div><div class="mute small" style="font-weight:700">${esc(cur.u.title)} · lesson ${cur.li + 1} of ${cur.u.lessons.length}</div><button class="b3" data-go="lesson" style="margin-top:12px">Continue +15 XP</button></div>`, null, 'Picks up where you left off'));
-  if (st === 'learner') cards.push(post('upGrad', ugAv, 'Your program', `<div class="pbody"><div class="row between"><div class="h3">${esc(SAMPLE_COURSE.name)}</div></div><div class="mute small" style="font-weight:700">${esc(SAMPLE_COURSE.module)} · ${esc(SAMPLE_COURSE.due)}</div><div class="qbar" style="margin:10px 0"><i style="width:${SAMPLE_COURSE.pct}%;background:var(--pri)"></i><span style="color:#fff">${SAMPLE_COURSE.pct}% complete</span></div><button class="b3 ghost" data-go="course">Open my course</button></div>`, null, 'Because you are a current learner'));
+  if (st === 'learner') { seedCourse(); const cs = courseStats('swdev'), cc = courseById('swdev'); cards.push(post('upGrad', ugAv, 'Your program', `<div class="pbody"><div class="h3">${esc(cc.name)}</div><div class="mute small" style="font-weight:700">${cs.next ? `Up next: ${esc(cs.next.it.t)} · ${esc(cs.next.m.t)}` : 'All items complete'}</div><div class="qbar" style="margin:10px 0"><i style="width:${cs.pct}%;background:var(--pri)"></i><span style="color:#fff">${cs.pct}% complete</span></div><button class="b3" data-go="resume">Continue course</button><button class="b3 text" data-go="course">Open my course</button></div>`, null, 'Because you are a current learner')); }
+  if (st === 'new') cards.push(post('upGrad', ugAv, 'Free course', `<div class="pbody"><div class="h3">Python for Beginners</div><div class="mute small" style="font-weight:700">Free · 2 weeks · short videos and quizzes</div><button class="b3 good" data-go="free" style="margin-top:12px">Start free course</button></div>`, null, 'Because you are exploring'));
   if (st === 'alumni') cards.push(post('Alumni network', `<span class="pav" style="background:var(--good);color:#fff">${ic('user', 20)}</span>`, 'Only for alumni', `<div class="pbody"><div class="h3">Alumni meetup · Bengaluru</div><div class="mute small" style="font-weight:700">Saturday, 6 pm · Meet alumni from your program (sample event)</div><div class="row" style="margin-top:12px;gap:8px"><button class="b3" data-go="rsvp">RSVP</button><button class="b3 ghost" data-go="referral">Refer a friend</button></div></div>`, null, 'Because you are an upGrad alumnus'));
   if (st === 'new') cards.push(post('upGrad', ugAv, 'Free for you', `<div class="pbody"><div class="h3">Free masterclass: Python in 60 minutes</div><div class="mute small" style="font-weight:700">Live with upGrad faculty · Saturday 11 am (sample)</div><button class="b3" data-go="masterclass" style="margin-top:12px">Save my seat</button><a class="b3 text" href="https://www.upgrad.com/" target="_blank" rel="noopener" style="margin-top:6px">Explore upGrad programs</a></div>`, null, 'Because you are exploring'));
   cards.push(post('upGrad', ugAv, 'YouTube · latest uploads', `<div class="video" id="ytv"><button class="vposter" data-go="yt"><span class="vplay">${ic('play', 34)}</span><b>Latest from upGrad</b><span>Tap to play the newest videos from upGrad's YouTube channel</span></button></div><div class="pbody" style="padding-top:10px"><a class="small" style="font-weight:800;color:var(--pri)" href="https://www.youtube.com/channel/${UPGRAD_SOCIAL.youtubeChannel}" target="_blank" rel="noopener">Open the channel on YouTube</a></div>`, 'yt1'));
@@ -1220,8 +1226,9 @@ function home() {
   const goMap = {
     lesson: () => cur && (S.hearts <= 0 ? outOfHearts() : go(lesson, cur.ui, cur.li)),
     quests: () => go(quests), league: () => go(league), jobs: () => { S.tab = 'jobs'; go(jobs); },
-    swipe: () => go(swipeRush), bug: () => go(bugHunt), boss: () => boss && go(bossFight, boss.ui),
-    course: () => toast('Opens your course in the upGrad learning app'), masterclass: () => toast('Seat saved (demo)'),
+    courses: () => openCourses(), swipe: () => go(swipeRush), bug: () => go(bugHunt), boss: () => boss && go(bossFight, boss.ui),
+    course: () => openCourses('swdev'), free: () => openCourses('py101'),
+    resume: () => { const cs = courseStats('swdev'); cs.next ? go(courseItem, 'swdev', cs.next.mi, cs.next.ii) : openCourses('swdev'); }, masterclass: () => toast('Seat saved (demo)'),
     alumni: () => toast('Alumni network opens here (demo)'), rsvp: () => toast("RSVP saved (demo)"), referral: () => toast('Referral link copied (demo)'),
     yt: () => { $('#ytv').innerHTML = `<iframe src="https://www.youtube-nocookie.com/embed/videoseries?list=UU${UPGRAD_SOCIAL.youtubeChannel.slice(2)}&autoplay=1" title="upGrad on YouTube" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe>`; },
   };
@@ -1372,6 +1379,171 @@ function skillTest() {
   };
   $('#x').onclick = () => go(TABS[S.tab] || home);
   next();
+}
+
+/* ================= Courses (inside the Learn tab) ================= */
+const courseById = id => COURSES.find(c => c.id === id);
+const playable = c => c.modules.every(m => m.items);
+const ckey = (cid, mi, ii) => `${cid}:${mi}:${ii}`;
+function myCourses() {
+  const st = S.stage || 'learner', out = [];
+  if (st === 'learner' || st === 'alumni') out.push('swdev');
+  Object.keys(S.freeCourses || {}).forEach(id => { if (!out.includes(id)) out.push(id); });
+  return out;
+}
+function seedCourse() {
+  // demo: a current learner is partway through Module 4; alumni have finished everything
+  S.cdone = S.cdone || {};
+  if (!S.cseeded) { const c = courseById('swdev'); let n = 0; c.modules.forEach((m, mi) => m.items.forEach((_, ii) => { if (n++ < 12) S.cdone[ckey('swdev', mi, ii)] = true; })); S.cseeded = true; save(); }
+}
+function isDone(cid, mi, ii) { return (cid === 'swdev' && S.stage === 'alumni') || !!(S.cdone && S.cdone[ckey(cid, mi, ii)]); }
+function courseStats(cid) {
+  const c = courseById(cid); let total = 0, done = 0, next = null;
+  c.modules.forEach((m, mi) => (m.items || []).forEach((it, ii) => { total++; if (isDone(cid, mi, ii)) done++; else if (!next) next = { mi, ii, it, m }; }));
+  return { total, done, pct: total ? Math.round(done / total * 100) : 0, next };
+}
+const ITEM_IC = { video: 'play', read: 'book', quiz: 'target', assign: 'brief' };
+const ITEM_LABEL = { video: 'Video', read: 'Reading', quiz: 'Quiz', assign: 'Assignment' };
+const itemMeta = it => it.type === 'video' || it.type === 'read' ? `${ITEM_LABEL[it.type]} · ${it.min} min` : it.type === 'quiz' ? `Quiz · ${it.n} questions` : `Assignment · ${it.due}`;
+function learnSeg(active) {
+  return `<div class="seg" style="margin-top:14px"><button data-lv="path" class="${active === 'path' ? 'on' : ''}">Practice</button><button data-lv="courses" class="${active === 'courses' ? 'on' : ''}">Courses</button></div>`;
+}
+function bindSeg() { $$('[data-lv]').forEach(b => b.onclick = () => { S.learnView = b.dataset.lv; save(); sfx.tap(); go(learn); }); }
+function openCourses(cid) { S.tab = 'learn'; S.learnView = 'courses'; save(); cid ? go(courseHome, cid) : go(learn); }
+
+function courses() {
+  seedCourse();
+  const st = S.stage || 'learner', mine = myCourses();
+  const card = id => {
+    const c = courseById(id), s = courseStats(id), alum = id === 'swdev' && st === 'alumni';
+    return `<div class="ccard" style="--cc:${c.color}"><div class="chead"><span class="tag" style="background:rgba(255,255,255,.22);color:#fff">${alum ? 'COMPLETED' : esc(c.tag.toUpperCase())}</span><div class="h3" style="color:#fff;font-size:19px;margin-top:6px">${esc(c.name)}</div><div style="opacity:.9;font-weight:700;font-size:13px">${esc(c.mode)}</div></div>
+      <div class="pbody" style="padding-top:12px">
+        <div class="row between small" style="font-weight:800"><span>${s.done} of ${s.total} items</span><span>${s.pct}%</span></div>
+        <div class="qbar" style="margin:6px 0 12px;height:12px"><i style="width:${s.pct}%;background:${c.color}"></i></div>
+        ${alum ? `<button class="b3" data-cert="${id}" style="background:${c.color};box-shadow:0 4px 0 color-mix(in srgb,${c.color} 70%,#000)">View certificate</button><button class="b3 text" data-open="${id}">Revisit course</button>`
+          : s.next ? `<div class="small mute" style="font-weight:800;margin-bottom:8px">Up next: ${esc(s.next.it.t)} · ${esc(itemMeta(s.next.it))}</div><button class="b3" data-resume="${id}" style="background:${c.color};box-shadow:0 4px 0 color-mix(in srgb,${c.color} 70%,#000)">Continue</button><button class="b3 text" data-open="${id}">Course overview</button>`
+          : `<button class="b3" data-open="${id}">Review course</button>`}
+      </div></div>`;
+  };
+  const others = COURSES.filter(c => !mine.includes(c.id));
+  app.innerHTML = `${topbar()}<div class="scroll pad col" id="cScroll" style="padding-bottom:24px">
+    ${learnSeg('courses')}
+    ${mine.length ? `<div class="h3">${st === 'alumni' ? 'Your courses' : 'Continue learning'}</div>${mine.map(card).join('')}` : `<div class="card col center" style="gap:8px">${mascot('wave', 90)}<div class="h3">No courses yet</div><div class="mute small" style="font-weight:700">Start a free course below, or explore upGrad programs.</div></div>`}
+    <div class="h3">${st === 'new' ? 'Start for free' : 'Explore more'}</div>
+    ${others.map(c => `<button class="press li clist" data-open="${c.id}"><span class="cic" style="background:${c.color}">${ic(c.price === 'Free' ? 'play' : 'book', 22)}</span><span style="flex:1;min-width:0"><b>${esc(c.name)}</b><div class="small mute" style="font-weight:700">${esc(c.dur)} · ${esc(c.mode)}</div></span><span class="tag ${c.price === 'Free' ? '' : 'pri'}" style="${c.price === 'Free' ? 'background:var(--good-l);color:var(--good-d)' : ''}">${c.price === 'Free' ? 'FREE' : 'PROGRAM'}</span></button>`).join('')}
+    <div class="mute small" style="font-weight:700;text-align:center">Sample catalogue for this prototype.</div>
+  </div>${nav('learn')}`;
+  bindNav(); bindSeg();
+  $$('[data-open]').forEach(b => b.onclick = () => go(courseHome, b.dataset.open));
+  $$('[data-resume]').forEach(b => b.onclick = () => { const s = courseStats(b.dataset.resume); go(courseItem, b.dataset.resume, s.next.mi, s.next.ii); });
+  $$('[data-cert]').forEach(b => b.onclick = () => certificate(b.dataset.cert));
+}
+function certificate(id) {
+  const c = courseById(id);
+  sheet(`<div class="cert" style="--cc:${c.color}"><div class="small" style="font-weight:900;letter-spacing:.1em;color:var(--mute)">CERTIFICATE OF COMPLETION</div><div class="h2" style="margin:8px 0 2px">${esc(S.name)}</div><div class="mute" style="font-weight:700">has completed</div><div class="h3" style="margin:6px 0;color:${c.color}">${esc(c.name)}</div><div class="small mute" style="font-weight:700">upGrad · sample certificate</div></div><button class="b3" data-c>Share on LinkedIn (demo)</button><button class="b3 text" data-x>Close</button>`,
+    (b, close) => { $('[data-c]', b).onclick = () => { close(); toast('Shared (demo)'); }; $('[data-x]', b).onclick = close; });
+}
+function courseHome(cid) {
+  seedCourse();
+  const c = courseById(cid), mine = myCourses().includes(cid), s = courseStats(cid);
+  const canPlay = mine && playable(c);
+  app.innerHTML = `<div class="chero" style="--cc:${c.color}"><button class="xbtn" id="x" style="color:#fff;opacity:.85">${ic('x', 26)}</button><span class="tag" style="background:rgba(255,255,255,.22);color:#fff;align-self:flex-start">${esc(c.tag.toUpperCase())}</span><div class="h2" style="color:#fff">${esc(c.name)}</div><div style="font-weight:700;opacity:.92">${esc(c.dur)} · ${esc(c.mode)}</div>
+      ${canPlay ? `<div class="qbar" style="margin-top:8px;background:rgba(255,255,255,.3)"><i style="width:${s.pct}%;background:#fff"></i><span style="color:${c.color}">${s.pct}% complete</span></div>` : ''}</div>
+    <div class="scroll pad col" style="padding-top:14px;padding-bottom:20px">
+      <div class="mute" style="font-weight:700">${esc(c.about)}</div>
+      ${c.modules.map((m, mi) => {
+        const items = m.items || [], done = items.filter((_, ii) => isDone(cid, mi, ii)).length;
+        const open = canPlay && (S.openMod?.[cid] ?? (s.next ? s.next.mi : 0)) === mi;
+        return `<div class="mod ${open ? 'open' : ''}"><button class="modh" data-mod="${mi}"><span class="rn" style="${items.length && done === items.length ? `background:${c.color};color:#fff` : ''}">${items.length && done === items.length ? ic('check', 14) : mi + 1}</span><span style="flex:1;min-width:0;text-align:left"><b>${esc(m.t)}</b><div class="small mute" style="font-weight:700">${items.length ? `${done}/${items.length} done` : 'Included in the program'}</div></span>${canPlay ? `<span class="chev">${open ? '⌃' : '⌄'}</span>` : ic('lock', 18, 'var(--mute)')}</button>
+          ${open ? items.map((it, ii) => `<button class="itemr" data-it="${mi}:${ii}"><span class="iic ${isDone(cid, mi, ii) ? 'done' : ''}" style="--cc:${c.color}">${ic(isDone(cid, mi, ii) ? 'check' : ITEM_IC[it.type], 18)}</span><span style="flex:1;min-width:0;text-align:left"><b class="small" style="font-size:14.5px">${esc(it.t)}</b><div class="small mute" style="font-weight:700">${esc(itemMeta(it))}</div></span>${s.next && s.next.mi === mi && s.next.ii === ii ? '<span class="tag pri">UP NEXT</span>' : ''}</button>`).join('') : ''}
+        </div>`;
+      }).join('')}
+    </div>
+    <div class="foot">${canPlay ? (s.next ? `<button class="b3" id="cont" style="background:${c.color};box-shadow:0 4px 0 color-mix(in srgb,${c.color} 70%,#000)">${s.done ? 'Continue' : 'Start'}: ${esc(s.next.it.t)}</button>` : `<button class="b3 good" id="done">Course complete</button>`)
+      : c.price === 'Free' ? `<button class="b3 good" id="enrol">Start free course</button>`
+      : `<button class="b3" id="cb">Request a callback</button><button class="b3 text" id="br">Download brochure (demo)</button>`}</div>`;
+  $('#x').onclick = () => openCourses();
+  $$('[data-mod]').forEach(b => b.onclick = () => { if (!canPlay) return toast(c.price === 'Free' ? 'Start the course to open modules' : 'Enrol to unlock this module'); S.openMod = { ...(S.openMod || {}), [cid]: (S.openMod?.[cid] ?? (s.next ? s.next.mi : 0)) === +b.dataset.mod ? -1 : +b.dataset.mod }; go(courseHome, cid); });
+  $$('[data-it]').forEach(b => b.onclick = () => { const [mi, ii] = b.dataset.it.split(':').map(Number); go(courseItem, cid, mi, ii); });
+  if ($('#cont')) $('#cont').onclick = () => go(courseItem, cid, s.next.mi, s.next.ii);
+  if ($('#done')) $('#done').onclick = () => toast('All items complete');
+  if ($('#enrol')) $('#enrol').onclick = () => { S.freeCourses = { ...(S.freeCourses || {}), [cid]: true }; save(); sfx.win(); toast('Enrolled'); go(courseHome, cid); };
+  if ($('#cb')) $('#cb').onclick = () => sheet(`<div class="col center">${mascot('happy', 80)}<div class="h2">Talk to a counsellor</div><div class="mute" style="font-weight:700">A learning counsellor will call you about ${esc(c.name)}.</div></div><button class="b3" data-y>Request a callback</button><button class="b3 text" data-n>Not now</button>`,
+    (sb, close) => { $('[data-n]', sb).onclick = close; $('[data-y]', sb).onclick = () => { close(); toast('Callback requested (demo)'); }; });
+  if ($('#br')) $('#br').onclick = () => toast('Brochure download (demo)');
+}
+function courseItem(cid, mi, ii) {
+  const c = courseById(cid), m = c.modules[mi], it = m.items[ii];
+  const flat = []; c.modules.forEach((mm, a) => (mm.items || []).forEach((_, b) => flat.push([a, b])));
+  const pos = flat.findIndex(([a, b]) => a === mi && b === ii), nextPos = flat[pos + 1];
+  const complete = () => { S.cdone = S.cdone || {}; const first = !S.cdone[ckey(cid, mi, ii)]; S.cdone[ckey(cid, mi, ii)] = true; if (first) { addXp(5); markToday(); } save(); };
+  const nextBtn = `<button class="b3" id="nx" style="background:${c.color};box-shadow:0 4px 0 color-mix(in srgb,${c.color} 70%,#000)">${nextPos ? 'Next: ' + esc(c.modules[nextPos[0]].items[nextPos[1]].t) : 'Back to course'}</button>`;
+  const goNext = () => nextPos ? go(courseItem, cid, nextPos[0], nextPos[1]) : go(courseHome, cid);
+  app.innerHTML = `<div class="lhead"><button class="xbtn" id="x">${ic('x', 26)}</button><div style="flex:1;min-width:0"><b style="display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(it.t)}</b><div class="small mute" style="font-weight:700">${esc(m.t)} · ${ITEM_LABEL[it.type]}</div></div></div>
+    <div class="scroll" id="body"></div><div class="foot" id="foot"></div>`;
+  const body = $('#body'), foot = $('#foot');
+  $('#x').onclick = () => go(courseHome, cid);
+  let iv = null; cleanup = () => clearInterval(iv);
+  if (it.type === 'video') {
+    // simulated lecture player (no real video in the prototype)
+    let t = 0, playing = false, speed = 1; const len = it.min * 60;
+    const lines = ['Welcome back. In this lecture we will look at ' + it.t.toLowerCase() + '.', 'Let us start with a simple example on screen.', 'Notice how each line runs in order, top to bottom.', 'Try pausing here and typing this out yourself.', 'Here is the most common mistake learners make…', 'To recap: practise this with the quiz at the end of the module.'];
+    const fmtT = x => `${Math.floor(x / 60)}:${String(Math.floor(x % 60)).padStart(2, '0')}`;
+    body.innerHTML = `<div class="player" style="--cc:${c.color}"><div class="pscreen"><div class="pslide"><span class="small" style="font-weight:900;letter-spacing:.08em;opacity:.8">${esc(m.t.toUpperCase())}</span><div class="h2" style="color:#fff">${esc(it.t)}</div></div><button class="pbtn" id="pp">${ic('play', 34)}</button><div class="cap" id="cap"></div></div>
+        <div class="pctl"><span class="mono small" id="tc">0:00</span><div class="ptrack" id="tr"><i id="tf"></i></div><span class="mono small">${fmtT(len)}</span><button class="tag pri" id="sp">1×</button></div></div>
+      <div class="pad col" style="padding-top:14px;gap:10px"><div class="h3">About this lecture</div><div class="mute" style="font-weight:700">${esc(it.t)} · ${it.min} min · ${esc(c.name)}. Sample lecture player: no real video in this prototype.</div>
+      <div class="card row" style="background:var(--soft);border:0">${ic('target', 24, 'var(--pri)')}<div class="small" style="font-weight:800">Tip: lectures count as complete when you watch to the end, or tap "Mark as complete".</div></div></div>`;
+    const draw = () => { $('#tf').style.width = `${t / len * 100}%`; $('#tc').textContent = fmtT(t); $('#cap').textContent = playing ? lines[Math.min(lines.length - 1, Math.floor(t / len * lines.length))] : ''; $('#pp').innerHTML = ic(playing ? 'pause' : 'play', 34); $('#pp').classList.toggle('dim', playing); };
+    const toggle = () => { playing = !playing; clearInterval(iv); if (playing) iv = setInterval(() => { t = Math.min(len, t + len / 40 * speed); draw(); if (t >= len) { playing = false; clearInterval(iv); finish(); } }, 250); draw(); };
+    $('#pp').onclick = toggle;
+    $('#tr').onclick = e => { const r = e.currentTarget.getBoundingClientRect(); t = Math.max(0, Math.min(len, (e.clientX - r.left) / r.width * len)); draw(); };
+    $('#sp').onclick = () => { speed = speed === 1 ? 1.5 : speed === 1.5 ? 2 : 1; $('#sp').textContent = `${speed}×`; };
+    const finish = () => { complete(); draw(); foot.className = 'foot good'; foot.innerHTML = `<div class="fmsg"><span class="ic">${ic('check', 24, 'var(--good)')}</span><div><div class="t">Lecture complete</div><div class="sub">+5 XP</div></div></div>${nextBtn}`; $('#nx').onclick = goNext; };
+    foot.innerHTML = `<button class="b3 ghost" id="mk">${isDone(cid, mi, ii) ? 'Completed · go to next' : 'Mark as complete'}</button>`;
+    $('#mk').onclick = () => { if (isDone(cid, mi, ii)) return goNext(); t = len; playing = false; clearInterval(iv); finish(); };
+    draw();
+  } else if (it.type === 'read') {
+    body.innerHTML = `<article class="pad col reading" style="padding-top:12px;gap:14px"><div class="h1" style="font-size:26px">${esc(it.t)}</div><div class="mute small" style="font-weight:800">${it.min} min read · ${esc(m.t)}</div>
+      <p>${esc(it.t)} is one of the ideas you will use every day as a developer. Read the key points below, then try them in the next quiz.</p>
+      <div class="card col" style="gap:10px;background:var(--soft);border:0"><b>Key ideas</b>${it.points.map(p => `<div class="row" style="align-items:flex-start;gap:10px"><span style="color:${c.color};flex:none;margin-top:2px">${ic('check', 18)}</span><span style="font-weight:700">${esc(p)}</span></div>`).join('')}</div>
+      <p class="mute small" style="font-weight:700">Sample reading for this prototype.</p></article>`;
+    foot.innerHTML = `<button class="b3" id="mk" style="background:${c.color};box-shadow:0 4px 0 color-mix(in srgb,${c.color} 70%,#000)">${isDone(cid, mi, ii) ? 'Next' : 'Mark as read'}</button>`;
+    $('#mk').onclick = () => { complete(); sfx.good(); goNext(); };
+  } else if (it.type === 'quiz') {
+    const pool = shuffle(UNITS.builder.flatMap(u => u.lessons.flatMap(l => l.ex)).filter(e => e.type === 'choice' || e.type === 'slot')).slice(0, it.n);
+    let k = 0, right = 0, ctl;
+    const ask = () => {
+      if (k >= pool.length) {
+        const pass = right >= Math.ceil(pool.length * .6); if (pass) complete();
+        body.innerHTML = `<div class="col center pad" style="padding-top:40px;gap:12px">${mascot(pass ? 'cheer' : 'sad', 120)}<div class="h1">${right}/${pool.length} correct</div><div class="mute" style="font-weight:800">${pass ? 'Quiz passed. Nice!' : 'You need 2 of 3 to pass. Try again.'}</div></div>`;
+        foot.className = 'foot'; foot.innerHTML = pass ? nextBtn : `<button class="b3" id="re">Retry quiz</button>`;
+        if (pass) $('#nx').onclick = goNext; else $('#re').onclick = () => go(courseItem, cid, mi, ii);
+        return;
+      }
+      foot.className = 'foot'; foot.innerHTML = `<button class="b3 good" id="chk" disabled>Check</button>`; body.scrollTop = 0;
+      ctl = mount(body, pool[k], ok => { const b = $('#chk'); if (b) b.disabled = !ok; });
+      body.querySelector('.ex').insertAdjacentHTML('afterbegin', `<span class="tag pri" style="align-self:flex-start">QUESTION ${k + 1} OF ${pool.length}</span>`);
+      $('#chk').onclick = async () => {
+        $('#chk').disabled = true; const ok = await ctl.check(); if (ok) right++; ok ? sfx.good() : sfx.bad();
+        foot.className = `foot ${ok ? 'good' : 'bad'}`;
+        foot.innerHTML = `<div class="fmsg"><span class="ic">${ic(ok ? 'check' : 'x', 24, ok ? 'var(--good)' : 'var(--bad)')}</span><div style="min-width:0"><div class="t">${ok ? 'Correct' : 'Correct answer:'}</div>${ok ? '' : `<div class="sub">${ctl.reveal()}</div>`}</div></div><button class="b3 ${ok ? 'good' : 'bad'}" id="cont">Continue</button>`;
+        $('#cont').onclick = () => { k++; ask(); };
+      };
+    };
+    ask();
+  } else {
+    const submitted = isDone(cid, mi, ii);
+    body.innerHTML = `<div class="pad col" style="padding-top:12px;gap:14px"><div class="h1" style="font-size:26px">${esc(it.t)}</div><span class="tag ${submitted ? '' : 'pri'}" style="align-self:flex-start;${submitted ? 'background:var(--good-l);color:var(--good-d)' : ''}">${submitted ? 'SUBMITTED' : esc(it.due.toUpperCase())}</span>
+      <div class="card col" style="gap:8px"><b>Brief</b><div style="font-weight:700">${esc(it.brief)}</div></div>
+      <div class="card col" style="gap:6px"><b>Grading</b><div class="small mute" style="font-weight:700">Correctness 50% · Code quality 30% · Documentation 20%. Your mentor reviews it within 3 days.</div></div>
+      ${submitted ? '' : `<label class="upload"><input type="file" id="file" hidden><span>${ic('book', 26, 'var(--pri)')}</span><b id="fname">Choose your file</b><span class="small mute" style="font-weight:700">.py, .zip or a link to your repository</span></label>`}</div>`;
+    foot.innerHTML = submitted ? nextBtn : `<button class="b3" id="sub" disabled>Submit assignment</button>`;
+    if (submitted) $('#nx').onclick = goNext;
+    else {
+      $('#file').onchange = e => { const f = e.target.files[0]; if (f) { $('#fname').textContent = f.name; $('#sub').disabled = false; } };
+      $('#sub').onclick = () => { complete(); sfx.win(); toast('Submitted (demo, the file stays on your device)'); go(courseItem, cid, mi, ii); };
+    }
+  }
 }
 
 const TABS = { home, learn, battle, jobs, quests, league, profile };
