@@ -227,3 +227,51 @@ const BOSS_FOR = { explorer: ['easy', 'medium'], builder: ['easy', 'medium', 'ha
   add('pro', 1, 0, BUGS.pro[3]);
   add('pro', 2, 0, BUGS.pro[2]);
 })();
+
+// ---------- Learner lifecycle stages (drives the personalised Home feed and notifications) ----------
+const STAGES = {
+  new:     { name: 'Exploring', long: 'Not an upGrad learner yet', icon: 'spark' },
+  learner: { name: 'Current learner', long: 'Enrolled in an upGrad program', icon: 'book' },
+  alumni:  { name: 'Alumni', long: 'Completed an upGrad program', icon: 'trophy' },
+};
+// Sample enrolled program shown to current learners (placeholder, not a real enrolment)
+const SAMPLE_COURSE = { name: 'PG Certificate in Software Development', module: 'Module 4 · Data Structures', pct: 62, due: 'Assignment 3 due Friday' };
+
+// upGrad's official social channels (links taken from the upgrad.com footer)
+const UPGRAD_SOCIAL = {
+  youtubeChannel: 'UCO3pT4ZI8x2RVqYWxxcrZsw',
+  links: [
+    ['YouTube', 'https://www.youtube.com/channel/UCO3pT4ZI8x2RVqYWxxcrZsw', '#ff0033'],
+    ['LinkedIn', 'https://www.linkedin.com/company/ueducation', '#0a66c2'],
+    ['X', 'https://x.com/UpGrad_Edu', '#111111'],
+    ['Facebook', 'https://www.facebook.com/UpGradGlobal/', '#1877f2'],
+  ],
+};
+
+// ---------- Jobs: open roles plus bespoke roles unlocked by rank (all sample, fictional companies) ----------
+const JOBS = [
+  { role: 'Python Developer Intern', co: 'Kirana Cloud', loc: 'Bengaluru · Hybrid', pay: '₹30k / month', skills: ['Python', 'Loops', 'APIs'], tier: 'open' },
+  { role: 'Junior QA Engineer', co: 'ShipFast Logistics', loc: 'Pune · On-site', pay: '₹4–6 LPA', skills: ['Debugging', 'Python'], tier: 'open' },
+  { role: 'Backend Engineer (SDE-1)', co: 'PayNest', loc: 'Bengaluru · Hybrid', pay: '₹12–16 LPA', skills: ['Python', 'Hashing', 'Big-O'], tier: 'exclusive' },
+  { role: 'Data Engineer', co: 'Finlytics', loc: 'Gurugram · Remote', pay: '₹14–18 LPA', skills: ['Python', 'SQL', 'Arrays'], tier: 'exclusive' },
+  { role: 'Software Engineer, Platform', co: 'MedLoop Health', loc: 'Hyderabad · Hybrid', pay: '₹15–20 LPA', skills: ['Strings', 'Complexity'], tier: 'exclusive' },
+  { role: 'Senior Developer (alumni referral)', co: 'Orbit Retail', loc: 'Mumbai · Hybrid', pay: '₹22–28 LPA', skills: ['Python', 'System design'], tier: 'alumni' },
+];
+const RANK_GOAL = 10; // top 10% unlocks bespoke roles
+
+// ---------- AI mock interview: questions with rubric points (feedback is rule-based in this prototype) ----------
+const INTERVIEW = {
+  builder: [
+    { q: 'Tell me about a project you built and what you learned from it.', keys: ['built', 'learned', 'problem', 'team', 'result', 'python'] },
+    { q: 'What is a variable, in your own words?', keys: ['store', 'value', 'name', 'memory', 'change'] },
+    { q: 'When would you use a for loop instead of a while loop?', keys: ['repeat', 'list', 'known', 'condition', 'until', 'count'] },
+    { q: 'What does an if / elif / else chain do?', keys: ['condition', 'check', 'order', 'first', 'true', 'else'] },
+  ],
+  pro: [
+    { q: 'Tell me about a project you are proud of. What was your role and the impact?', keys: ['built', 'team', 'impact', 'users', 'learned', 'result'] },
+    { q: 'What is the difference between a list and a set in Python, and when would you use each?', keys: ['order', 'duplicate', 'unique', 'hash', 'lookup', 'index'] },
+    { q: 'How would you find duplicates in a list of a million numbers?', keys: ['set', 'hash', 'o(n)', 'dictionary', 'sort', 'memory'] },
+    { q: 'What is the time complexity of binary search, and why?', keys: ['log', 'half', 'sorted', 'divide', 'o(log n)'] },
+    { q: 'Why do you want this role?', keys: ['learn', 'grow', 'impact', 'team', 'skills', 'product'] },
+  ],
+};

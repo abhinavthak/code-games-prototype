@@ -14,7 +14,7 @@ const day = (o = 0) => { const d = new Date(); d.setDate(d.getDate() + o); retur
 const fmt = n => Number(n).toLocaleString('en-IN');
 
 /* ================= state ================= */
-function blank() { return { track: null, goal: 10, name: 'Riya', xp: 0, weekXp: 0, gems: 0, hearts: 5, rating: 1240, days: [], done: {}, chests: {}, best: {}, history: [], tab: 'learn', sound: true, t: null }; }
+function blank() { return { track: null, goal: 10, name: 'Riya', xp: 0, weekXp: 0, gems: 0, hearts: 5, rating: 1240, days: [], done: {}, chests: {}, best: {}, history: [], tab: 'home', sound: true, t: null, stage: 'learner', notifs: [], lastSeen: 0 }; }
 let S = (() => { try { return Object.assign(blank(), JSON.parse(localStorage.getItem(KEY)) || {}); } catch (e) { return blank(); } })();
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} };
 function seed() {
@@ -66,6 +66,13 @@ const P = {
   code: '<path fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" d="M9 7l-5 5 5 5M15 7l5 5-5 5"/>',
   puzzle: '<path fill="currentColor" d="M10 3a2 2 0 0 1 2 2v1h4a1 1 0 0 1 1 1v4h1a2 2 0 1 1 0 4h-1v4a1 1 0 0 1-1 1h-4v-1a2 2 0 1 0-4 0v1H4a1 1 0 0 1-1-1v-4h1a2 2 0 1 0 0-4H3V7a1 1 0 0 1 1-1h4V5a2 2 0 0 1 2-2z"/>',
   brief: '<path fill="currentColor" d="M9 3h6a2 2 0 0 1 2 2v2h3a1 1 0 0 1 1 1v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a1 1 0 0 1 1-1h3V5a2 2 0 0 1 2-2zm0 2v2h6V5z"/>',
+  bell: '<path fill="currentColor" d="M12 2.5a6 6 0 0 0-6 6v4.2L4.3 16a1 1 0 0 0 .9 1.5h13.6a1 1 0 0 0 .9-1.5L18 12.7V8.5a6 6 0 0 0-6-6zM9.5 19a2.5 2.5 0 0 0 5 0z"/>',
+  book: '<path fill="currentColor" d="M4 4.5A2.5 2.5 0 0 1 6.5 2H20v16H6.5a1.5 1.5 0 0 0 0 3H20v1H6.5A2.5 2.5 0 0 1 4 19.5z"/>',
+  play: '<path fill="currentColor" d="M8 5.5v13a1 1 0 0 0 1.5.9l10.5-6.5a1 1 0 0 0 0-1.8L9.5 4.6A1 1 0 0 0 8 5.5z"/>',
+  heartline: '<path fill="none" stroke="currentColor" stroke-width="2.2" d="M12 20s-7.5-4.8-7.5-10A4.2 4.2 0 0 1 12 7.6 4.2 4.2 0 0 1 19.5 10c0 5.2-7.5 10-7.5 10z"/>',
+  bookmark: '<path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" d="M6 3.5h12v17l-6-4-6 4z"/>',
+  spark: '<path fill="currentColor" d="M12 2l2.2 6.3L20.5 10l-6.3 2.2L12 18.5l-2.2-6.3L3.5 10l6.3-1.7zM19 15l1 2.6 2.6 1-2.6 1L19 22l-1-2.4-2.6-1 2.6-1z"/>',
+  mic: '<path fill="currentColor" d="M12 2.5a3.5 3.5 0 0 0-3.5 3.5v6a3.5 3.5 0 0 0 7 0V6A3.5 3.5 0 0 0 12 2.5z"/><path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3.5"/>',
   x: '<path fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" d="M6 6l12 12M18 6 6 18"/>',
   up: '<path fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" d="M12 19V5M6 11l6-6 6 6"/>',
   left: '<path fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" d="M9 14 4 9l5-5M4 9h9a6 6 0 0 1 6 6v5"/>',
@@ -184,6 +191,7 @@ function topbar() {
       <button class="stat" id="st-fire" style="color:var(--fire)">${ic('flame', 24)}${streak()}</button>
       <button class="stat" id="st-gem" style="color:var(--gem)">${ic('gem', 22)}${fmt(S.gems)}</button>
       <button class="stat" id="st-heart" style="color:var(--bad)">${ic('heart', 24)}${S.hearts}</button>
+      <button class="stat bellb" id="st-bell" aria-label="Notifications" style="color:var(--mute)">${ic('bell', 24)}${unread() ? `<i class="bdg">${Math.min(9, unread())}</i>` : ''}</button>
     </div></div>`;
 }
 function bindTop() {
@@ -191,6 +199,7 @@ function bindTop() {
   $('#st-fire').onclick = () => sheet(`<div class="col center" style="padding:6px 0 4px">${ic('flame', 64, 'var(--fire)')}<div class="h1">${streak()} day streak</div><div class="mute" style="font-weight:700">Do a lesson every day to keep your streak growing.</div></div>${weekRow()}<button class="b3" data-c>Got it</button>`, (b, c) => $('[data-c]', b).onclick = c);
   $('#st-gem').onclick = () => sheet(`<div class="col center">${ic('gem', 56, 'var(--gem)')}<div class="h2">${fmt(S.gems)} gems</div><div class="mute" style="font-weight:700">Earn gems from quests and chests. Spend them to refill hearts.</div></div><button class="b3" data-c>OK</button>`, (b, c) => $('[data-c]', b).onclick = c);
   $('#st-heart').onclick = heartsSheet;
+  $('#st-bell').onclick = () => go(inbox);
 }
 function heartsSheet() {
   sheet(`<div class="col center">${ic('heart', 56, 'var(--bad)')}<div class="h2">${S.hearts} of 5 hearts</div><div class="mute" style="font-weight:700">You lose a heart for each wrong answer in a lesson.</div></div>
@@ -206,7 +215,7 @@ function weekRow() {
   return `<div class="week">${'MTWTFSS'.split('').map((l, i) => { const d = day(i - idx); return `<div class="${i === idx ? 'today' : ''}"><i class="${s.has(d) ? 'on' : ''}">${s.has(d) ? ic('check', 16) : ''}</i>${l}</div>`; }).join('')}</div>`;
 }
 function nav(active) {
-  const t = [['learn', 'Learn', 'home'], ['battle', 'Play', 'bolt'], ['quests', 'Quests', 'target'], ['league', 'League', 'shield'], ['profile', 'Profile', 'user']];
+  const t = [['home', 'Home', 'home'], ['learn', 'Learn', 'book'], ['battle', 'Play', 'bolt'], ['jobs', 'Jobs', 'brief'], ['profile', 'Profile', 'user']];
   return `<nav class="nav">${t.map(([k, l, i]) => `<button data-tab="${k}" class="${k === active ? 'on' : ''}">${ic(i, 26)}${l}</button>`).join('')}</nav>`;
 }
 function bindNav() { $$('[data-tab]').forEach(b => b.onclick = () => { S.tab = b.dataset.tab; save(); sfx.tap(); go(TABS[S.tab]); }); bindTop(); }
@@ -247,13 +256,24 @@ function onboard(step = 0, sel = {}) {
     $('#go').onclick = () => onboard(3, { ...sel, goal: g });
     return;
   }
+  if (step === 3) {
+    const k = sel.stage || null;
+    app.innerHTML = `${prog(85)}<div class="scroll col pad" style="padding-top:10px;padding-bottom:20px">
+      ${say('Are you learning with upGrad?', 'happy')}
+      ${Object.entries(STAGES).map(([key, st]) => `<button class="opt ${key === k ? 'sel' : ''}" data-st="${key}"><span class="ico" style="background:${key === 'alumni' ? 'var(--good)' : key === 'learner' ? 'var(--pri)' : 'var(--fire)'}">${ic(st.icon, 24)}</span><span><b>${key === 'new' ? 'Not yet, just exploring' : key === 'learner' ? 'Yes, I am enrolled' : 'Yes, I am an alumnus'}</b><span>${st.long}</span></span></button>`).join('')}
+    </div><div class="foot"><button class="b3" id="go" ${k ? '' : 'disabled'}>Continue</button></div>`;
+    $$('[data-st]').forEach(b => b.onclick = () => { sfx.tap(); onboard(3, { ...sel, stage: b.dataset.st }); });
+    $('#back').onclick = () => onboard(2, sel);
+    $('#go').onclick = () => onboard(4, sel);
+    return;
+  }
   app.innerHTML = `${prog(100)}<div class="scroll col center pad" style="justify-content:center">
       <div class="pop-in">${mascot('cheer', 140)}</div>
       <div class="h1">You're all set!</div>
-      <div class="mute" style="font-weight:700;font-size:16px;max-width:320px">${TRACKS[sel.track].name} track · ${sel.goal} min a day. Let's start your first lesson.</div>
-    </div><div class="foot" style="border:0"><button class="b3" id="go">Start learning</button></div>`;
-  $('#back').onclick = () => onboard(2, sel);
-  $('#go').onclick = () => { const first = !S.track; S.track = sel.track; S.goal = sel.goal; S.tab = 'learn'; if (first) seed(); save(); go(learn); };
+      <div class="mute" style="font-weight:700;font-size:16px;max-width:320px">${TRACKS[sel.track].name} track · ${sel.goal} min a day. Your feed is ready.</div>
+    </div><div class="foot" style="border:0"><button class="b3" id="go">Let's go</button></div>`;
+  $('#back').onclick = () => onboard(3, sel);
+  $('#go').onclick = () => { const first = !S.track; S.track = sel.track; S.goal = sel.goal; S.stage = sel.stage || 'learner'; S.tab = 'home'; if (first) seed(); save(); go(home); };
 }
 
 /* ================= learn (path) ================= */
@@ -1035,6 +1055,9 @@ function profile() {
     <div class="h3">Settings</div>
     <div class="card" style="padding:0 14px">
       <button class="li" id="sw">${ic('swap', 24, 'var(--pri)')}<b style="flex:1">Switch track</b><span class="mute">${TRACKS[S.track].name}</span></button>
+      <button class="li" id="stg2">${ic('user', 24, 'var(--pri)')}<b style="flex:1">Learner stage</b><span class="mute">${STAGES[S.stage || 'learner'].name}</span></button>
+      <button class="li" id="pushb">${ic('bell', 24, 'var(--pri)')}<b style="flex:1">Push notifications</b><span class="mute">${S.pushOn ? 'On' : 'Off'}</span></button>
+      <button class="li" id="clmb">${ic('spark', 24, 'var(--pri)')}<b style="flex:1">Lifecycle messages</b><span class="chev">›</span></button>
       <button class="li" id="snd">${ic('sound', 24, 'var(--pri)')}<b style="flex:1">Sound effects</b><span class="mute">${S.sound ? 'On' : 'Off'}</span></button>
       <button class="li" id="rs">${ic('reset', 24, 'var(--bad)')}<b style="flex:1;color:var(--bad)">Reset demo</b></button>
     </div>
@@ -1042,11 +1065,315 @@ function profile() {
   </div>${nav('profile')}`;
   bindNav();
   $('#sw').onclick = trackSheet;
+  $('#stg2').onclick = stageSheet;
+  $('#clmb').onclick = () => go(clmScreen);
+  $('#pushb').onclick = () => {
+    if (S.pushOn) { S.pushOn = false; save(); return go(profile); }
+    if (!('Notification' in window)) return toast('This browser does not support push');
+    Notification.requestPermission().then(p => {
+      S.pushOn = p === 'granted'; save();
+      if (S.pushOn) { try { new Notification('Notifications are on', { body: 'Bugsy will remind you about streaks, bosses and jobs.' }); } catch (e) {} }
+      toast(S.pushOn ? 'Push notifications on' : 'Not allowed. In-app banners still work.'); go(profile);
+    });
+  };
   $('#snd').onclick = () => { S.sound = !S.sound; save(); go(profile); };
   $('#rs').onclick = () => sheet(`<div class="col center"><div class="h2">Reset the demo?</div><div class="mute" style="font-weight:700">This clears all progress in this browser.</div></div><button class="b3 bad" data-y>Reset</button><button class="b3 text" data-n>Cancel</button>`,
     (b, c) => { $('[data-n]', b).onclick = c; $('[data-y]', b).onclick = () => { c(); S = blank(); save(); go(onboard); }; });
 }
 
-const TABS = { learn, battle, quests, league, profile };
-go(S.track ? (TABS[S.tab] || learn) : onboard);
+/* ================= rank, job-readiness ================= */
+const topPct = () => Math.max(1, Math.min(60, Math.round(18 - (S.rating - 1240) * 8 / 60))); // sample model: 1,240 → top 18%, 1,300 → top 10%
+const rankOk = () => topPct() <= RANK_GOAL;
+function jobReady() {
+  const done = Object.keys(S.done).filter(k => k.startsWith(S.track + ':')).length;
+  const wins = S.history.filter(m => m.me > m.them).length;
+  return Math.min(100, 30 + done * 6 + wins * 3 + (S.test ? Math.round(S.test.pct / 5) : 0) + (S.interview ? Math.round(S.interview.score / 10) : 0));
+}
+
+/* ================= AI-native CLM: lifecycle rules → notifications ================= */
+// Each rule looks at the learner's state and, if it fires, creates a personalised push/in-app message.
+// In production these would be generated and timed by the CLM engine; here they run on app open.
+function clmRules() {
+  const nodes = S.track ? nodeList() : [];
+  const boss = nodes.find(n => n.kind === 'boss' && n.open && !n.done);
+  const t = today();
+  const playedToday = S.days.includes(day());
+  const gap = S.lastSeen ? Math.round((Date.now() - S.lastSeen) / 864e5) : 0;
+  const pts = Math.max(0, 1300 - S.rating);
+  return [
+    { id: 'streak', name: 'Streak at risk', when: 'No activity today', on: !playedToday && streak() > 0, title: `Your ${streak()}-day streak ends at midnight`, body: 'One quick lesson keeps it alive. Bugsy is waiting!', icon: 'flame', c: 'var(--fire)', go: 'learn' },
+    { id: 'comeback', name: 'Win-back', when: 'Inactive for 2+ days', on: gap >= 2, title: `We missed you, ${S.name}!`, body: 'Bugsy saved your spot. Pick up where you left off.', icon: 'heart', c: 'var(--bad)', go: 'learn' },
+    { id: 'jobs', name: 'Job unlock nudge', when: 'Close to the top 10%', on: S.track !== 'explorer' && !rankOk(), title: `${pts} rating points to exclusive jobs`, body: `You're in the top ${topPct()}%. Win about ${Math.ceil(pts / 15)} ranked matches to unlock bespoke roles.`, icon: 'brief', c: 'var(--gem)', go: 'jobs' },
+    { id: 'jobsopen', name: 'New job matches', when: 'Ranked in the top 10%', on: S.track !== 'explorer' && rankOk(), title: '3 bespoke roles match your profile', body: 'Top-ranked coders get first access. Apply before they close.', icon: 'brief', c: 'var(--gem)', go: 'jobs' },
+    { id: 'boss', name: 'Boss unlocked', when: 'A unit boss is open', on: !!boss, title: boss ? `${BOTS[BOSS_FOR[S.track][boss.ui]].name} is waiting for you` : '', body: 'Beat the boss to open the next unit and win 30 gems.', icon: 'bolt', c: 'var(--pri)', go: 'learn' },
+    { id: 'quests', name: 'Quest reminder', when: 'Daily quests unfinished', on: t.lessons < 2, title: 'Your daily quests are half done', body: 'Finish 2 lessons today to claim the chest.', icon: 'target', c: 'var(--gold-d)', go: 'quests' },
+    { id: 'course', name: 'Course deadline', when: 'Stage: current learner', on: S.stage === 'learner', title: SAMPLE_COURSE.due, body: `${SAMPLE_COURSE.name} · ${SAMPLE_COURSE.module}`, icon: 'book', c: 'var(--pri)', go: 'home' },
+    { id: 'alumni', name: 'Alumni event', when: 'Stage: alumni', on: S.stage === 'alumni', title: 'Alumni meetup this Saturday', body: 'Meet alumni from your program in Bengaluru. RSVP in the app.', icon: 'user', c: 'var(--good)', go: 'home' },
+    { id: 'masterclass', name: 'Free masterclass', when: 'Stage: exploring', on: S.stage === 'new', title: 'Free masterclass: Python in 60 minutes', body: 'Taught by upGrad faculty. Save your seat.', icon: 'spark', c: 'var(--pri)', go: 'home' },
+  ];
+}
+function runClm() {
+  S.notifs = S.notifs || [];
+  const fresh = [];
+  clmRules().filter(r => r.on && r.title).forEach(r => {
+    const key = `${r.id}:${day()}:${S.track}`;
+    if (S.notifs.some(n => n.key === key)) return;
+    const n = { key, id: r.id, title: r.title, body: r.body, icon: r.icon, c: r.c, go: r.go, at: Date.now(), read: false };
+    S.notifs.unshift(n); fresh.push(n);
+  });
+  S.notifs = S.notifs.slice(0, 30);
+  S.lastSeen = Date.now(); save();
+  return fresh;
+}
+const unread = () => (S.notifs || []).filter(n => !n.read).length;
+function pushBanner(n) {
+  if (!n) return;
+  const b = document.createElement('button'); b.className = 'push';
+  b.innerHTML = `<span class="pushic">${mascot('happy', 34)}</span><span style="flex:1;min-width:0;text-align:left"><span class="row between"><b class="small" style="color:var(--mute)">CODE GAMES</b><span class="small mute">now</span></span><b style="display:block">${esc(n.title)}</b><span class="small" style="font-weight:700;color:var(--mute)">${esc(n.body)}</span></span>`;
+  app.appendChild(b);
+  setTimeout(() => { b.classList.add('show'); buzz(20); }, 1200);
+  const hide = () => { b.classList.remove('show'); setTimeout(() => b.remove(), 300); };
+  const t = setTimeout(hide, 6200);
+  b.onclick = () => { clearTimeout(t); n.read = true; save(); hide(); S.tab = TABS[n.go] ? n.go : 'home'; go(TABS[S.tab]); };
+  // also send a real browser notification if the learner turned push on
+  if (S.pushOn && 'Notification' in window && Notification.permission === 'granted') { try { new Notification(n.title, { body: n.body }); } catch (e) {} }
+}
+function inbox() {
+  const list = S.notifs || [];
+  app.innerHTML = `<div class="lhead"><button class="xbtn" id="x">${ic('x', 26)}</button><div class="h3" style="flex:1">Notifications</div><button class="b3 text" id="all" style="width:auto;padding:6px 8px">Mark all read</button></div>
+    <div class="scroll pad" style="padding-bottom:24px">
+      ${list.length ? list.map((n, i) => `<button class="li nrow ${n.read ? '' : 'unread'}" data-i="${i}"><span class="av" style="background:${n.c}">${ic(n.icon, 22)}</span><span style="flex:1;min-width:0"><b>${esc(n.title)}</b><div class="small mute" style="font-weight:700">${esc(n.body)}</div><div class="small mute">${ago(n.at)}</div></span>${n.read ? '' : '<i class="udot"></i>'}</button>`).join('') : `<div class="col center" style="padding:60px 0">${mascot('happy', 90)}<div class="h3">You're all caught up</div></div>`}
+      <div class="card col" style="gap:6px;margin-top:16px;background:var(--soft);border:0"><b>How these are chosen</b><div class="small mute" style="font-weight:700">Messages come from lifecycle rules (streaks, rank, bosses, course deadlines, alumni events) and are personalised to you. See them all in Profile → Lifecycle messages.</div></div>
+    </div>`;
+  $('#x').onclick = () => go(TABS[S.tab] || home);
+  $('#all').onclick = () => { list.forEach(n => n.read = true); save(); go(inbox); };
+  $$('[data-i]').forEach(b => b.onclick = () => { const n = list[+b.dataset.i]; n.read = true; save(); S.tab = TABS[n.go] ? n.go : 'home'; go(TABS[S.tab]); });
+}
+function ago(t) { const m = Math.round((Date.now() - t) / 6e4); return m < 1 ? 'Just now' : m < 60 ? `${m} min ago` : m < 1440 ? `${Math.round(m / 60)} h ago` : `${Math.round(m / 1440)} d ago`; }
+function clmScreen() {
+  const rules = clmRules();
+  app.innerHTML = `<div class="lhead"><button class="xbtn" id="x">${ic('x', 26)}</button><div class="h3" style="flex:1">Lifecycle messages</div></div>
+    <div class="scroll pad col" style="padding-bottom:24px">
+      <div class="mute" style="font-weight:700">The rules that decide which push and in-app messages you get right now. Change your stage or progress and they update.</div>
+      <div class="card" style="padding:0 14px">${rules.map(r => `<div class="li"><span class="av" style="background:${r.on ? r.c : 'var(--lock)'}">${ic(r.icon, 20)}</span><span style="flex:1;min-width:0"><b>${esc(r.name)}</b><div class="small mute" style="font-weight:700">Trigger: ${esc(r.when)}</div>${r.on && r.title ? `<div class="small" style="font-weight:800;margin-top:2px">“${esc(r.title)}”</div>` : ''}</span><span class="tag ${r.on ? 'pri' : ''}">${r.on ? 'ACTIVE' : 'IDLE'}</span></div>`).join('')}</div>
+      <button class="b3" id="sim">Simulate a push now</button>
+      <div class="small mute" style="font-weight:700;text-align:center">Prototype: in production, a CLM engine would choose timing, channel (push, WhatsApp, email) and copy for each learner.</div>
+    </div>`;
+  $('#x').onclick = () => go(profile);
+  $('#sim').onclick = () => { const r = rules.find(x => x.on && x.title); if (!r) return toast('No active rules right now'); go(home); pushBanner({ ...r, at: Date.now() }); };
+}
+
+/* ================= stage switcher ================= */
+function stageSheet() {
+  sheet(`<div class="h2" style="text-align:center">Learner stage</div><div class="mute small" style="font-weight:700;text-align:center">Demo switch: the Home feed and notifications change with the stage.</div>
+    ${Object.entries(STAGES).map(([k, s]) => `<button class="opt ${k === S.stage ? 'sel' : ''}" data-s="${k}"><span class="ico" style="background:${k === 'alumni' ? 'var(--good)' : k === 'learner' ? 'var(--pri)' : 'var(--fire)'}">${ic(s.icon, 24)}</span><span><b>${s.name}</b><span>${s.long}</span></span></button>`).join('')}`,
+    (b, c) => $$('[data-s]', b).forEach(x => x.onclick = () => { S.stage = x.dataset.s; save(); c(); go(TABS[S.tab] || home); toast(`Viewing as: ${STAGES[S.stage].name}`); }));
+}
+
+/* ================= Home feed ================= */
+function home() {
+  const fresh = runClm();
+  const st = S.stage || 'learner';
+  const nodes = nodeList(); const cur = nodes.find(n => n.open && n.kind === 'lesson');
+  const boss = nodes.find(n => n.kind === 'boss' && n.open && !n.done);
+  const t = today(); const hr = new Date().getHours();
+  const hello = hr < 12 ? 'Good morning' : hr < 17 ? 'Good afternoon' : 'Good evening';
+  const why = txt => `<div class="why4">${ic('spark', 14)} ${esc(txt)}</div>`;
+  const liked = id => S.likes && S.likes[id];
+  const actions = id => `<div class="pact"><button data-like="${id}" class="${liked(id) ? 'on' : ''}">${ic(liked(id) ? 'heart' : 'heartline', 22)} ${liked(id) ? 'Liked' : 'Like'}</button><button data-save="${id}">${ic('bookmark', 20)} ${S.saved && S.saved[id] ? 'Saved' : 'Save'}</button></div>`;
+  const post = (author, avatar, meta, body, id, reason) => `<article class="post">${reason ? why(reason) : ''}<div class="phead">${avatar}<div style="flex:1;min-width:0"><b>${author}</b><div class="small mute" style="font-weight:700">${meta}</div></div></div>${body}${id ? actions(id) : ''}</article>`;
+  const bugsyAv = `<span class="pav" style="background:#ffe4de">${mascot('happy', 34)}</span>`;
+  const ugAv = `<span class="pav" style="background:#ff0033;color:#fff;font-weight:900">uG</span>`;
+
+  // stories / ingress row: features and games we want to push
+  const stories = [
+    ...(st === 'alumni' ? [['alumni', 'Alumni', 'user', 'var(--good)', true]] : []),
+    ...(st === 'learner' ? [['course', 'My course', 'book', 'var(--pri)', true]] : []),
+    ['quests', 'Quests', 'target', 'var(--gold-d)', t.lessons < 2],
+    ['swipe', 'Swipe Rush', 'check', 'var(--pri)', true],
+    ['bug', 'Bug Hunt', 'x', 'var(--bad)', true],
+    ...(boss ? [['boss', 'Boss', 'bolt', '#2d2f45', true]] : []),
+    ...(S.track !== 'explorer' ? [['jobs', 'Jobs', 'brief', 'var(--gem)', !rankOk()]] : []),
+    ['league', 'League', 'shield', '#e09a5a', false],
+  ];
+
+  const cards = [];
+  if (cur) cards.push(post('Bugsy', bugsyAv, 'Your learning path', `<div class="pbody"><div class="h3">Continue: ${esc(cur.l.title)}</div><div class="mute small" style="font-weight:700">${esc(cur.u.title)} · lesson ${cur.li + 1} of ${cur.u.lessons.length}</div><button class="b3" data-go="lesson" style="margin-top:12px">Continue +15 XP</button></div>`, null, 'Picks up where you left off'));
+  if (st === 'learner') cards.push(post('upGrad', ugAv, 'Your program', `<div class="pbody"><div class="row between"><div class="h3">${esc(SAMPLE_COURSE.name)}</div></div><div class="mute small" style="font-weight:700">${esc(SAMPLE_COURSE.module)} · ${esc(SAMPLE_COURSE.due)}</div><div class="qbar" style="margin:10px 0"><i style="width:${SAMPLE_COURSE.pct}%;background:var(--pri)"></i><span style="color:#fff">${SAMPLE_COURSE.pct}% complete</span></div><button class="b3 ghost" data-go="course">Open my course</button></div>`, null, 'Because you are a current learner'));
+  if (st === 'alumni') cards.push(post('Alumni network', `<span class="pav" style="background:var(--good);color:#fff">${ic('user', 20)}</span>`, 'Only for alumni', `<div class="pbody"><div class="h3">Alumni meetup · Bengaluru</div><div class="mute small" style="font-weight:700">Saturday, 6 pm · Meet alumni from your program (sample event)</div><div class="row" style="margin-top:12px;gap:8px"><button class="b3" data-go="rsvp">RSVP</button><button class="b3 ghost" data-go="referral">Refer a friend</button></div></div>`, null, 'Because you are an upGrad alumnus'));
+  if (st === 'new') cards.push(post('upGrad', ugAv, 'Free for you', `<div class="pbody"><div class="h3">Free masterclass: Python in 60 minutes</div><div class="mute small" style="font-weight:700">Live with upGrad faculty · Saturday 11 am (sample)</div><button class="b3" data-go="masterclass" style="margin-top:12px">Save my seat</button><a class="b3 text" href="https://www.upgrad.com/" target="_blank" rel="noopener" style="margin-top:6px">Explore upGrad programs</a></div>`, null, 'Because you are exploring'));
+  cards.push(post('upGrad', ugAv, 'YouTube · latest uploads', `<div class="video" id="ytv"><button class="vposter" data-go="yt"><span class="vplay">${ic('play', 34)}</span><b>Latest from upGrad</b><span>Tap to play the newest videos from upGrad's YouTube channel</span></button></div><div class="pbody" style="padding-top:10px"><a class="small" style="font-weight:800;color:var(--pri)" href="https://www.youtube.com/channel/${UPGRAD_SOCIAL.youtubeChannel}" target="_blank" rel="noopener">Open the channel on YouTube</a></div>`, 'yt1'));
+  cards.push(post('Bugsy', bugsyAv, 'Arcade · new challenge', `<div class="pbody"><div class="h3">Can you squash 5 bugs in 2 minutes?</div><div class="mute small" style="font-weight:700">Your best: ${S.best[bestKey('bug')] || 0}/5</div><div class="gamecard" style="--c:#ffe4de">${mascot('happy', 70)}<div class="blines" style="flex:1;font-size:12px"><div class="bl" style="font-size:12px"><span class="n">1</span>total = 0</div><div class="bl wrong" style="font-size:12px"><span class="n">2</span>for n in nums: total = n</div></div></div><button class="b3" data-go="bug">Play Bug Hunt</button></div>`, 'bug1', 'Debugging is a top skill in interviews'));
+  if (boss) { const B = BOTS[BOSS_FOR[S.track][boss.ui]]; cards.push(post(B.name, `<span class="pav" style="background:#2d2f45">${monster('happy', 34, B)}</span>`, 'Boss battle', `<div class="pbody"><div class="h3">“Think you can beat me?”</div><div class="mute small" style="font-weight:700">Beat ${B.name} to open ${esc(boss.u.title)}'s next unit and win 30 gems.</div><button class="b3" data-go="boss" style="margin-top:12px;background:#2d2f45;box-shadow:0 4px 0 #15172a">Fight ${B.name}</button></div>`, null, 'A boss is unlocked on your path')); }
+  cards.push(post('Bugsy', bugsyAv, 'Tip of the day', `<div class="pbody"><div class="h3">${S.track === 'explorer' ? 'Loops save steps' : 'Use enumerate() instead of range(len())'}</div>${S.track === 'explorer' ? codeBlock(['Repeat 4 ×', '    Forward'], null, true) : codeBlock(['for i, name in enumerate(names):', '    print(i, name)'])}<div class="mute small" style="font-weight:700;margin-top:8px">${S.track === 'explorer' ? 'One loop block can replace four Forward blocks.' : 'You get the index and the item together, with less code.'}</div></div>`, 'tip1'));
+  if (S.track !== 'explorer') cards.push(post('Jobs', `<span class="pav" style="background:var(--gem);color:#fff">${ic('brief', 20)}</span>`, 'Opportunities', `<div class="pbody"><div class="h3">${rankOk() ? '3 bespoke roles are open to you' : `Top ${RANK_GOAL}% coders get bespoke job offers`}</div><div class="mute small" style="font-weight:700">${rankOk() ? 'You are in the top 10%. Apply before they close.' : `You're in the top ${topPct()}%. ${Math.max(0, 1300 - S.rating)} rating points to go.`}</div><div class="qbar" style="margin:10px 0"><i style="width:${Math.min(100, (60 - topPct()) / (60 - RANK_GOAL) * 100)}%;background:var(--gem)"></i><span style="color:#fff">Top ${topPct()}%</span></div><button class="b3 ghost" data-go="jobs">See jobs</button></div>`, null, 'Ranked learners unlock bespoke roles'));
+  cards.push(post('Daily quests', `<span class="pav" style="background:var(--gold);color:#6b5000">${ic('target', 20)}</span>`, `${[t.xp >= S.goal * 3, t.lessons >= 2, t.wins >= 1, t.perfect >= 1].filter(Boolean).length} of 4 done`, `<div class="pbody"><div class="qbar"><i style="width:${Math.min(100, t.xp / (S.goal * 3) * 100)}%"></i><span>${Math.min(t.xp, S.goal * 3)} / ${S.goal * 3} XP today</span></div><button class="b3 ghost" data-go="quests" style="margin-top:12px">Open quests</button></div>`));
+  cards.push(post('upGrad', ugAv, 'Follow us', `<div class="pbody"><div class="mute small" style="font-weight:700;margin-bottom:10px">Career tips, learner stories and live sessions on upGrad's channels.</div><div class="socials">${UPGRAD_SOCIAL.links.map(([n, u, c]) => `<a href="${u}" target="_blank" rel="noopener" style="--c:${c}">${n}</a>`).join('')}</div></div>`));
+
+  app.innerHTML = `${topbar()}<div class="scroll" id="feed">
+    <div class="pad" style="padding-top:14px"><div class="row between"><div><div class="mute small" style="font-weight:800">${hello}</div><div class="h2">${esc(S.name)}</div></div><button class="tag pri" id="stg" style="font-size:12px;padding:6px 10px">${esc(STAGES[st].name)} ▾</button></div></div>
+    <div class="stories">${stories.map(([k, l, i, c, dot]) => `<button class="story" data-go="${k}"><span class="ring ${dot ? 'new' : ''}"><span style="background:${c}">${ic(i, 26)}</span></span>${l}</button>`).join('')}</div>
+    <div class="feed pad">${cards.join('')}<div class="col center" style="padding:16px 0 30px">${mascot('happy', 70)}<div class="mute small" style="font-weight:800">You're all caught up</div></div></div>
+  </div>${nav('home')}`;
+  bindNav();
+  $('#stg').onclick = stageSheet;
+  const goMap = {
+    lesson: () => cur && (S.hearts <= 0 ? outOfHearts() : go(lesson, cur.ui, cur.li)),
+    quests: () => go(quests), league: () => go(league), jobs: () => { S.tab = 'jobs'; go(jobs); },
+    swipe: () => go(swipeRush), bug: () => go(bugHunt), boss: () => boss && go(bossFight, boss.ui),
+    course: () => toast('Opens your course in the upGrad learning app'), masterclass: () => toast('Seat saved (demo)'),
+    alumni: () => toast('Alumni network opens here (demo)'), rsvp: () => toast("RSVP saved (demo)"), referral: () => toast('Referral link copied (demo)'),
+    yt: () => { $('#ytv').innerHTML = `<iframe src="https://www.youtube-nocookie.com/embed/videoseries?list=UU${UPGRAD_SOCIAL.youtubeChannel.slice(2)}&autoplay=1" title="upGrad on YouTube" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe>`; },
+  };
+  $$('[data-go]').forEach(b => b.onclick = () => { sfx.tap(); (goMap[b.dataset.go] || (() => {}))(); });
+  $$('[data-like]').forEach(b => b.onclick = () => { S.likes = S.likes || {}; const id = b.dataset.like; S.likes[id] = !S.likes[id]; save(); b.classList.toggle('on', S.likes[id]); b.innerHTML = `${ic(S.likes[id] ? 'heart' : 'heartline', 22)} ${S.likes[id] ? 'Liked' : 'Like'}`; if (S.likes[id]) buzz(10); });
+  $$('[data-save]').forEach(b => b.onclick = () => { S.saved = S.saved || {}; const id = b.dataset.save; S.saved[id] = !S.saved[id]; save(); b.innerHTML = `${ic('bookmark', 20)} ${S.saved[id] ? 'Saved' : 'Save'}`; toast(S.saved[id] ? 'Saved to your profile' : 'Removed'); });
+  if (fresh.length) pushBanner(fresh[0]);
+}
+
+/* ================= Jobs ================= */
+function jobs() {
+  const kid = S.track === 'explorer';
+  const ok = rankOk(), st = S.stage || 'learner';
+  const pts = Math.max(0, 1300 - S.rating);
+  const applied = S.applied || {};
+  const visible = JOBS.filter(j => j.tier !== 'alumni' || st === 'alumni');
+  const jobCard = (j, i) => {
+    const locked = j.tier === 'exclusive' && !ok;
+    return `<div class="card col job ${locked ? 'locked' : ''}" style="gap:8px">
+      <div class="row" style="align-items:flex-start"><span class="av" style="background:${AV_COLORS[i % AV_COLORS.length]};border-radius:12px">${esc(j.co[0])}</span><div style="flex:1;min-width:0"><b style="font-size:16px">${esc(j.role)}</b><div class="small mute" style="font-weight:700">${esc(j.co)} · ${esc(j.loc)}</div></div>${j.tier === 'exclusive' ? `<span class="tag pri">${locked ? 'TOP 10%' : 'BESPOKE'}</span>` : j.tier === 'alumni' ? '<span class="tag" style="background:var(--good-l);color:var(--good-d)">ALUMNI</span>' : ''}</div>
+      <div class="row" style="flex-wrap:wrap;gap:6px">${j.skills.map(s => `<span class="tag">${esc(s)}</span>`).join('')}<span class="spacer"></span><b class="small">${esc(j.pay)}</b></div>
+      ${locked ? `<div class="small" style="font-weight:800;color:var(--pri-d)">${ic('lock', 14)} Unlocks at top ${RANK_GOAL}% · ${pts} rating points to go</div>` : `<button class="b3 ${applied[j.role] ? 'ghost' : ''}" data-apply="${i}" ${applied[j.role] ? 'disabled' : ''}>${applied[j.role] ? 'Interest sent' : 'Apply with my profile'}</button>`}
+    </div>`;
+  };
+  app.innerHTML = `${topbar()}<div class="scroll pad col" style="padding-top:16px;padding-bottom:24px">
+    ${kid ? `<div class="card col center" style="gap:8px">${mascot('happy', 90)}<div class="h2">Careers come later</div><div class="mute" style="font-weight:700">Jobs open up on the Builder and Pro tracks. For now, keep building your coding superpowers!</div></div>` : `
+    <div class="card" style="background:var(--gem);border:0;color:#fff;box-shadow:0 5px 0 #1782d6">
+      <div style="font-size:12px;font-weight:900;letter-spacing:.08em;opacity:.9">YOUR RANK</div>
+      <div class="row between" style="align-items:flex-end"><div class="h1" style="color:#fff">Top ${topPct()}%</div><div style="text-align:right;font-weight:800">Rating ${fmt(S.rating)}<br>Job-ready ${jobReady()}/100</div></div>
+      <div class="qbar" style="margin:10px 0 6px;background:rgba(255,255,255,.3)"><i style="width:${Math.min(100, (60 - topPct()) / (60 - RANK_GOAL) * 100)}%;background:#fff"></i></div>
+      <div style="font-weight:800;font-size:14px">${ok ? 'You have unlocked bespoke job opportunities.' : `Reach the top ${RANK_GOAL}% to unlock bespoke roles: ${pts} rating points, about ${Math.ceil(pts / 15)} ranked wins.`}</div>
+      <div class="row" style="gap:8px;margin-top:12px">${ok ? '' : '<button class="b3 white" id="climb">Play ranked</button>'}<button class="b3 white" id="lg" style="${ok ? '' : 'background:rgba(255,255,255,.2);color:#fff;box-shadow:none'}">Leaderboard</button></div>
+    </div>
+    <div class="h3">Get interview-ready</div>
+    <div class="arc">
+      <button class="press arcard" id="g-int" style="--c:#efeaff"><div class="art">${ic('mic', 44, 'var(--pri)')}</div><div class="tx"><b>AI mock interview</b><span>${(INTERVIEW[S.track] || []).length} questions · instant feedback</span>${S.interview ? `<span class="tag pri" style="margin-top:6px;align-self:flex-start">LAST ${S.interview.score}%</span>` : ''}</div></button>
+      <button class="press arcard" id="g-test" style="--c:#ddf8e8"><div class="art">${ic('target', 44, 'var(--good)')}</div><div class="tx"><b>AI skill test</b><span>Adapts to your level</span>${S.test ? `<span class="tag" style="margin-top:6px;align-self:flex-start;background:var(--good-l);color:var(--good-d)">${esc(S.test.level.toUpperCase())}</span>` : ''}</div></button>
+    </div>
+    <div class="row between"><div class="h3">Jobs for you</div><span class="mute small" style="font-weight:800">${visible.length} roles · sample</span></div>
+    ${visible.map(jobCard).join('')}
+    <div class="mute small" style="font-weight:700;text-align:center">Sample companies and roles for this prototype.</div>`}
+  </div>${nav('jobs')}`;
+  bindNav();
+  if (kid) return;
+  if ($('#climb')) $('#climb').onclick = () => go(matchmaking);
+  $('#lg').onclick = () => go(league);
+  $('#g-int').onclick = () => go(interview);
+  $('#g-test').onclick = () => go(skillTest);
+  $$('[data-apply]').forEach(b => b.onclick = () => {
+    const j = visible[+b.dataset.apply];
+    sheet(`<div class="col center"><span class="av" style="width:60px;height:60px;border-radius:16px;font-size:24px;background:var(--gem)">${esc(j.co[0])}</span><div class="h2">${esc(j.role)}</div><div class="mute" style="font-weight:700">${esc(j.co)} will see your rank (top ${topPct()}%), job-ready score (${jobReady()}/100)${S.interview ? `, mock interview (${S.interview.score}%)` : ''} and skills.</div></div><button class="b3" data-y>Send my profile</button><button class="b3 text" data-n>Cancel</button>`,
+      (sb, c) => { $('[data-n]', sb).onclick = c; $('[data-y]', sb).onclick = () => { S.applied = { ...(S.applied || {}), [j.role]: true }; save(); c(); sfx.win(); go(jobs); toast('Interest sent (demo)'); }; });
+  });
+}
+
+/* ================= AI mock interview ================= */
+function interview() {
+  const qs = INTERVIEW[S.track] || INTERVIEW.builder;
+  const res = []; let i = 0;
+  app.innerHTML = `<div class="lhead"><button class="xbtn" id="x">${ic('x', 26)}</button><div style="flex:1"><b>AI mock interview</b><div class="small mute" style="font-weight:700" id="qn">Question 1 of ${qs.length}</div></div><span class="aiav">${ic('spark', 20)}</span></div>
+    <div class="scroll pad chat" id="chat"></div>
+    <div class="foot" id="foot"><textarea id="ans" rows="3" placeholder="Type your answer…"></textarea><div class="row" style="gap:10px"><button class="b3 ghost" id="skip" style="flex:1">Skip</button><button class="b3" id="send" style="flex:2" disabled>Send answer</button></div></div>`;
+  const chat = $('#chat'), ans = $('#ans');
+  const add = (who, html) => { const d = document.createElement('div'); d.className = `msg ${who}`; d.innerHTML = html; chat.appendChild(d); chat.scrollTop = chat.scrollHeight; return d; };
+  const typing = async ms => { const d = add('ai', '<span class="dots"><i></i><i></i><i></i></span>'); await wait(ms); d.remove(); };
+  const ask = async () => { await typing(700); add('ai', `<b>Q${i + 1}.</b> ${esc(qs[i].q)}`); $('#qn').textContent = `Question ${i + 1} of ${qs.length}`; ans.disabled = false; ans.focus({ preventScroll: true }); };
+  const grade = (q, text) => {
+    const low = text.toLowerCase(), words = text.trim().split(/\s+/).filter(Boolean).length;
+    const hits = q.keys.filter(k => low.includes(k)), miss = q.keys.filter(k => !low.includes(k));
+    const score = text.trim() ? Math.max(1, Math.min(5, 1 + hits.length + (words >= 25 ? 1 : 0))) : 0;
+    const tips = [];
+    if (hits.length) tips.push(`Good: you covered ${hits.slice(0, 3).map(h => `“${h}”`).join(', ')}.`);
+    if (miss.length) tips.push(`To strengthen it, also mention ${miss.slice(0, 2).map(h => `“${h}”`).join(' and ')}.`);
+    if (words && words < 15) tips.push('Aim for 3–4 sentences with a concrete example.');
+    return { score, tips, words, hits };
+  };
+  const answer = async text => {
+    ans.disabled = true; $('#send').disabled = true;
+    if (text) add('me', esc(text)); else add('me', '<i>Skipped</i>');
+    ans.value = '';
+    const g = grade(qs[i], text); res.push({ q: qs[i].q, ...g });
+    await typing(900);
+    add('ai', `<div class="stars">${[1, 2, 3, 4, 5].map(k => ic('star', 16, k <= g.score ? 'var(--gold)' : '#d2d4e0')).join('')}</div>${text ? g.tips.map(esc).join('<br>') : 'No problem. In a real interview, try to say something, even a partial answer.'}`);
+    i++;
+    if (i < qs.length) ask(); else { await wait(900); report(); }
+  };
+  const report = () => {
+    const overall = Math.round(res.reduce((a, r) => a + r.score, 0) / (res.length * 5) * 100);
+    S.interview = { score: overall, at: Date.now() }; addXp(20); markToday(); save();
+    const strong = res.filter(r => r.score >= 4), weak = res.filter(r => r.score <= 2);
+    app.innerHTML = `<div class="scroll pad col" style="padding-top:28px;padding-bottom:16px;gap:16px">
+        <div class="col center" style="gap:6px"><span class="aiav big">${ic('spark', 40)}</span><div class="h1">${overall}% interview score</div><div class="mute" style="font-weight:800">${overall >= 70 ? 'Interview-ready. Nice work!' : overall >= 40 ? 'Getting there. A few answers need more depth.' : 'Keep practising. Use the tips below.'}</div></div>
+        <div class="card col" style="gap:0">${res.map((r, k) => `<div class="rrow"><span class="rn">${k + 1}</span><div style="flex:1;min-width:0"><b class="small">${esc(r.q)}</b><div class="qbar" style="height:10px;margin-top:6px"><i style="width:${r.score * 20}%;background:${r.score >= 4 ? 'var(--good)' : r.score >= 3 ? 'var(--gold)' : 'var(--bad)'}"></i></div></div><b>${r.score}/5</b></div>`).join('')}</div>
+        <div class="rep good"><div class="rh">${ic('check', 18)} Strong answers</div>${strong.length ? strong.map(r => `<div class="ri"><b>${esc(r.q)}</b><span>${esc(r.tips[0] || '')}</span></div>`).join('') : '<div class="ri"><span>None yet. Add concrete examples and key terms.</span></div>'}</div>
+        <div class="rep bad"><div class="rh">${ic('target', 18)} Work on</div>${weak.length ? weak.map(r => `<div class="ri"><b>${esc(r.q)}</b><span>${esc(r.tips.find(t => t.startsWith('To')) || 'Give a fuller answer with an example.')}</span></div>`).join('') : '<div class="ri"><span>No weak answers. Try the Pro track questions next!</span></div>'}</div>
+        <div class="mute small" style="font-weight:700;text-align:center">Prototype: feedback is rule-based. In production an AI model would score answers and follow up.</div>
+      </div><div class="foot" style="border:0"><button class="b3" id="again">Retake interview</button><button class="b3 text" id="done">Back to Jobs</button></div>`;
+    $('#again').onclick = () => go(interview);
+    $('#done').onclick = () => { S.tab = 'jobs'; go(jobs); };
+  };
+  ans.oninput = () => { $('#send').disabled = !ans.value.trim(); };
+  $('#send').onclick = () => answer(ans.value.trim());
+  $('#skip').onclick = () => answer('');
+  $('#x').onclick = () => { S.tab = 'jobs'; go(jobs); };
+  (async () => { await typing(500); add('ai', `Hi ${esc(S.name)}, I'm your AI interviewer. I'll ask ${qs.length} questions for a ${S.track === 'pro' ? 'software engineer' : 'junior developer'} role and give feedback after each answer. Ready?`); ask(); })();
+}
+
+/* ================= AI adaptive skill test ================= */
+function skillTest() {
+  const us = units(), pools = us.map(u => shuffle(u.lessons.flatMap(l => l.ex)));
+  const total = S.track === 'explorer' ? 6 : 8;
+  let lvl = Math.floor(us.length / 2), n = 0, ctl; const log = [];
+  app.innerHTML = `<div class="lhead"><button class="xbtn" id="x">${ic('x', 26)}</button><div class="bar"><i id="pb" style="width:0%;background:var(--pri)"></i></div><span class="tag pri" id="lv"></span></div>
+    <div class="scroll" id="body"></div><div class="foot" id="foot"></div>`;
+  const body = $('#body'), foot = $('#foot');
+  const next = () => {
+    if (n >= total) return done();
+    const pool = pools[lvl].length ? pools[lvl] : (pools[lvl] = shuffle(us[lvl].lessons.flatMap(l => l.ex)));
+    const ex = pool.pop();
+    $('#lv').textContent = `LEVEL ${lvl + 1}/${us.length}`;
+    foot.className = 'foot'; foot.innerHTML = `<button class="b3 good" id="chk" disabled>Check</button>`; body.scrollTop = 0;
+    ctl = mount(body, ex, ok => { const c = $('#chk'); if (c) c.disabled = !ok; });
+    body.querySelector('.ex').insertAdjacentHTML('afterbegin', `<div class="tag" style="align-self:flex-start">${esc(us[lvl].title.toUpperCase())} · QUESTION ${n + 1} OF ${total}</div>`);
+    $('#chk').onclick = async () => {
+      $('#chk').disabled = true; const ok = await ctl.check();
+      log.push({ lvl, ok, unit: us[lvl].title, type: ex.type }); n++;
+      $('#pb').style.width = `${n / total * 100}%`;
+      ok ? sfx.good() : sfx.bad();
+      const from = lvl; lvl = ok ? Math.min(us.length - 1, lvl + 1) : Math.max(0, lvl - 1);
+      foot.className = `foot ${ok ? 'good' : 'bad'}`;
+      foot.innerHTML = `<div class="fmsg"><span class="ic">${ic(ok ? 'check' : 'x', 24, ok ? 'var(--good)' : 'var(--bad)')}</span><div style="min-width:0"><div class="t">${ok ? 'Correct' : 'Not quite'}</div><div class="sub">${lvl > from ? 'Next question is harder.' : lvl < from ? 'Next question is a bit easier.' : 'Staying at this level.'}</div></div></div><button class="b3 ${ok ? 'good' : 'bad'}" id="cont">Continue</button>`;
+      $('#cont').onclick = next;
+    };
+  };
+  const done = () => {
+    const pts = log.reduce((a, l) => a + (l.ok ? l.lvl + 1 : 0), 0), max = log.reduce((a, l) => a + l.lvl + 1, 0);
+    const pct = Math.round(pts / Math.max(1, max) * 100), top = Math.max(...log.filter(l => l.ok).map(l => l.lvl), -1);
+    const level = top >= us.length - 1 && pct >= 60 ? 'Advanced' : top >= 1 || pct >= 50 ? 'Intermediate' : 'Beginner';
+    S.test = { level, pct, at: Date.now() }; addXp(25); markToday(); save();
+    const by = us.map((u, k) => ({ u: u.title, a: log.filter(l => l.lvl === k).length, c: log.filter(l => l.lvl === k && l.ok).length }));
+    app.innerHTML = `<div class="scroll pad col" style="padding-top:28px;padding-bottom:16px;gap:16px">
+        <div class="col center" style="gap:6px">${mascot(level === 'Beginner' ? 'happy' : 'cheer', 110)}<div class="h1">${level}</div><div class="mute" style="font-weight:800">${pct}% weighted score · ${log.filter(l => l.ok).length}/${log.length} correct</div></div>
+        <div class="card col" style="gap:0"><div class="h3" style="margin-bottom:6px">By topic</div>${by.map(b => `<div class="rrow"><div style="flex:1"><b>${esc(b.u)}</b><div class="qbar" style="height:10px;margin-top:6px"><i style="width:${b.a ? b.c / b.a * 100 : 0}%;background:${b.a && b.c / b.a >= .6 ? 'var(--good)' : 'var(--bad)'}"></i></div></div><span class="small mute" style="font-weight:800">${b.a ? `${b.c}/${b.a}` : 'not tested'}</span></div>`).join('')}</div>
+        <div class="card row" style="background:var(--soft);border:0">${ic('brief', 28, 'var(--gem)')}<div><b>Job-ready score: ${jobReady()}/100</b><div class="small mute" style="font-weight:700">Your test result now shows on job applications.</div></div></div>
+        <div class="mute small" style="font-weight:700;text-align:center">Prototype: difficulty adapts with simple rules. In production an AI model would pick questions.</div>
+      </div><div class="foot" style="border:0"><button class="b3" id="ok">Back to Jobs</button></div>`;
+    $('#ok').onclick = () => { S.tab = S.track === 'explorer' ? 'home' : 'jobs'; go(TABS[S.tab]); };
+  };
+  $('#x').onclick = () => go(TABS[S.tab] || home);
+  next();
+}
+
+const TABS = { home, learn, battle, jobs, quests, league, profile };
+go(S.track ? (TABS[S.tab] || home) : onboard);
 })();
