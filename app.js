@@ -1751,6 +1751,7 @@ function home() {
   app.innerHTML = `${topbar()}<div class="scroll" id="feed">
     <div class="pad">${tabHead('Home', 'What’s happening', `<button class="tag pri" id="stg" style="font-size:12px;padding:6px 10px">${esc(STAGES[st].name)} ▾</button>`)}</div>
     <div class="stories">${stories.map(([k, l, i, c, dot]) => `<button class="story" data-go="${k}"><span class="ring ${dot ? 'new' : ''}"><span style="background:${c}">${ic(i, 26)}</span></span>${l}</button>`).join('')}</div>
+    ${perksRow()}
     <div class="pad col" style="padding-top:8px;padding-bottom:28px">
       ${secHead('Daily challenge', `One match a day to keep the ${streak()}-day streak`)}
       <div class="card daily ${dd ? 'done' : ''}">
@@ -1783,6 +1784,7 @@ function home() {
     lesson: () => cur && (S.hearts <= 0 ? outOfHearts() : go(lesson, cur.ui, cur.li)),
     dailyplay: () => go(vsIntro, recBot(), null, { kind: 'daily', label: 'Daily challenge' }),
     daily: () => dd ? toast('Done for today. Come back tomorrow!') : go(vsIntro, recBot(), null, { kind: 'daily', label: 'Daily challenge' }),
+    'perk-agent': () => openJobAgent(), 'perk-iv': () => go(interviewHub, null), 'perk-ev': () => go(eventsScreen), plans: () => go(plansScreen),
     chal: () => go(challenges), events: () => go(eventsScreen), event: () => go(eventDetail, $('[data-go=event]').dataset.eid), tour: () => go(tournaments), reels: () => go(reelViewer, 0), jobs: () => { S.tab = 'jobs'; go(jobs); },
     course: () => openCourses('swdev'), resume: () => { const cs = courseStats('swdev'); cs.next ? go(courseItem, 'swdev', cs.next.mi, cs.next.ii) : openCourses('swdev'); },
     rsvp: () => toast('RSVP saved (demo)'), referral: () => toast('Referral link copied (demo)'),
@@ -2031,19 +2033,14 @@ function jobs() {
     ${tabHead('Jobs', 'Use the skill')}
     <div class="card" style="background:var(--gem);border:0;color:#fff;box-shadow:0 5px 0 #1782d6"><div class="row between" style="align-items:flex-end"><div><div style="font-size:12px;font-weight:900;letter-spacing:.08em;opacity:.9">YOUR RANK · ${esc(L.toUpperCase())}</div><div class="h1" style="color:#fff">Top ${topPct()}%</div></div><div style="text-align:right;font-weight:800">Rating ${fmt(S.rating)}<br>Job-ready ${jobReady()}/100</div></div>
       <div style="font-weight:800;font-size:14px;margin-top:8px">${ok ? 'Bespoke roles are unlocked for you.' : `Top ${RANK_GOAL}% unlocks bespoke roles: ${pts} rating points to go.`}</div></div>
-    <button class="card row jagent" id="jagent"><span class="crownbig sm">${ic('spark', 22)}</span><div style="flex:1;min-width:0;text-align:left"><b style="font-size:17px">Job Agent ${isPlus() ? '' : plusTag}</b><div class="small" style="font-weight:800;color:var(--mute)">${S.agent && S.agent.setup ? `${S.agent.active ? 'Active' : 'Paused'} · ${S.agent.apps.length} applied${S.agent.queue.length ? ` · ${S.agent.queue.length} waiting for you` : ''}` : 'Tell it what you want. It applies to matching jobs for you.'}</div></div><span class="chev">›</span></button>
+    ${secHead('Your career tools', isPlus() ? 'Included in your Plus plan' : 'Try them free for 7 days with Plus', isPlus() ? '' : plusTag)}
+    <div class="ptools">${toolTiles()}</div>
     ${secHead('Job search', `Roles from Internshala matched to your skills and rating`)}
     ${visible.map((j, i) => { const locked = j.tier === 'exclusive' && !ok; return `<div class="card col job ${locked ? 'locked' : ''}" style="gap:8px"><div class="row" style="align-items:flex-start"><span class="av" style="background:${AV_COLORS[i % AV_COLORS.length]};border-radius:12px">${esc(j.co[0])}</span><div style="flex:1;min-width:0"><b style="font-size:16px">${esc(j.role)}</b><div class="small mute" style="font-weight:700">${esc(j.co)} · ${esc(j.loc)}</div></div><span class="match" style="--m:${j.m}">${j.m}%<small>match</small></span></div>
       <div class="row" style="flex-wrap:wrap;gap:6px">${j.skills.map(s => `<span class="tag">${esc(s)}</span>`).join('')}${j.tier === 'exclusive' ? `<span class="tag pri">${locked ? 'TOP 10%' : 'BESPOKE'}</span>` : ''}<span class="spacer"></span><b class="small">${esc(j.pay)}</b></div>
       ${locked ? `<div class="small" style="font-weight:800;color:var(--pri-d)">${ic('lock', 14)} Unlocks at top ${RANK_GOAL}%</div>` : `<div class="row" style="gap:8px"><button class="b3 ${applied[j.role] ? 'ghost' : ''}" data-apply="${i}" ${applied[j.role] ? 'disabled' : ''} style="flex:2">${applied[j.role] ? 'Applied' : 'Apply'}</button><button class="b3 ghost" data-mock="${i}" style="flex:1">Mock interview</button></div>`}</div>`; }).join('')}
     <div class="small mute" style="font-weight:700;text-align:center">Sample listings shown as Internshala roles for this prototype.</div>
-    ${secHead('Resume builder', 'Built from your profile and badges')}
-    <button class="press li" id="resume" style="padding:12px 14px;border-top-width:2px"><span class="av" style="background:var(--pri);border-radius:12px">${ic('book', 22)}</span><span style="flex:1"><b style="font-size:16px">Your resume</b><div class="small mute" style="font-weight:700">Skills, ratings, badges and courses, ready to download</div></span><span class="chev">›</span></button>
-    ${secHead('AI mock interviews', 'Practise for the roles you apply to')}
-    <div class="arc"><button class="press arcard" id="g-int" style="--c:#efeaff"><div class="art">${ic('mic', 40, 'var(--pri)')}</div><div class="tx"><b>AI mock interviews</b><span>Technical, stress, culture-fit and persona rounds</span></div></button>
-      <button class="press arcard" id="g-test" style="--c:#ddf8e8"><div class="art">${ic('target', 40, 'var(--good)')}</div><div class="tx"><b>AI skill test ${isPlus() ? '' : plusTag}</b><span>${S.test ? esc(S.test.level) : 'Adapts to your level'}</span></div></button></div>
-    ${secHead('Networking events', 'Meet recruiters, founders and engineers')}
-    <button class="press li" id="evs" style="padding:12px 14px;border-top-width:2px"><span class="av" style="background:#e2a300;border-radius:12px">${ic('user', 22)}</span><span style="flex:1"><b style="font-size:16px">Exclusive events across India ${isPlus() ? '' : plusTag}</b><div class="small mute" style="font-weight:700">${EVENTS.length} upcoming · hiring mixers, meetups, hackathons${Object.keys(S.rsvp || {}).length ? ` · ${Object.keys(S.rsvp).length} RSVP'd` : ''}</div></span><span class="chev">›</span></button>
+    <button class="press li" id="g-test" style="padding:12px 14px;border-top-width:2px"><span class="av" style="background:var(--good);border-radius:12px">${ic('target', 22)}</span><span style="flex:1"><b style="font-size:16px">AI skill test ${isPlus() ? '' : plusTag}</b><div class="small mute" style="font-weight:700">${S.test ? esc(S.test.level) : 'Find your exact level'}</div></span><span class="chev">›</span></button>
     ${secHead('Go deeper with upGrad', 'Programmes matched to your skills')}
     ${progs.map(c => `<div class="card col" style="gap:8px"><div class="row" style="gap:12px"><span class="cic" style="background:${c.color}">${ic('book', 22)}</span><div style="flex:1;min-width:0"><b>${esc(c.name)}</b><div class="small mute" style="font-weight:700">${esc(c.dur)} · ${esc(c.mode)}</div></div></div><div class="small" style="font-weight:800;color:var(--pri-d)">${ic('spark', 14)} ${gaps.length ? `Covers your gap in ${esc(gaps[0])}` : `Matches your ${esc(L)} skills`}</div><div class="row" style="gap:8px"><button class="b3" data-lead="${c.id}" style="flex:2">Talk to a counsellor</button><button class="b3 ghost" data-prog="${c.id}" style="flex:1">Details</button></div></div>`).join('')}
   </div>${nav('jobs')}`;
@@ -2536,6 +2533,27 @@ function ticket(e) {
     });
 }
 
+/* ================= Plus tools: shared tiles for Jobs and Home ================= */
+function toolStatus() {
+  const ag = S.agent, next = EVENTS.filter(e => (S.rsvp || {})[e.id]).sort((x, y) => x.day - y.day)[0] || EVENTS.slice().sort((x, y) => x.day - y.day)[0], d = evDate(next);
+  return {
+    agent: ag && ag.setup ? `${ag.active ? 'Active' : 'Paused'} · ${ag.apps.length} applied${ag.queue.length ? ` · ${ag.queue.length} to review` : ''}` : 'Applies to jobs for you',
+    iv: (S.ivBest && Object.keys(S.ivBest).length) ? `Best ${Math.max(...Object.values(S.ivBest))}% · 4 round types` : 'Stress, culture, persona and technical',
+    ev: `${(S.rsvp || {})[next.id] ? 'Going' : 'Next'}: ${d.getDate()} ${MON[d.getMonth()]} · ${next.city}`,
+    cv: S.resume ? 'Ready to download' : 'Built from your profile',
+  };
+}
+function toolTiles() {
+  const s = toolStatus(), lock = isPlus() ? '' : `<span class="ptlock">${ic('crown', 13)}</span>`;
+  return [['jagent', 'Job Agent', s.agent, 'spark', '#7c5cff'], ['g-int', 'Mock interviews', s.iv, 'mic', '#ff4b6e'], ['evs', 'Networking events', s.ev, 'user', '#ff8a1f'], ['resume', 'Resume builder', s.cv, 'book', '#2fa4ff']]
+    .map(([id, t, sub, icn, c]) => `<button class="ptile" id="${id}" style="--pc:${c}">${lock}<span class="pticon">${ic(icn, 28)}</span><b>${t}</b><span>${esc(sub)}</span></button>`).join('');
+}
+function perksRow() {
+  const s = toolStatus();
+  return `<div class="pad">${secHead(isPlus() ? 'Your Plus perks' : 'Unlock with Plus', isPlus() ? 'Career tools included in your plan' : 'Career tools for serious job seekers', isPlus() ? '' : `<button class="tag plus" data-go="plans">TRY FREE</button>`)}</div>
+    <div class="hscroll perks">${[['agent', 'Job Agent', 'It applies to matching jobs for you, with your rules.', s.agent, 'spark', '#7c5cff'], ['iv', 'Mock interviews', 'Stress, culture-fit and persona interviewers.', s.iv, 'mic', '#ff4b6e'], ['ev', 'Networking events', 'Hiring mixers and meetups across India.', s.ev, 'user', '#ff8a1f']]
+      .map(([k, t, d, st, icn, c]) => `<button class="perk" data-go="perk-${k}" style="--pc:${c}"><span class="pticon">${ic(icn, 26)}</span>${isPlus() ? '' : `<span class="ptlock">${ic('crown', 13)}</span>`}<b>${t}</b><span>${d}</span><em>${esc(st)}</em></button>`).join('')}</div>`;
+}
 const TABS = { home, learn, battle, jobs, quests, league, profile };
 go(S.track ? (TABS[S.tab] || home) : onboard);
 })();
