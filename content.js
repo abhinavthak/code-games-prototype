@@ -536,6 +536,7 @@ const PLUS = { price: { monthly: 199, yearly: 1499 }, trialDays: 7, free: { rank
 // Plus-only features: id → [title, description]. Delete an entry to make that feature free.
 const PLUS_FEATURES = {
   jobagent: ['Job Agent', 'Applies to matching jobs for you, within your rules'],
+  events: ['Exclusive networking events', 'RSVP to hiring mixers, meetups and hackathons across India'],
   hearts: ['Unlimited hearts', 'Keep learning after mistakes'],
   ranked: ['Unlimited rated matches', `Free plan: ${PLUS.free.ranked} rated 1v1 matches a day`],
   recap: ['Full AI recap', 'What you got wrong and what to learn next, after every match'],
@@ -582,3 +583,23 @@ const PERSONAS = {
   barraiser: { name: 'Vikram', title: 'Big-tech bar raiser', color: '#7c5cff', style: 'Structured and probing. Expects trade-offs and depth.', ack: ['Let’s go deeper.', 'What are the trade-offs?', 'Okay, and at scale?'],
     qs: [{ q: 'Design a URL shortener. Start with the requirements.', keys: ['requirement', 'scale', 'hash', 'database', 'cache', 'collision'] }, { q: 'How would you find the 10 most frequent words in a huge file?', keys: ['hash', 'count', 'heap', 'stream', 'memory', 'sort'] }, { q: 'Tell me about the hardest bug you fixed.', keys: ['reproduc', 'root cause', 'log', 'fix', 'test', 'learn'] }, { q: 'What would you do in your first 90 days here?', keys: ['learn', 'codebase', 'deliver', 'relationship', 'goal'] }] },
 };
+
+// ---------- Exclusive networking events for Plus members (sample) ----------
+const EVENTS = [
+  { id: 'e1', type: 'Hiring mixer', title: 'Python & Data Hiring Mixer', city: 'Bengaluru', venue: 'Co-working hub, Koramangala', day: 3, time: '6:30 pm – 9:00 pm', spots: 120, taken: 96, langs: ['python'], color: '#2fa4ff',
+    about: 'Meet engineering managers from hiring partners, do quick 10-minute chats and leave with referrals.', agenda: ['6:30 Check-in and networking', '7:00 Lightning talks from hiring teams', '7:45 Speed chats with recruiters', '8:30 Open networking'], speakers: ['Neha Sharma · Engineering Manager', 'Rahul Iyer · Talent Lead'] },
+  { id: 'e2', type: 'Meetup', title: 'Frontend Friday: React in Production', city: 'Pune', venue: 'Tech park auditorium, Hinjewadi', day: 5, time: '5:00 pm – 8:00 pm', spots: 80, taken: 51, langs: ['javascript'], color: '#e2a300',
+    about: 'Real stories of shipping React apps at scale, plus a portfolio review corner.', agenda: ['5:00 Welcome', '5:15 Talk: Performance budgets', '6:00 Talk: Testing UI the sane way', '7:00 Portfolio reviews'], speakers: ['Ankit Rao · Staff Frontend Engineer', 'Sara Khan · Product Designer'] },
+  { id: 'e3', type: 'Tech talk', title: 'Java at Scale: Lessons from Fintech', city: 'Gurugram', venue: 'Business centre, Cyber City', day: 8, time: '6:00 pm – 8:30 pm', spots: 100, taken: 88, langs: ['java'], color: '#ff4b6e',
+    about: 'How payments teams design reliable Java services, and what they look for when hiring.', agenda: ['6:00 Networking', '6:30 Talk: Idempotent payment APIs', '7:15 Panel: Hiring Java engineers', '8:00 Q&A'], speakers: ['Vivek Menon · Principal Engineer', 'Pooja Nair · Head of Talent'] },
+  { id: 'e4', type: 'Hackathon', title: 'DSA Sprint: 6-Hour Hackathon', city: 'Hyderabad', venue: 'Innovation lab, HITEC City', day: 10, time: '10:00 am – 4:00 pm', spots: 150, taken: 132, langs: ['cpp', 'java', 'python'], color: '#7c5cff',
+    about: 'Teams of three solve algorithm challenges. Top teams get interview fast-tracks with partner companies.', agenda: ['10:00 Team formation', '10:30 Hacking begins', '2:30 Submissions', '3:15 Results and prizes'], speakers: ['Judges from partner engineering teams'] },
+  { id: 'e5', type: 'Workshop', title: 'Crack the Interview: Live Mock Panels', city: 'Mumbai', venue: 'Conference centre, BKC', day: 12, time: '11:00 am – 2:00 pm', spots: 60, taken: 22, langs: [], color: '#2bc46b',
+    about: 'Take a live mock interview in front of a panel of working engineers and get instant feedback.', agenda: ['11:00 How panels score you', '11:30 Live mock interviews', '1:30 Feedback round-up'], speakers: ['A panel of senior engineers from partner companies'] },
+  { id: 'e6', type: 'Meetup', title: 'Women in Code: Coffee & Careers', city: 'Chennai', venue: 'Café co-working space, Nungambakkam', day: 6, time: '10:00 am – 12:30 pm', spots: 50, taken: 31, langs: [], color: '#ff8a1f',
+    about: 'An informal morning of mentoring circles and career conversations.', agenda: ['10:00 Welcome coffee', '10:30 Mentoring circles', '11:45 Open Q&A'], speakers: ['Divya Krishnan · Engineering Lead'] },
+  { id: 'e7', type: 'Tech talk', title: 'GenAI for Developers: Build Your First Agent', city: 'Online', venue: 'Live on Zoom', day: 2, time: '7:00 pm – 8:30 pm', spots: 1000, taken: 640, langs: ['python', 'javascript'], color: '#7c5cff',
+    about: 'Hands-on session: build a small AI agent that uses tools, with code you can take home.', agenda: ['7:00 What agents are', '7:20 Live build', '8:10 Q&A'], speakers: ['upGrad faculty'] },
+  { id: 'e8', type: 'Hiring mixer', title: 'Startup Night: Meet 15 Hiring Startups', city: 'Delhi NCR', venue: 'Rooftop venue, Connaught Place', day: 9, time: '6:00 pm – 9:30 pm', spots: 200, taken: 174, langs: [], color: '#ff4b6e',
+    about: 'Fast-growing startups pitch their teams and roles. Bring your resume and meet founders directly.', agenda: ['6:00 Check-in', '6:30 Startup pitches', '7:30 Booth networking', '9:00 Wrap-up'], speakers: ['Founders from 15 startups'] },
+];

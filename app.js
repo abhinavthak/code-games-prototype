@@ -280,7 +280,7 @@ function onboard(step = 0, sel = {}) {
   if (step === 4) {
     const k = sel.plan || null, yearly = sel.cycle !== 'monthly';
     const freeList = [`Skill path, reels and daily challenge`, `${PLUS.free.ranked} rated matches a day`, `${PLUS.free.interview} AI mock interview to try`];
-    const plusList = ['Job Agent applies to jobs for you', 'Unlimited hearts and rated matches', 'Full AI recap after every match', 'Stress, culture-fit and persona interviews', 'Bespoke jobs, resume PDF, team tournaments'];
+    const plusList = ['Job Agent applies to jobs for you', 'Exclusive networking events across India', 'Unlimited hearts and rated matches', 'Full AI recap after every match', 'Stress, culture-fit and persona interviews', 'Bespoke jobs, resume PDF, team tournaments'];
     app.innerHTML = `${prog(92)}<div class="scroll col pad" style="padding-top:10px;padding-bottom:20px">
       ${say('Last step: pick your plan. You can change it any time.', 'happy')}
       <button class="opt planopt ${k === 'free' ? 'sel' : ''}" data-pl="free"><span class="ico" style="background:var(--pri)">${ic('user', 24)}</span><span style="flex:1"><b>Free</b><span>₹0, free forever</span><span class="plb">${freeList.map(x => `<i>${ic('check', 13)} ${esc(x)}</i>`).join('')}</span></span></button>
@@ -1745,7 +1745,7 @@ function home() {
   const inbox = chState().inbox.filter(c => !c.done && c.exp > Date.now());
   const stories = [
     ['daily', 'Daily', 'flame', 'var(--fire)', !dd], ['chal', 'Challenges', 'user', 'var(--gem)', inbox.length > 0], ['tour', 'Tourneys', 'trophy', '#e2a300', true],
-    ['reels', 'Reels', 'play', '#ff3355', true], ...(st === 'learner' ? [['course', 'My course', 'book', 'var(--pri)', true]] : []), ['jobs', 'Jobs', 'brief', 'var(--gem)', !rankOk()],
+    ['reels', 'Reels', 'play', '#ff3355', true], ['events', 'Events', 'user', '#e2a300', true], ...(st === 'learner' ? [['course', 'My course', 'book', 'var(--pri)', true]] : []), ['jobs', 'Jobs', 'brief', 'var(--gem)', !rankOk()],
   ];
   const demand = SKILLS_DEMAND[S.track];
   app.innerHTML = `${topbar()}<div class="scroll" id="feed">
@@ -1770,6 +1770,8 @@ function home() {
       ${secHead('Friends’ activity', 'What friends play and learn', inbox.length ? `<button class="tag" data-go="chal" style="background:var(--bad-l);color:var(--bad-d)">${inbox.length} CHALLENGE${inbox.length > 1 ? 'S' : ''} WAITING</button>` : '')}
       <div class="card" style="padding:4px 14px">${inbox.map(c => `<button class="li" data-go="chal"><span class="av" style="background:var(--bad)">${ic('bolt', 20)}</span><span style="flex:1;min-width:0"><b>${esc(c.from)} challenged you</b><div class="small mute" style="font-weight:700">Beat ${c.wins} round${c.wins > 1 ? 's' : ''} in ${fmtT(c.time)} · ${hoursLeft(c.exp)} left</div></span><span class="tag pri">PLAY</span></button>`).join('')}
         ${friendsFeed().map(f => `<div class="li"><span class="av" style="background:${f.color}">${esc(f.n[0])}</span><span style="flex:1;min-width:0"><b style="font-weight:800">${esc(f.text)}</b><div class="small mute" style="font-weight:700">${f.ago}</div></span></div>`).join('')}</div>
+      ${secHead('Exclusive events', 'Networking across India for Plus members', isPlus() ? '' : plusTag)}
+      ${(() => { const e = EVENTS.filter(x => x.city === (S.city || 'Bengaluru') || x.city === 'Online').sort((p, q) => p.day - q.day)[0] || EVENTS[0], d = evDate(e); return `<button class="evcard" data-go="event" data-eid="${e.id}"><div class="evdate" style="--ec:${e.color}"><b>${d.getDate()}</b><span>${MON[d.getMonth()]}</span></div><div style="flex:1;min-width:0;text-align:left"><span class="tag" style="background:color-mix(in srgb,${e.color} 14%,#fff);color:${e.color}">${esc(e.type.toUpperCase())}</span><b class="evt">${esc(e.title)}</b><div class="small mute" style="font-weight:700">${esc(e.city)} · ${esc(e.time)} · ${e.spots - e.taken} spots left</div></div></button><button class="b3 text" data-go="events">See all ${EVENTS.length} events</button>`; })()}
       ${st === 'alumni' ? `${secHead('For alumni', 'Only for upGrad alumni')}<div class="card col" style="gap:8px"><b>Alumni meetup · ${esc(S.city || 'Bengaluru')}</b><div class="small mute" style="font-weight:700">Saturday 6 pm · sample event</div><div class="row" style="gap:8px"><button class="b3" data-go="rsvp">RSVP</button><button class="b3 ghost" data-go="referral">Refer a friend</button></div></div>` : ''}
       <div class="socials" style="margin-top:6px">${UPGRAD_SOCIAL.links.map(([n, u, c]) => `<a href="${u}" target="_blank" rel="noopener" style="--c:${c}">${n}</a>`).join('')}</div>
     </div>
@@ -1781,7 +1783,7 @@ function home() {
     lesson: () => cur && (S.hearts <= 0 ? outOfHearts() : go(lesson, cur.ui, cur.li)),
     dailyplay: () => go(vsIntro, recBot(), null, { kind: 'daily', label: 'Daily challenge' }),
     daily: () => dd ? toast('Done for today. Come back tomorrow!') : go(vsIntro, recBot(), null, { kind: 'daily', label: 'Daily challenge' }),
-    chal: () => go(challenges), tour: () => go(tournaments), reels: () => go(reelViewer, 0), jobs: () => { S.tab = 'jobs'; go(jobs); },
+    chal: () => go(challenges), events: () => go(eventsScreen), event: () => go(eventDetail, $('[data-go=event]').dataset.eid), tour: () => go(tournaments), reels: () => go(reelViewer, 0), jobs: () => { S.tab = 'jobs'; go(jobs); },
     course: () => openCourses('swdev'), resume: () => { const cs = courseStats('swdev'); cs.next ? go(courseItem, 'swdev', cs.next.mi, cs.next.ii) : openCourses('swdev'); },
     rsvp: () => toast('RSVP saved (demo)'), referral: () => toast('Referral link copied (demo)'),
   };
@@ -2040,11 +2042,14 @@ function jobs() {
     ${secHead('AI mock interviews', 'Practise for the roles you apply to')}
     <div class="arc"><button class="press arcard" id="g-int" style="--c:#efeaff"><div class="art">${ic('mic', 40, 'var(--pri)')}</div><div class="tx"><b>AI mock interviews</b><span>Technical, stress, culture-fit and persona rounds</span></div></button>
       <button class="press arcard" id="g-test" style="--c:#ddf8e8"><div class="art">${ic('target', 40, 'var(--good)')}</div><div class="tx"><b>AI skill test ${isPlus() ? '' : plusTag}</b><span>${S.test ? esc(S.test.level) : 'Adapts to your level'}</span></div></button></div>
+    ${secHead('Networking events', 'Meet recruiters, founders and engineers')}
+    <button class="press li" id="evs" style="padding:12px 14px;border-top-width:2px"><span class="av" style="background:#e2a300;border-radius:12px">${ic('user', 22)}</span><span style="flex:1"><b style="font-size:16px">Exclusive events across India ${isPlus() ? '' : plusTag}</b><div class="small mute" style="font-weight:700">${EVENTS.length} upcoming · hiring mixers, meetups, hackathons${Object.keys(S.rsvp || {}).length ? ` · ${Object.keys(S.rsvp).length} RSVP'd` : ''}</div></span><span class="chev">›</span></button>
     ${secHead('Go deeper with upGrad', 'Programmes matched to your skills')}
     ${progs.map(c => `<div class="card col" style="gap:8px"><div class="row" style="gap:12px"><span class="cic" style="background:${c.color}">${ic('book', 22)}</span><div style="flex:1;min-width:0"><b>${esc(c.name)}</b><div class="small mute" style="font-weight:700">${esc(c.dur)} · ${esc(c.mode)}</div></div></div><div class="small" style="font-weight:800;color:var(--pri-d)">${ic('spark', 14)} ${gaps.length ? `Covers your gap in ${esc(gaps[0])}` : `Matches your ${esc(L)} skills`}</div><div class="row" style="gap:8px"><button class="b3" data-lead="${c.id}" style="flex:2">Talk to a counsellor</button><button class="b3 ghost" data-prog="${c.id}" style="flex:1">Details</button></div></div>`).join('')}
   </div>${nav('jobs')}`;
   bindNav();
   $('#resume').onclick = () => go(resumeBuilder);
+  $('#evs').onclick = () => go(eventsScreen);
   $('#jagent').onclick = openJobAgent;
   $('#g-int').onclick = () => { const a = visible.find(j => applied[j.role]); go(interviewHub, a || null); };
   $('#g-test').onclick = () => gate('skilltest', () => go(skillTest));
@@ -2199,7 +2204,7 @@ function plansScreen() {
     ['AI technical interviews', `${PLUS.free.interview} to try`, 'Unlimited'], ['Stress, culture-fit and persona interviews', 'no', 'yes'], ['AI skill test', 'no', 'yes'],
     ['Skill map and badges', 'yes', 'yes'], ['Per-skill ratings and learning plan', 'no', 'yes'],
     ['City and national tournaments', 'yes', 'yes'], ['Team and private tournaments', 'Join only', 'Play and create'],
-    ['Job search and open roles', 'yes', 'yes'], ['Job Agent: applies to jobs for you', 'no', 'yes'], ['Bespoke roles for top coders', 'no', 'yes'], ['Resume builder', 'View', 'Download PDF'],
+    ['Job search and open roles', 'yes', 'yes'], ['Job Agent: applies to jobs for you', 'no', 'yes'], ['Exclusive networking events (RSVP)', 'Browse', 'RSVP'], ['Bespoke roles for top coders', 'no', 'yes'], ['Resume builder', 'View', 'Download PDF'],
   ];
   const cell = v => v === 'yes' ? `<span style="color:var(--good)">${ic('check', 18)}</span>` : v === 'no' ? `<span style="color:#c9cbd8">${ic('x', 16)}</span>` : `<span class="small" style="font-weight:800">${esc(v)}</span>`;
   app.innerHTML = `<div class="lhead"><button class="xbtn" id="x">${ic('x', 26)}</button><div class="h3" style="flex:1">Free and Plus</div></div>
@@ -2471,6 +2476,65 @@ function runInterview(type, job, persona) {
 }
 // the old single interview is now the technical round
 function interview(job) { return runInterview('technical', job); }
+
+/* ================= Exclusive networking events (RSVP is Plus) ================= */
+const evDate = e => { const d = new Date(); d.setDate(d.getDate() + e.day); return d; };
+const MON = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
+const rsvped = id => !!(S.rsvp || {})[id];
+function eventsScreen(filter) {
+  const city = S.city || 'Bengaluru', f = filter || 'all';
+  const cities = ['all', city, ...[...new Set(EVENTS.map(e => e.city))].filter(c => c !== city)];
+  const list = EVENTS.filter(e => f === 'all' || e.city === f).sort((a, b) => (b.city === city) - (a.city === city) || a.day - b.day);
+  const mine = EVENTS.filter(e => rsvped(e.id));
+  const card = e => { const d = evDate(e), left = e.spots - e.taken - (rsvped(e.id) ? 1 : 0), forYou = e.langs.includes(S.track);
+    return `<button class="evcard" data-ev="${e.id}"><div class="evdate" style="--ec:${e.color}"><b>${d.getDate()}</b><span>${MON[d.getMonth()]}</span></div><div style="flex:1;min-width:0;text-align:left"><div class="row" style="gap:6px;flex-wrap:wrap"><span class="tag" style="background:color-mix(in srgb,${e.color} 14%,#fff);color:${e.color}">${esc(e.type.toUpperCase())}</span>${forYou ? `<span class="tag pri">FOR ${esc(TRACKS[S.track].name.toUpperCase())}</span>` : ''}${rsvped(e.id) ? '<span class="tag" style="background:var(--good-l);color:var(--good-d)">GOING</span>' : ''}</div><b class="evt">${esc(e.title)}</b><div class="small mute" style="font-weight:700">${ic('home', 12)} ${esc(e.city)} · ${esc(e.time)}</div><div class="evspots"><i style="width:${e.taken / e.spots * 100}%;background:${left < 25 ? 'var(--bad)' : 'var(--good)'}"></i></div><div class="small" style="font-weight:800;color:${left < 25 ? 'var(--bad-d)' : 'var(--mute)'}">${left} spots left</div></div></button>`; };
+  app.innerHTML = `<div class="lhead"><button class="xbtn" id="x">${ic('x', 26)}</button><div class="h3" style="flex:1">Networking events</div>${isPlus() ? '' : plusTag}</div>
+    <div class="scroll pad col" style="padding-bottom:20px">
+      <div class="card evhero"><div class="row" style="gap:12px"><span class="crownbig sm">${ic('user', 22)}</span><div style="flex:1"><b style="font-size:17px">Exclusive for Plus members</b><div class="small" style="font-weight:800;opacity:.92">Hiring mixers, meetups, workshops and hackathons across India. Meet engineers, founders and recruiters.</div></div></div>${isPlus() ? '' : `<button class="b3 white" id="up" style="margin-top:12px">Unlock RSVP with Plus</button>`}</div>
+      ${mine.length ? `${secHead('Your RSVPs', `${mine.length} upcoming`)}${mine.map(card).join('')}` : ''}
+      ${secHead('Upcoming events', `Near ${esc(city)} first`)}
+      <div class="hscroll" style="padding-top:0">${cities.map(c => `<button class="tile ${c === f ? 'sel' : ''}" data-f="${esc(c)}" style="flex:none;font-family:Nunito;font-weight:800;padding:8px 14px">${c === 'all' ? 'All cities' : esc(c)}</button>`).join('')}</div>
+      ${list.length ? list.map(card).join('') : '<div class="mute">No events here yet.</div>'}
+      <div class="small mute" style="font-weight:700;text-align:center">Sample events, venues and speakers for this prototype.</div>
+    </div>`;
+  $('#x').onclick = () => go(TABS[S.tab] || home);
+  if ($('#up')) $('#up').onclick = () => paywall('events');
+  $$('[data-f]').forEach(b => b.onclick = () => go(eventsScreen, b.dataset.f));
+  $$('[data-ev]').forEach(b => b.onclick = () => go(eventDetail, b.dataset.ev));
+}
+function eventDetail(id) {
+  const e = EVENTS.find(x => x.id === id), d = evDate(e), going = rsvped(id), left = e.spots - e.taken - (going ? 1 : 0);
+  const attendees = PLAYERS.slice(0, 6).map(p => p[0]);
+  app.innerHTML = `<div class="chero" style="--cc:${e.color}"><button class="xbtn" id="x" style="color:#fff;opacity:.85">${ic('x', 26)}</button><span class="tag" style="background:rgba(255,255,255,.22);color:#fff;align-self:flex-start">${esc(e.type.toUpperCase())} · PLUS EXCLUSIVE</span><div class="h2" style="color:#fff">${esc(e.title)}</div><div style="font-weight:800;opacity:.92">${d.toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long' })} · ${esc(e.time)}</div></div>
+    <div class="scroll pad col" style="padding-top:14px;padding-bottom:20px">
+      <div class="card col" style="gap:8px"><div class="row" style="gap:10px">${ic('home', 20, 'var(--pri)')}<div><b>${esc(e.venue)}</b><div class="small mute" style="font-weight:700">${esc(e.city)}${e.city === 'Online' ? ' · link shared after RSVP' : ' · exact address shared after RSVP'}</div></div></div>
+        <div class="row" style="gap:10px">${ic('user', 20, 'var(--pri)')}<div style="flex:1"><b>${e.taken + (going ? 1 : 0)} going · ${left} spots left</b><div class="evspots" style="margin-top:6px"><i style="width:${e.taken / e.spots * 100}%;background:${left < 25 ? 'var(--bad)' : 'var(--good)'}"></i></div></div></div></div>
+      ${secHead('About', '')}<div style="font-weight:700;font-size:16px">${esc(e.about)}</div>
+      ${secHead('Agenda', '')}<div class="card" style="padding:4px 14px">${e.agenda.map(a => `<div class="li"><span style="color:${e.color}">${ic('clock', 18)}</span><b style="font-weight:800;font-size:14.5px">${esc(a)}</b></div>`).join('')}</div>
+      ${secHead('Speakers', '')}<div class="card" style="padding:4px 14px">${e.speakers.map((s, i) => `<div class="li"><span class="av" style="width:38px;height:38px;font-size:15px;background:${AV_COLORS[i % AV_COLORS.length]}">${esc(s[0])}</span><b style="font-weight:800">${esc(s)}</b></div>`).join('')}</div>
+      ${secHead('Who’s going', 'Members from the app')}<div class="row" style="gap:0">${attendees.map((n, i) => `<span class="av" style="width:38px;height:38px;font-size:14px;border:3px solid #fff;margin-left:${i ? -10 : 0}px;background:${AV_COLORS[i % AV_COLORS.length]}">${esc(n[0])}</span>`).join('')}<span class="small mute" style="font-weight:800;margin-left:10px">${esc(attendees[0].split(' ')[0])}, ${esc(attendees[1].split(' ')[0])} and ${e.taken - 2} others</span></div>
+      <div class="small mute" style="font-weight:700">Sample event for this prototype.</div>
+    </div>
+    <div class="foot">${going ? `<div class="row" style="gap:10px"><button class="b3" id="tix" style="flex:2;background:var(--good);box-shadow:0 4px 0 var(--good-d)">View my ticket</button><button class="b3 ghost" id="cancel" style="flex:1">Cancel</button></div>` : left <= 0 ? '<button class="b3" disabled>Fully booked</button>' : `<button class="b3 ${isPlus() ? '' : 'gold'}" id="rsvp">${isPlus() ? 'RSVP · free for Plus' : `${ic('crown', 16)} RSVP with Plus`}</button>`}</div>`;
+  $('#x').onclick = () => go(eventsScreen);
+  if ($('#rsvp')) $('#rsvp').onclick = () => gate('events', () => { S.rsvp = { ...(S.rsvp || {}), [id]: { at: Date.now(), code: 'CG' + Math.random().toString(36).slice(2, 7).toUpperCase() } }; save(); sfx.win(); go(eventDetail, id); setTimeout(() => ticket(e), 250); });
+  if ($('#tix')) $('#tix').onclick = () => ticket(e);
+  if ($('#cancel')) $('#cancel').onclick = () => sheet(`<div class="col center"><div class="h2">Cancel your RSVP?</div><div class="mute" style="font-weight:700">Your spot goes to the next person on the waitlist.</div></div><button class="b3 bad" data-y>Cancel RSVP</button><button class="b3 text" data-n>Keep my spot</button>`,
+    (b, c) => { $('[data-n]', b).onclick = c; $('[data-y]', b).onclick = () => { const r = { ...(S.rsvp || {}) }; delete r[id]; S.rsvp = r; save(); c(); toast('RSVP cancelled'); go(eventDetail, id); }; });
+}
+function ticket(e) {
+  const r = (S.rsvp || {})[e.id], d = evDate(e), rnd2 = seededRand(r.code);
+  const qr = Array.from({ length: 121 }, (_, i) => { const x = i % 11, y = (i / 11) | 0, corner = (x < 3 && y < 3) || (x > 7 && y < 3) || (x < 3 && y > 7); return `<i class="${corner || rnd2() > .5 ? 'on' : ''}"></i>`; }).join('');
+  sheet(`<div class="ticket" style="--ec:${e.color}"><div class="tk1"><span class="tag" style="background:rgba(255,255,255,.22);color:#fff">YOU'RE GOING</span><b>${esc(e.title)}</b><span>${d.toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short' })} · ${esc(e.time)}</span><span>${esc(e.venue)}, ${esc(e.city)}</span></div>
+      <div class="tk2"><div class="qr">${qr}</div><div><div class="small mute" style="font-weight:800">Attendee</div><b>${esc(S.name)}</b><div class="small mute" style="font-weight:800;margin-top:6px">Ticket</div><b class="mono">${esc(r.code)}</b></div></div></div>
+    <button class="b3" data-cal>Add to calendar</button><div class="small mute" style="font-weight:700;text-align:center">Show this QR code at check-in. Sample ticket.</div>`,
+    (b, close) => $('[data-cal]', b).onclick = () => {
+      const st = new Date(d); const [h, m] = (e.time.match(/(\d+):(\d+)\s*(am|pm)/i) || [0, 6, 0, 'pm']).slice(1); st.setHours((+h % 12) + (/pm/i.test(e.time.split('–')[0]) ? 12 : 0), +m, 0);
+      const fmtD = x => x.toISOString().replace(/[-:]/g, '').split('.')[0] + 'Z', en = new Date(st.getTime() + 2.5 * 36e5);
+      const ics = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Code Games//Events//EN', 'BEGIN:VEVENT', `UID:${r.code}@codegames`, `DTSTAMP:${fmtD(new Date())}`, `DTSTART:${fmtD(st)}`, `DTEND:${fmtD(en)}`, `SUMMARY:${e.title}`, `LOCATION:${e.venue}, ${e.city}`, `DESCRIPTION:${e.about}`, 'END:VEVENT', 'END:VCALENDAR'].join('\r\n');
+      const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([ics], { type: 'text/calendar' })); a.download = `${e.title.replace(/[^a-z0-9]+/gi, '-')}.ics`; a.click(); toast('Calendar file saved');
+    });
+}
 
 const TABS = { home, learn, battle, jobs, quests, league, profile };
 go(S.track ? (TABS[S.tab] || home) : onboard);
