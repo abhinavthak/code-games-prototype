@@ -543,3 +543,15 @@ textarea:focus{outline:none;border-color:#c4b5ff}
 .plusopt{border-color:#f6d77d;background:linear-gradient(90deg,#fff8e1,#fff)}
 .plusopt.sel{border-color:#f0b400;background:#fff6d6}
 .planopt b{color:var(--ink);font-size:17px}
+
+/* Job Agent */
+.jagent{gap:12px;width:100%;border-color:#f6d77d;background:linear-gradient(90deg,#fff8e1,#fff);flex-shrink:0}
+.fl{display:flex;flex-direction:column;gap:6px;font-weight:900;font-size:13px;color:var(--mute);letter-spacing:.02em;margin-top:4px}
+.scroll input:not([type=checkbox]):not([type=file]){font:800 16px Nunito,sans-serif;border:2px solid var(--line);border-radius:14px;padding:12px 14px;width:100%;color:var(--ink);background:#fff}
+.scroll input:focus{outline:none;border-color:#c4b5ff}
+.lnk{width:40px;height:40px;border-radius:10px;background:#0a66c2;color:#fff;display:grid;place-items:center;font:900 18px Nunito,sans-serif;flex:none}
+.lnk.sm{display:inline-grid;width:24px;height:24px;font-size:13px;border-radius:6px;background:#fff;color:#0a66c2;vertical-align:middle;margin-right:6px}
+.consent{align-items:flex-start;gap:10px;font-weight:700;font-size:14px;border:2px solid var(--line);border-radius:14px;padding:12px}
+.consent input{width:22px;height:22px;flex:none;margin-top:2px}
+.agenthero{background:linear-gradient(120deg,#7c5cff,#2fa4ff);border:0;color:#fff;box-shadow:0 5px 0 #5b3ce0}
+.xpstrip>div{justify-content:center}

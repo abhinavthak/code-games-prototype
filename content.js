@@ -535,6 +535,7 @@ const BADGES = [
 const PLUS = { price: { monthly: 199, yearly: 1499 }, trialDays: 7, free: { ranked: 3, interview: 1 } };
 // Plus-only features: id → [title, description]. Delete an entry to make that feature free.
 const PLUS_FEATURES = {
+  jobagent: ['Job Agent', 'Applies to matching jobs for you, within your rules'],
   hearts: ['Unlimited hearts', 'Keep learning after mistakes'],
   ranked: ['Unlimited rated matches', `Free plan: ${PLUS.free.ranked} rated 1v1 matches a day`],
   recap: ['Full AI recap', 'What you got wrong and what to learn next, after every match'],

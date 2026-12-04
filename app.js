@@ -280,7 +280,7 @@ function onboard(step = 0, sel = {}) {
   if (step === 4) {
     const k = sel.plan || null, yearly = sel.cycle !== 'monthly';
     const freeList = [`Skill path, reels and daily challenge`, `${PLUS.free.ranked} rated matches a day`, `${PLUS.free.interview} AI mock interview to try`];
-    const plusList = ['Unlimited hearts and rated matches', 'Full AI recap after every match', 'Unlimited AI mock interviews and skill test', 'Bespoke jobs, resume PDF, team tournaments'];
+    const plusList = ['Job Agent applies to jobs for you', 'Unlimited hearts and rated matches', 'Full AI recap after every match', 'Unlimited AI mock interviews and skill test', 'Bespoke jobs, resume PDF, team tournaments'];
     app.innerHTML = `${prog(92)}<div class="scroll col pad" style="padding-top:10px;padding-bottom:20px">
       ${say('Last step: pick your plan. You can change it any time.', 'happy')}
       <button class="opt planopt ${k === 'free' ? 'sel' : ''}" data-pl="free"><span class="ico" style="background:var(--pri)">${ic('user', 24)}</span><span style="flex:1"><b>Free</b><span>₹0, free forever</span><span class="plb">${freeList.map(x => `<i>${ic('check', 13)} ${esc(x)}</i>`).join('')}</span></span></button>
@@ -2082,6 +2082,7 @@ function jobs() {
     ${tabHead('Jobs', 'Use the skill')}
     <div class="card" style="background:var(--gem);border:0;color:#fff;box-shadow:0 5px 0 #1782d6"><div class="row between" style="align-items:flex-end"><div><div style="font-size:12px;font-weight:900;letter-spacing:.08em;opacity:.9">YOUR RANK · ${esc(L.toUpperCase())}</div><div class="h1" style="color:#fff">Top ${topPct()}%</div></div><div style="text-align:right;font-weight:800">Rating ${fmt(S.rating)}<br>Job-ready ${jobReady()}/100</div></div>
       <div style="font-weight:800;font-size:14px;margin-top:8px">${ok ? 'Bespoke roles are unlocked for you.' : `Top ${RANK_GOAL}% unlocks bespoke roles: ${pts} rating points to go.`}</div></div>
+    <button class="card row jagent" id="jagent"><span class="crownbig sm">${ic('spark', 22)}</span><div style="flex:1;min-width:0;text-align:left"><b style="font-size:17px">Job Agent ${isPlus() ? '' : plusTag}</b><div class="small" style="font-weight:800;color:var(--mute)">${S.agent && S.agent.setup ? `${S.agent.active ? 'Active' : 'Paused'} · ${S.agent.apps.length} applied${S.agent.queue.length ? ` · ${S.agent.queue.length} waiting for you` : ''}` : 'Tell it what you want. It applies to matching jobs for you.'}</div></div><span class="chev">›</span></button>
     ${secHead('Job search', `Roles from Internshala matched to your skills and rating`)}
     ${visible.map((j, i) => { const locked = j.tier === 'exclusive' && !ok; return `<div class="card col job ${locked ? 'locked' : ''}" style="gap:8px"><div class="row" style="align-items:flex-start"><span class="av" style="background:${AV_COLORS[i % AV_COLORS.length]};border-radius:12px">${esc(j.co[0])}</span><div style="flex:1;min-width:0"><b style="font-size:16px">${esc(j.role)}</b><div class="small mute" style="font-weight:700">${esc(j.co)} · ${esc(j.loc)}</div></div><span class="match" style="--m:${j.m}">${j.m}%<small>match</small></span></div>
       <div class="row" style="flex-wrap:wrap;gap:6px">${j.skills.map(s => `<span class="tag">${esc(s)}</span>`).join('')}${j.tier === 'exclusive' ? `<span class="tag pri">${locked ? 'TOP 10%' : 'BESPOKE'}</span>` : ''}<span class="spacer"></span><b class="small">${esc(j.pay)}</b></div>
@@ -2097,6 +2098,7 @@ function jobs() {
   </div>${nav('jobs')}`;
   bindNav();
   $('#resume').onclick = () => go(resumeBuilder);
+  $('#jagent').onclick = openJobAgent;
   $('#g-int').onclick = () => gate('interview', () => { const a = visible.find(j => applied[j.role]); go(interview, a || null); });
   $('#g-test').onclick = () => gate('skilltest', () => go(skillTest));
   $$('[data-mock]').forEach(b => b.onclick = () => gate('interview', () => go(interview, visible[+b.dataset.mock])));
@@ -2250,7 +2252,7 @@ function plansScreen() {
     ['AI mock interviews', `${PLUS.free.interview} to try`, 'Unlimited'], ['AI skill test', 'no', 'yes'],
     ['Skill map and badges', 'yes', 'yes'], ['Per-skill ratings and learning plan', 'no', 'yes'],
     ['City and national tournaments', 'yes', 'yes'], ['Team and private tournaments', 'Join only', 'Play and create'],
-    ['Job search and open roles', 'yes', 'yes'], ['Bespoke roles for top coders', 'no', 'yes'], ['Resume builder', 'View', 'Download PDF'],
+    ['Job search and open roles', 'yes', 'yes'], ['Job Agent: applies to jobs for you', 'no', 'yes'], ['Bespoke roles for top coders', 'no', 'yes'], ['Resume builder', 'View', 'Download PDF'],
   ];
   const cell = v => v === 'yes' ? `<span style="color:var(--good)">${ic('check', 18)}</span>` : v === 'no' ? `<span style="color:#c9cbd8">${ic('x', 16)}</span>` : `<span class="small" style="font-weight:800">${esc(v)}</span>`;
   app.innerHTML = `<div class="lhead"><button class="xbtn" id="x">${ic('x', 26)}</button><div class="h3" style="flex:1">Free and Plus</div></div>
@@ -2267,6 +2269,145 @@ function plansScreen() {
 function membershipCard() {
   if (isPlus()) { const d = Math.max(0, Math.ceil((S.trialEnds - Date.now()) / 864e5)); return `<button class="card row plusc on" id="mem"><span class="crownbig sm">${ic('crown', 22)}</span><div style="flex:1;text-align:left"><b>Code Games Plus</b><div class="small" style="font-weight:800;opacity:.85">${S.trialEnds ? `Free trial · ${d} day${d === 1 ? '' : 's'} left` : 'Active'} · ${esc(S.planCycle || 'yearly')}</div></div><span class="chev" style="color:#fff">›</span></button>`; }
   return `<button class="card row plusc" id="mem"><span class="crownbig sm">${ic('crown', 22)}</span><div style="flex:1;text-align:left"><b>You're on Free</b><div class="small mute" style="font-weight:800">Unlimited hearts, matches, AI recaps and interviews with Plus</div></div><span class="tag plus">UPGRADE</span></button>`;
+}
+
+/* ================= Job Agent (Plus): applies to jobs on your behalf ================= */
+// Prototype: LinkedIn connection and job applications are simulated; everything stays on this device.
+const AGENT_ROLES = {
+  python: ['Python Developer', 'Backend Engineer', 'Data Analyst', 'Data Engineer', 'QA Automation Engineer', 'ML Engineer (Junior)'],
+  javascript: ['Frontend Developer', 'React Developer', 'Full Stack Engineer', 'Node.js Developer', 'QA Automation Engineer', 'UI Engineer'],
+  java: ['Java Developer', 'Backend Engineer', 'Android Developer', 'SDE-1', 'QA Automation Engineer', 'Spring Boot Developer'],
+  cpp: ['C++ Developer', 'SDE-1', 'Embedded Software Engineer', 'Systems Engineer', 'Game Developer (Junior)', 'QA Automation Engineer'],
+};
+const AGENT_COS = ['Kirana Cloud', 'PayNest', 'Finlytics', 'ShipFast Logistics', 'MedLoop Health', 'Orbit Retail', 'Zestly Foods', 'BrightPath EdTech', 'Nimbus Insurance', 'TrailMap Travel', 'GreenGrid Energy', 'Craftly'];
+const EXP = ['Fresher', '0–2 years', '2–5 years', '5+ years'];
+const PAY = { 'Fresher': ['₹3–5 LPA', '₹4–6 LPA', '₹25k/month intern'], '0–2 years': ['₹5–8 LPA', '₹6–10 LPA'], '2–5 years': ['₹10–16 LPA', '₹12–20 LPA'], '5+ years': ['₹20–30 LPA', '₹25–35 LPA'] };
+function agent() {
+  S.agent = S.agent || { setup: null, active: false, apps: [], queue: [], log: [], lastRun: 0 };
+  return S.agent;
+}
+function openJobAgent() {
+  if (!isPlus()) return paywall('jobagent');
+  const ag = agent();
+  ag.setup ? go(agentDash) : go(agentSetup, 0, { name: S.name, exp: 'Fresher', city: S.city || 'Bengaluru', modes: ['Hybrid', 'Remote'], notice: 'Immediate', salary: '', roles: AGENT_ROLES[S.track].slice(0, 2), locs: [S.city || 'Bengaluru'], linkedin: null, resume: { kind: 'built' }, perDay: 10, minMatch: 70, ask: true, consent: false });
+}
+function agentSetup(step, d) {
+  const steps = ['About you', 'Roles', 'LinkedIn', 'Resume', 'Rules'];
+  const chips = (key, opts, multi) => `<div class="cities">${opts.map(o => `<button class="tile ${(multi ? d[key].includes(o) : d[key] === o) ? 'sel' : ''}" data-ch="${key}" data-v="${esc(o)}" data-m="${multi ? 1 : 0}" style="font-family:Nunito;font-weight:800">${esc(o)}</button>`).join('')}</div>`;
+  let body = '';
+  if (step === 0) body = `${say('Tell me about you so I can find the right roles.', 'happy')}
+    <label class="fl">Full name<input id="f-name" value="${esc(d.name)}"></label>
+    <div class="fl">Experience</div>${chips('exp', EXP)}
+    <label class="fl">Current city<input id="f-city" value="${esc(d.city)}"></label>
+    <div class="fl">Open to</div>${chips('modes', ['Remote', 'Hybrid', 'On-site'], true)}
+    <div class="fl">Notice period</div>${chips('notice', ['Immediate', '15 days', '30 days', '60 days'])}
+    <label class="fl">Expected salary (optional)<input id="f-sal" value="${esc(d.salary)}" placeholder="e.g. ₹6 LPA"></label>`;
+  if (step === 1) body = `${say('Which roles should I apply to?', 'happy')}
+    <div class="fl">Roles · ${esc(TRACKS[S.track].name)}</div>${chips('roles', AGENT_ROLES[S.track], true)}
+    <div class="row" style="gap:8px"><input id="f-role" placeholder="Add another role" style="flex:1"><button class="b3 ghost" id="addr" style="width:auto;padding:10px 14px">Add</button></div>
+    ${d.roles.filter(r => !AGENT_ROLES[S.track].includes(r)).length ? `<div class="cities">${d.roles.filter(r => !AGENT_ROLES[S.track].includes(r)).map(r => `<span class="tile sel" style="font-family:Nunito;font-weight:800">${esc(r)}</span>`).join('')}</div>` : ''}
+    <div class="fl">Locations</div>${chips('locs', ['Bengaluru', 'Pune', 'Hyderabad', 'Delhi NCR', 'Mumbai', 'Chennai', 'Remote'], true)}`;
+  if (step === 2) body = `${say('Connect LinkedIn so I can fill applications with your experience.', 'happy')}
+    ${d.linkedin ? `<div class="card col" style="gap:8px;border-color:#b9d6f5"><div class="row" style="gap:10px"><span class="lnk">in</span><div style="flex:1"><b>${esc(d.name)}</b><div class="small mute" style="font-weight:700">${esc(d.linkedin.headline)}</div></div><span class="tag" style="background:var(--good-l);color:var(--good-d)">CONNECTED</span></div>
+        <div class="small" style="font-weight:800">Imported: ${esc(d.linkedin.edu)} · ${d.linkedin.skills.map(esc).join(', ')}</div><button class="b3 text" id="unlink">Disconnect</button></div>`
+      : `<button class="b3" id="link" style="background:#0a66c2;box-shadow:0 4px 0 #084d92"><span class="lnk sm">in</span> Connect LinkedIn</button>
+        <div class="small mute" style="font-weight:700">I'll read your headline, education, experience and skills. I never post on your behalf.</div>`}
+    <div class="small mute" style="font-weight:700">Demo: no real LinkedIn connection is made; sample profile data is used.</div>`;
+  if (step === 3) body = `${say('Which resume should I send?', 'happy')}
+    <button class="opt ${d.resume.kind === 'built' ? 'sel' : ''}" data-rs="built"><span class="ico" style="background:var(--pri)">${ic('book', 22)}</span><span><b>My Code Games resume</b><span>Built from your profile, ratings and badges</span></span></button>
+    <label class="opt ${d.resume.kind === 'upload' ? 'sel' : ''}" style="cursor:pointer"><input type="file" id="f-res" accept=".pdf,.doc,.docx" hidden><span class="ico" style="background:var(--gem)">${ic('brief', 22)}</span><span><b>${d.resume.kind === 'upload' ? esc(d.resume.name) : 'Upload my resume'}</b><span>${d.resume.kind === 'upload' ? 'Uploaded · tap to replace' : 'PDF or Word'}</span></span></label>
+    <button class="b3 text" id="prev">Preview my Code Games resume</button>`;
+  if (step === 4) body = `${say('Last step: set my rules.', 'happy')}
+    <div class="fl">Applications per day</div>${chips('perDay', ['5', '10', '20'].map(String))}
+    <div class="fl">Only roles with a match of at least</div>${chips('minMatch', ['60%', '70%', '80%'])}
+    <button class="opt ${d.ask ? 'sel' : ''}" id="ask"><span class="ico" style="background:${d.ask ? 'var(--good)' : 'var(--lock)'}">${ic('check', 22)}</span><span><b>Ask me before each application</b><span>${d.ask ? 'On: I queue matches for your OK' : 'Off: I apply automatically within your rules'}</span></span></button>
+    <label class="row consent"><input type="checkbox" id="cons" ${d.consent ? 'checked' : ''}><span>I authorise Job Agent to apply on my behalf, sharing my profile and resume with employers for roles that match these rules. I can pause or stop it any time.</span></label>`;
+  app.innerHTML = `<div class="lhead"><button class="xbtn" id="x">${ic('x', 26)}</button><div class="bar"><i style="width:${(step + 1) / steps.length * 100}%;background:var(--gold)"></i></div><span class="tag plus">${ic('crown', 11)} JOB AGENT</span></div>
+    <div class="scroll pad col" style="padding-top:6px;padding-bottom:20px"><div class="small" style="font-weight:900;color:var(--mute);letter-spacing:.06em">STEP ${step + 1} OF ${steps.length} · ${steps[step].toUpperCase()}</div>${body}</div>
+    <div class="foot"><button class="b3 ${step === 4 ? 'gold' : ''}" id="nx" ${step === 4 && !d.consent ? 'disabled' : ''}>${step === 4 ? 'Activate Job Agent' : step === 2 && !d.linkedin ? 'Skip for now' : 'Continue'}</button>${step ? '<button class="b3 text" id="bk">Back</button>' : ''}</div>`;
+  const keep = () => { if ($('#f-name')) d.name = $('#f-name').value; if ($('#f-city')) d.city = $('#f-city').value; if ($('#f-sal')) d.salary = $('#f-sal').value; };
+  $$('[data-ch]').forEach(b => b.onclick = () => {
+    keep(); const k = b.dataset.ch, v = b.dataset.v;
+    if (b.dataset.m === '1') d[k] = d[k].includes(v) ? d[k].filter(x => x !== v) : [...d[k], v];
+    else d[k] = k === 'perDay' ? +v : k === 'minMatch' ? parseInt(v) : v;
+    sfx.tap(); go(agentSetup, step, d);
+  });
+  // chips for numeric keys show as selected
+  if (step === 4) { $$('[data-ch="perDay"]').forEach(b => b.classList.toggle('sel', +b.dataset.v === d.perDay)); $$('[data-ch="minMatch"]').forEach(b => b.classList.toggle('sel', parseInt(b.dataset.v) === d.minMatch)); }
+  if ($('#addr')) $('#addr').onclick = () => { const v = $('#f-role').value.trim(); if (v && !d.roles.includes(v)) d.roles.push(v); go(agentSetup, step, d); };
+  if ($('#link')) $('#link').onclick = () => { d.linkedin = { headline: `${TRACKS[S.track].name} developer · ${d.exp}`, edu: S.college || 'B.Tech, Computer Science', skills: [TRACKS[S.track].name, 'Data structures', 'Git'] }; sfx.good(); toast('LinkedIn connected (demo)'); go(agentSetup, step, d); };
+  if ($('#unlink')) $('#unlink').onclick = () => { d.linkedin = null; go(agentSetup, step, d); };
+  $$('[data-rs]').forEach(b => b.onclick = () => { d.resume = { kind: 'built' }; go(agentSetup, step, d); });
+  if ($('#f-res')) $('#f-res').onchange = e => { const f = e.target.files[0]; if (f) { d.resume = { kind: 'upload', name: f.name }; toast('Resume added (stays on this device)'); go(agentSetup, step, d); } };
+  if ($('#prev')) $('#prev').onclick = () => go(resumeBuilder);
+  if ($('#ask')) $('#ask').onclick = () => { d.ask = !d.ask; go(agentSetup, step, d); };
+  if ($('#cons')) $('#cons').onchange = e => { d.consent = e.target.checked; $('#nx').disabled = !d.consent; };
+  $('#x').onclick = () => go(jobs);
+  if ($('#bk')) $('#bk').onclick = () => { keep(); go(agentSetup, step - 1, d); };
+  $('#nx').onclick = () => {
+    keep();
+    if (step === 1 && !d.roles.length) return toast('Pick at least one role');
+    if (step < 4) return go(agentSetup, step + 1, d);
+    const ag = agent(); ag.setup = d; ag.active = true; ag.lastRun = 0; ag.log.unshift({ at: Date.now(), text: 'Job Agent activated' }); save(); sfx.win();
+    go(agentDash);
+  };
+}
+function agentRun() {
+  // simulate the agent finding and applying to new matches since the last visit
+  const ag = agent(); if (!ag.active || !ag.setup) return 0;
+  const today0 = new Date().setHours(0, 0, 0, 0), sentToday = ag.apps.filter(a => a.at >= today0).length;
+  const room = Math.max(0, ag.setup.perDay - sentToday - ag.queue.length);
+  if (Date.now() - ag.lastRun < 20000 || !room) return 0;
+  ag.lastRun = Date.now();
+  const n = Math.min(room, 2 + Math.floor(Math.random() * 3)), found = [], cos = shuffle(AGENT_COS.filter(c => !ag.apps.concat(ag.queue).some(p => p.co === c))).concat(shuffle(AGENT_COS)), roles = shuffle(ag.setup.roles);
+  for (let i = 0; i < n; i++) {
+    const role = roles[i % roles.length], loc = pick(ag.setup.locs), match = Math.round(rnd(ag.setup.minMatch, 96));
+    found.push({ id: 'a' + Date.now() + i, role, co: cos[i], loc: loc === 'Remote' ? 'Remote' : `${loc} · ${pick(ag.setup.modes)}`, pay: pick(PAY[ag.setup.exp]), match, src: 'Internshala', at: Date.now() });
+  }
+  if (ag.setup.ask) { ag.queue.push(...found); ag.log.unshift({ at: Date.now(), text: `Found ${found.length} new matches · waiting for your OK` }); }
+  else { found.forEach(f => ag.apps.unshift({ ...f, status: 'Applied' })); ag.log.unshift({ at: Date.now(), text: `Applied to ${found.length} roles: ${found.map(f => f.co).join(', ')}` }); }
+  save(); return found.length;
+}
+function agentProgress() {
+  // applications move forward over time (sped up for the demo)
+  const ag = agent(), now = Date.now();
+  ag.apps.forEach(a => {
+    const age = (now - a.at) / 1000;
+    const next = a.status === 'Applied' && age > 40 ? 'Viewed' : a.status === 'Viewed' && age > 120 ? (Math.random() < .45 ? 'Shortlisted' : 'Not selected') : a.status === 'Shortlisted' && age > 240 && Math.random() < .5 ? 'Interview' : null;
+    if (next) { a.status = next; ag.log.unshift({ at: now, text: `${a.co}: ${next === 'Interview' ? 'interview invite for ' + a.role + '!' : next.toLowerCase()} · ${a.role}` }); }
+  });
+  save();
+}
+const STATUS_C = { Applied: ['#e3f2ff', '#1782d6'], Viewed: ['#efeaff', '#5b3ce0'], Shortlisted: ['#fff1dc', '#c46a00'], Interview: ['#ddf8e8', '#1f9f55'], 'Not selected': ['#f1f1f4', '#8b8fa6'] };
+function agentDash() {
+  const ag = agent(); const found = agentRun(); agentProgress();
+  const st = ag.setup, cnt = s => ag.apps.filter(a => a.status === s).length;
+  app.innerHTML = `<div class="lhead"><button class="xbtn" id="x">${ic('x', 26)}</button><div class="h3" style="flex:1">Job Agent</div><button class="tag ${ag.active ? 'plus' : ''}" id="tog" style="font-size:12px;padding:6px 10px">${ag.active ? '● ACTIVE' : '❚❚ PAUSED'}</button></div>
+    <div class="scroll pad col" style="padding-bottom:20px">
+      <div class="card agenthero"><div class="row" style="gap:12px">${mascot(ag.active ? 'cheer' : 'happy', 64)}<div style="flex:1;min-width:0"><b style="font-size:17px">${ag.active ? 'Working on your job search' : 'Agent is paused'}</b><div class="small" style="font-weight:800;opacity:.9">${esc(st.roles.slice(0, 3).join(', '))}${st.roles.length > 3 ? ' +' + (st.roles.length - 3) : ''} · ${esc(st.locs.join(', '))}</div><div class="small" style="font-weight:800;opacity:.9">Up to ${st.perDay}/day · ${st.minMatch}%+ match · ${st.ask ? 'asks before applying' : 'applies automatically'}</div></div></div></div>
+      <div class="xpstrip"><div><b>${ag.apps.length}</b><span>Applied</span></div><div><b>${cnt('Viewed') + cnt('Shortlisted') + cnt('Interview')}</b><span>Viewed</span></div><div><b>${cnt('Shortlisted') + cnt('Interview')}</b><span>Shortlisted</span></div><div><b>${cnt('Interview')}</b><span>Interviews</span></div></div>
+      ${ag.queue.length ? `${secHead(`Waiting for your OK (${ag.queue.length})`, 'Approve and I’ll apply with your profile and resume', '<button class="tag pri" id="all">APPROVE ALL</button>')}
+        ${ag.queue.map(q => `<div class="card col" style="gap:8px"><div class="row" style="align-items:flex-start;gap:10px"><span class="av" style="background:${AV_COLORS[q.co.length % AV_COLORS.length]};border-radius:12px">${esc(q.co[0])}</span><div style="flex:1;min-width:0"><b>${esc(q.role)}</b><div class="small mute" style="font-weight:700">${esc(q.co)} · ${esc(q.loc)} · ${esc(q.pay)}</div><div class="small mute" style="font-weight:700">via ${q.src}</div></div><span class="match">${q.match}%<small>match</small></span></div><div class="row" style="gap:8px"><button class="b3" data-ok="${q.id}" style="flex:2">Apply</button><button class="b3 ghost" data-skip="${q.id}" style="flex:1">Skip</button></div></div>`).join('')}`
+        : ag.active ? `<div class="card row" style="gap:10px;background:var(--soft);border:0">${ic('spark', 22, 'var(--pri)')}<div class="small" style="font-weight:800;flex:1">${found ? `Just found ${found} new ${found === 1 ? 'match' : 'matches'}.` : 'Searching for new matches. Check back soon.'}</div><button class="tag pri" id="scan">SCAN NOW</button></div>` : ''}
+      ${secHead('Applications', ag.apps.length ? 'Live status from employers' : 'Applications appear here')}
+      ${ag.apps.length ? `<div class="card" style="padding:4px 14px">${ag.apps.slice(0, 15).map(a => `<div class="li"><span class="av" style="width:38px;height:38px;font-size:14px;border-radius:11px;background:${AV_COLORS[a.co.length % AV_COLORS.length]}">${esc(a.co[0])}</span><span style="flex:1;min-width:0"><b>${esc(a.role)}</b><div class="small mute" style="font-weight:700">${esc(a.co)} · ${ago(a.at)}</div></span><span class="tag" style="background:${STATUS_C[a.status][0]};color:${STATUS_C[a.status][1]}">${a.status.toUpperCase()}</span></div>`).join('')}</div>` : ''}
+      ${ag.apps.some(a => a.status === 'Interview') ? `<button class="card row" id="prep" style="gap:10px;width:100%;background:var(--good-l);border-color:#bfeccf">${ic('mic', 24, 'var(--good-d)')}<div style="flex:1;text-align:left"><b>You have an interview!</b><div class="small mute" style="font-weight:700">Practise with an AI mock interview for this role</div></div><span class="chev">›</span></button>` : ''}
+      ${secHead('Agent activity', '')}
+      <div class="card" style="padding:4px 14px">${ag.log.slice(0, 8).map(l => `<div class="li"><span style="color:var(--pri)">${ic('spark', 18)}</span><span style="flex:1;min-width:0;font-weight:700;font-size:14px">${esc(l.text)}<div class="small mute">${ago(l.at)}</div></span></div>`).join('')}</div>
+      <div class="card col" style="gap:4px;background:var(--soft);border:0"><b class="small">Your data</b><div class="small mute" style="font-weight:700">Profile: ${esc(st.name)} · ${esc(st.exp)} · ${esc(st.city)} · LinkedIn ${st.linkedin ? 'connected' : 'not connected'} · Resume: ${st.resume.kind === 'upload' ? esc(st.resume.name) : 'Code Games resume'}. Prototype: applications are simulated and nothing leaves this device.</div></div>
+      <div class="row" style="gap:10px"><button class="b3 ghost" id="edit" style="flex:1">Edit setup</button><button class="b3 ghost" id="stop" style="flex:1;color:var(--bad)">Turn off</button></div>
+    </div>`;
+  const ok = id => { const q = ag.queue.find(x => x.id === id); if (!q) return; ag.queue = ag.queue.filter(x => x.id !== id); ag.apps.unshift({ ...q, status: 'Applied', at: Date.now() }); ag.log.unshift({ at: Date.now(), text: `Applied to ${q.role} at ${q.co}` }); };
+  $('#x').onclick = () => { S.tab = 'jobs'; go(jobs); };
+  $('#tog').onclick = () => { ag.active = !ag.active; ag.log.unshift({ at: Date.now(), text: ag.active ? 'Agent resumed' : 'Agent paused' }); save(); go(agentDash); };
+  $$('[data-ok]').forEach(b => b.onclick = () => { ok(b.dataset.ok); save(); sfx.good(); toast('Applied'); go(agentDash); });
+  $$('[data-skip]').forEach(b => b.onclick = () => { ag.queue = ag.queue.filter(x => x.id !== b.dataset.skip); save(); go(agentDash); });
+  if ($('#all')) $('#all').onclick = () => { const n = ag.queue.length; ag.queue.map(q => q.id).forEach(ok); save(); sfx.win(); toast(`Applied to ${n} roles`); go(agentDash); };
+  if ($('#scan')) $('#scan').onclick = () => { ag.lastRun = 0; go(agentDash); };
+  if ($('#prep')) $('#prep').onclick = () => { const a = ag.apps.find(x => x.status === 'Interview'); go(interview, { role: a.role, co: a.co, skills: [TRACKS[S.track].name] }); };
+  $('#edit').onclick = () => go(agentSetup, 0, { ...st });
+  $('#stop').onclick = () => sheet(`<div class="col center"><div class="h2">Turn off Job Agent?</div><div class="mute" style="font-weight:700">I’ll stop applying. Your applications so far stay listed.</div></div><button class="b3 bad" data-y>Turn off</button><button class="b3 text" data-n>Keep it on</button>`,
+    (b, c) => { $('[data-n]', b).onclick = c; $('[data-y]', b).onclick = () => { ag.active = false; ag.setup = null; ag.queue = []; ag.log.unshift({ at: Date.now(), text: 'Job Agent turned off' }); save(); c(); go(jobs); }; });
 }
 
 const TABS = { home, learn, battle, jobs, quests, league, profile };
