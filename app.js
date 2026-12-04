@@ -277,13 +277,33 @@ function onboard(step = 0, sel = {}) {
     $('#go').onclick = () => onboard(4, sel);
     return;
   }
+  if (step === 4) {
+    const k = sel.plan || null, yearly = sel.cycle !== 'monthly';
+    const freeList = [`Skill path, reels and daily challenge`, `${PLUS.free.ranked} rated matches a day`, `${PLUS.free.interview} AI mock interview to try`];
+    const plusList = ['Unlimited hearts and rated matches', 'Full AI recap after every match', 'Unlimited AI mock interviews and skill test', 'Bespoke jobs, resume PDF, team tournaments'];
+    app.innerHTML = `${prog(92)}<div class="scroll col pad" style="padding-top:10px;padding-bottom:20px">
+      ${say('Last step: pick your plan. You can change it any time.', 'happy')}
+      <button class="opt planopt ${k === 'free' ? 'sel' : ''}" data-pl="free"><span class="ico" style="background:var(--pri)">${ic('user', 24)}</span><span style="flex:1"><b>Free</b><span>₹0, free forever</span><span class="plb">${freeList.map(x => `<i>${ic('check', 13)} ${esc(x)}</i>`).join('')}</span></span></button>
+      <button class="opt planopt plusopt ${k === 'plus' ? 'sel' : ''}" data-pl="plus"><span class="ico crownbig sm">${ic('crown', 24)}</span><span style="flex:1"><b>Plus <span class="tag plus" style="margin-left:4px">${PLUS.trialDays} DAYS FREE</span></b><span>Then ₹${fmt(PLUS.price.yearly)}/year or ₹${PLUS.price.monthly}/month</span><span class="plb">${plusList.map(x => `<i>${ic('check', 13)} ${esc(x)}</i>`).join('')}</span></span></button>
+      ${k === 'plus' ? `<div class="plans"><button class="planc ${yearly ? 'on' : ''}" data-cy="yearly"><b>Yearly</b><span>₹${fmt(PLUS.price.yearly)}/year</span><em>save ${Math.round(100 - PLUS.price.yearly / (PLUS.price.monthly * 12) * 100)}%</em></button><button class="planc ${yearly ? '' : 'on'}" data-cy="monthly"><b>Monthly</b><span>₹${PLUS.price.monthly}/month</span><em>Cancel any time</em></button></div>` : ''}
+      <button class="b3 text" id="cmp">Compare Free and Plus</button>
+      <div class="small mute" style="font-weight:700;text-align:center">Demo: no payment is taken.</div>
+    </div><div class="foot"><button class="b3 ${k === 'plus' ? 'gold' : ''}" id="go" ${k ? '' : 'disabled'}>${k === 'plus' ? `Start ${PLUS.trialDays}-day free trial` : k === 'free' ? 'Continue with Free' : 'Choose a plan'}</button></div>`;
+    $$('[data-pl]').forEach(b => b.onclick = () => { sfx.tap(); onboard(4, { ...sel, plan: b.dataset.pl }); });
+    $$('[data-cy]').forEach(b => b.onclick = () => { sfx.tap(); onboard(4, { ...sel, cycle: b.dataset.cy }); });
+    $('#cmp').onclick = () => sheet(`<div class="h2" style="text-align:center">Free vs Plus</div><div class="cmp"><div class="cmph"><span></span><b>Free</b><b style="color:#b07d00">Plus</b></div>${[['Rated matches', `${PLUS.free.ranked}/day`, 'Unlimited'], ['Hearts', '5', 'Unlimited'], ['AI recap', 'Score only', 'Full'], ['Mock interviews', `${PLUS.free.interview}`, 'Unlimited'], ['Skill test, scenarios', '–', '✓'], ['Bespoke jobs, resume PDF', '–', '✓'], ['Team tournaments', 'Join', 'Play and create']].map(([f, x, y]) => `<div class="cmpr"><span>${f}</span><span class="small" style="font-weight:800">${x}</span><span class="small" style="font-weight:800">${y}</span></div>`).join('')}</div><button class="b3" data-c>Got it</button>`, (sb, c) => $('[data-c]', sb).onclick = c);
+    $('#back').onclick = () => onboard(3, sel);
+    $('#go').onclick = () => onboard(5, sel);
+    return;
+  }
   app.innerHTML = `${prog(100)}<div class="scroll col center pad" style="justify-content:center">
       <div class="pop-in">${mascot('cheer', 140)}</div>
       <div class="h1">You're all set!</div>
-      <div class="mute" style="font-weight:700;font-size:16px;max-width:320px">${TRACKS[sel.track].name} · ${sel.goal} min a day. Your feed is ready.</div>
+      <div class="mute" style="font-weight:700;font-size:16px;max-width:320px">${TRACKS[sel.track].name} · ${sel.goal} min a day · ${sel.plan === 'plus' ? `Plus free for ${PLUS.trialDays} days` : 'Free plan'}. Your feed is ready.</div>
     </div><div class="foot" style="border:0"><button class="b3" id="go">Let's go</button></div>`;
-  $('#back').onclick = () => onboard(3, sel);
-  $('#go').onclick = () => { const first = !S.track; S.track = sel.track; S.goal = sel.goal; S.stage = sel.stage || 'learner'; S.tab = 'home'; if (first) seed(); save(); go(home); };
+  $('#back').onclick = () => onboard(4, sel);
+  $('#go').onclick = () => { const first = !S.track; S.track = sel.track; S.goal = sel.goal; S.stage = sel.stage || 'learner'; S.tab = 'home';
+    if (sel.plan === 'plus') { S.plan = 'plus'; S.planCycle = sel.cycle || 'yearly'; S.trialEnds = Date.now() + PLUS.trialDays * 864e5; } else { S.plan = 'free'; S.trialEnds = 0; } if (first) seed(); save(); go(home); };
 }
 
 /* ================= learn (path) ================= */

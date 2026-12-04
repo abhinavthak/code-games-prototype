@@ -535,3 +535,11 @@ textarea:focus{outline:none;border-color:#c4b5ff}
 .cmpr{border-top:2px solid var(--line)}
 .cmpr>span:first-child{font-weight:800;font-size:14px}
 .cmpr>span:not(:first-child){display:grid;place-items:center;text-align:center}
+
+.planopt{align-items:flex-start}
+.planopt .plb{display:flex;flex-direction:column;gap:3px;margin-top:6px}
+.planopt .plb i{font-style:normal;font-size:13px;font-weight:800;color:var(--ink);display:flex;align-items:center;gap:6px}
+.planopt .plb i svg{color:var(--good)}
+.plusopt{border-color:#f6d77d;background:linear-gradient(90deg,#fff8e1,#fff)}
+.plusopt.sel{border-color:#f0b400;background:#fff6d6}
+.planopt b{color:var(--ink);font-size:17px}
