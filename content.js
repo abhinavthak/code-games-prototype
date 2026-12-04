@@ -529,6 +529,7 @@ const BADGES = [
   ['boss', 'Boss slayer', 'Beat a unit boss', 'bolt', '#2d2f45'],
   ['polyglot', 'Polyglot', 'Earn XP in 2 languages', 'code', '#7c5cff'],
   ['interview', 'Interview ready', 'Score 70%+ in a mock interview', 'mic', '#2fa4ff'],
+  ['connector', 'Connector', 'Get 10 friends to join', 'user', '#25a35a'],
 ];
 
 // ---------- Free and Plus tiers (proposal; edit freely) ----------
@@ -602,4 +603,21 @@ const EVENTS = [
     about: 'Hands-on session: build a small AI agent that uses tools, with code you can take home.', agenda: ['7:00 What agents are', '7:20 Live build', '8:10 Q&A'], speakers: ['upGrad faculty'] },
   { id: 'e8', type: 'Hiring mixer', title: 'Startup Night: Meet 15 Hiring Startups', city: 'Delhi NCR', venue: 'Rooftop venue, Connaught Place', day: 9, time: '6:00 pm – 9:30 pm', spots: 200, taken: 174, langs: [], color: '#ff4b6e',
     about: 'Fast-growing startups pitch their teams and roles. Bring your resume and meet founders directly.', agenda: ['6:00 Check-in', '6:30 Startup pitches', '7:30 Booth networking', '9:00 Wrap-up'], speakers: ['Founders from 15 startups'] },
+];
+
+// ---------- Invite friends: sources (sample people) and referral rewards ----------
+const INVITE_SOURCES = {
+  phone: { label: 'Contacts', title: 'Find friends from your contacts', ask: 'Allow access to your contacts?', why: 'We check which of your contacts are on Code Games so you can challenge or invite them.', cta: 'Sync phone contacts', bg: 'var(--good)', btn: 'var(--good)', icon: '☎',
+    people: [['Aditya Verma', 'Mobile · +91 98••• ••210', true], ['Sneha Pillai', 'Mobile · +91 97••• ••455', false], ['Karan Malhotra', 'Mobile · +91 99••• ••872', false], ['Fatima Sheikh', 'Mobile · +91 90••• ••318', true], ['Rahul Joshi', 'Mobile · +91 88••• ••904', false], ['Nisha Reddy', 'Mobile · +91 96••• ••127', false], ['Varun Bhat', 'Mobile · +91 93••• ••660', false]] },
+  ig: { label: 'Instagram', title: 'Find friends from Instagram', ask: 'Connect Instagram?', why: 'We look for people you follow who are on Code Games, and let you invite the rest.', cta: 'Connect Instagram', bg: 'linear-gradient(45deg,#f58529,#dd2a7b,#8134af)', btn: '#dd2a7b', icon: 'IG',
+    people: [['Ishaan Kapoor', '@ishaan.codes', true], ['Tanvi Rao', '@tanvi.builds', false], ['Dev Mehra', '@devmehra', false], ['Ritika Sen', '@ritika.dev', false], ['Omkar Patil', '@omkar_p', true]] },
+  fb: { label: 'Facebook', title: 'Find friends from Facebook', ask: 'Connect Facebook?', why: 'We look for your Facebook friends who are on Code Games, and let you invite the rest.', cta: 'Connect Facebook', bg: '#1877f2', btn: '#1877f2', icon: 'f',
+    people: [['Ankita Das', 'Facebook friend', false], ['Siddharth Rao', 'Facebook friend', true], ['Megha Kulkarni', 'Facebook friend', false], ['Pranav Shetty', 'Facebook friend', false]] },
+};
+// Rewards unlock as invited friends join
+const REFERRAL_REWARDS = [
+  { n: 1, label: '100 gems', gems: 100 },
+  { n: 3, label: '7 days of Plus', plusDays: 7 },
+  { n: 5, label: '1 month of Plus', plusDays: 30 },
+  { n: 10, label: 'Connector badge + event pass', gems: 500 },
 ];

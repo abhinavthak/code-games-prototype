@@ -1744,7 +1744,7 @@ function home() {
   const sd = skillData(), my = k => (sd.topics.find(t => t.k === k) || {}).p;
   const inbox = chState().inbox.filter(c => !c.done && c.exp > Date.now());
   const stories = [
-    ['daily', 'Daily', 'flame', 'var(--fire)', !dd], ['chal', 'Challenges', 'user', 'var(--gem)', inbox.length > 0], ['tour', 'Tourneys', 'trophy', '#e2a300', true],
+    ['daily', 'Daily', 'flame', 'var(--fire)', !dd], ['chal', 'Challenges', 'user', 'var(--gem)', inbox.length > 0], ['invite', 'Invite', 'user', 'var(--good)', invCounts().joined < 1], ['tour', 'Tourneys', 'trophy', '#e2a300', true],
     ['reels', 'Reels', 'play', '#ff3355', true], ['events', 'Events', 'user', '#e2a300', true], ...(st === 'learner' ? [['course', 'My course', 'book', 'var(--pri)', true]] : []), ['jobs', 'Jobs', 'brief', 'var(--gem)', !rankOk()],
   ];
   const demand = SKILLS_DEMAND[S.track];
@@ -1760,6 +1760,7 @@ function home() {
         ${dd ? '' : `<button class="b3" data-go="dailyplay" style="margin-top:12px;background:var(--fire);box-shadow:0 4px 0 #d96d06">Play today’s match</button>`}
       </div>
       ${isPlus() ? '' : `<button class="card row plusc" id="upsell"><span class="crownbig sm">${ic('crown', 22)}</span><div style="flex:1;text-align:left"><b>Try Plus free for ${PLUS.trialDays} days</b><div class="small mute" style="font-weight:800">Unlimited hearts and matches, full AI recaps, mock interviews</div></div><span class="tag plus">PLUS</span></button>`}
+      ${inviteCard()}
       ${secHead('Continue learning', 'Pick up your path where you left off')}
       ${cur ? `<button class="card li" data-go="lesson" style="padding:12px 14px"><span class="av" style="background:var(--pri);border-radius:12px">${ic('book', 22)}</span><span style="flex:1;min-width:0"><b>${esc(cur.l.title)}</b><div class="small mute" style="font-weight:700">${esc(L)} · ${esc(cur.u.title)} · lesson ${cur.li + 1} of ${cur.u.lessons.length}</div></span><span class="tag pri">+15 XP</span></button>` : ''}
       ${st === 'learner' ? (() => { seedCourse(); const cs = courseStats('swdev'), cc = courseById('swdev'); return `<button class="card li" data-go="resume" style="padding:12px 14px"><span class="av" style="background:#ff0033;border-radius:12px;font-size:13px">uG</span><span style="flex:1;min-width:0"><b>${esc(cc.name)}</b><div class="small mute" style="font-weight:700">${cs.pct}% · up next: ${esc(cs.next ? cs.next.it.t : 'done')}</div></span><span class="chev">›</span></button>`; })() : ''}
@@ -1785,7 +1786,7 @@ function home() {
     dailyplay: () => go(vsIntro, recBot(), null, { kind: 'daily', label: 'Daily challenge' }),
     daily: () => dd ? toast('Done for today. Come back tomorrow!') : go(vsIntro, recBot(), null, { kind: 'daily', label: 'Daily challenge' }),
     'perk-agent': () => openJobAgent(), 'perk-iv': () => go(interviewHub, null), 'perk-ev': () => go(eventsScreen), plans: () => go(plansScreen),
-    chal: () => go(challenges), events: () => go(eventsScreen), event: () => go(eventDetail, $('[data-go=event]').dataset.eid), tour: () => go(tournaments), reels: () => go(reelViewer, 0), jobs: () => { S.tab = 'jobs'; go(jobs); },
+    invite: () => go(inviteScreen), chal: () => go(challenges), events: () => go(eventsScreen), event: () => go(eventDetail, $('[data-go=event]').dataset.eid), tour: () => go(tournaments), reels: () => go(reelViewer, 0), jobs: () => { S.tab = 'jobs'; go(jobs); },
     course: () => openCourses('swdev'), resume: () => { const cs = courseStats('swdev'); cs.next ? go(courseItem, 'swdev', cs.next.mi, cs.next.ii) : openCourses('swdev'); },
     rsvp: () => toast('RSVP saved (demo)'), referral: () => toast('Referral link copied (demo)'),
   };
@@ -1905,6 +1906,7 @@ function challenges() {
     <div class="scroll pad col" style="padding-bottom:20px">
       ${secHead('Waiting for you', 'Beat their score before time runs out')}
       ${inbox.length ? inbox.map(c => `<div class="card row" style="gap:12px"><span class="av" style="background:${friendOpp(c.from).color}">${esc(c.from[0])}</span><div style="flex:1;min-width:0"><b>${esc(c.from)}</b><div class="small mute" style="font-weight:700">Won ${c.wins} round${c.wins > 1 ? 's' : ''} in ${fmtT(c.time)} · ${hoursLeft(c.exp)} left</div></div><button class="b3" data-acc="${c.id}" style="width:auto;padding:10px 14px">Play</button></div>`).join('') : '<div class="mute small" style="font-weight:700">No challenges waiting.</div>'}
+      ${inviteCard()}
       ${secHead('Challenge a friend', 'Pick a friend and how to play')}
       <div class="cities" id="fl">${friends.map((f, i) => `<button class="tile ${i === 0 ? 'sel' : ''}" data-f="${esc(f)}" style="font-family:Nunito;font-weight:800">${esc(f)}</button>`).join('')}</div>
       <div class="row" style="gap:10px"><button class="b3" id="live" style="flex:1">Play live now</button><button class="b3 ghost" id="async" style="flex:1">Beat my score (24 h)</button></div>
@@ -1915,6 +1917,7 @@ function challenges() {
   let pickF = friends[0];
   $$('[data-f]').forEach(b => b.onclick = () => { pickF = b.dataset.f; $$('[data-f]').forEach(x => x.classList.toggle('sel', x === b)); });
   $('#x').onclick = () => { S.tab = 'battle'; go(battle); };
+  $$('[data-go=invite]').forEach(b => b.onclick = () => go(inviteScreen));
   $$('[data-acc]').forEach(b => b.onclick = () => { const c = ch.inbox.find(x => x.id === b.dataset.acc); go(vsIntro, recBot(), friendOpp(c.from), { kind: 'friend', id: c.id, label: `${c.from.split(' ')[0]}’s challenge` }); });
   $('#live').onclick = () => go(vsIntro, recBot(), friendOpp(pickF), { kind: 'friend', live: true, label: `Live vs ${pickF.split(' ')[0]}` });
   $('#async').onclick = () => go(vsIntro, recBot(), friendOpp(pickF), { kind: 'friend', async: true, to: pickF, label: `Your score for ${pickF.split(' ')[0]}` });
@@ -1959,7 +1962,7 @@ function teamScreen(kind) {
 function badgeEarned(id) {
   const anyXp = n => LANGS.some(l => langXp(l) >= n), sk = S.sk || {};
   const bugs = Object.values(sk).reduce((a, d) => a + ((d.topics || {}).Debugging?.ok || 0), 0);
-  return { streak7: streak() >= 7, streak30: streak() >= 30, silver: anyXp(1000), gold: anyXp(2500), firstwin: S.history.some(m => m.me > m.them), champion: (tstate().priv || []).some(p => p.champion && p.champion.endsWith('(you)')), bugs: bugs >= 10, boss: Object.values(S.chests || {}).some(Boolean), polyglot: LANGS.filter(l => langXp(l) > 0).length >= 2, interview: (S.interview?.score || 0) >= 70 }[id];
+  return { streak7: streak() >= 7, streak30: streak() >= 30, silver: anyXp(1000), gold: anyXp(2500), firstwin: S.history.some(m => m.me > m.them), champion: (tstate().priv || []).some(p => p.champion && p.champion.endsWith('(you)')), bugs: bugs >= 10, boss: Object.values(S.chests || {}).some(Boolean), polyglot: LANGS.filter(l => langXp(l) > 0).length >= 2, interview: (S.interview?.score || 0) >= 70, connector: invCounts().joined >= 10 }[id];
 }
 function profile() {
   const sd = skillData(), L = TRACKS[S.track].name, lg = leagueOf(langXp(S.track)), sugg = suggestions(sd);
@@ -1981,6 +1984,8 @@ function profile() {
     ${langBoard()}
     ${secHead('Badges', `${earned} of ${BADGES.length} earned · streaks, levels and tournament wins`)}
     <div class="badges">${BADGES.map(([id, n, how, i, c]) => { const ok = badgeEarned(id); return `<button class="badge ${ok ? '' : 'locked'}" data-bd="${id}" title="${esc(how)}"><span style="background:${ok ? c : 'var(--lock)'}">${ic(i, 26)}</span><b>${esc(n)}</b></button>`; }).join('')}</div>
+    ${secHead('Friends', 'Invite friends and unlock rewards')}
+    ${inviteCard()}
     ${secHead('Share', 'Your profile and wins on LinkedIn and Instagram')}
     <div class="row" style="gap:10px"><button class="b3" id="li" style="flex:1;background:#0a66c2;box-shadow:0 4px 0 #084d92">LinkedIn</button><button class="b3" id="ig" style="flex:1;background:linear-gradient(45deg,#f58529,#dd2a7b,#8134af);box-shadow:0 4px 0 #6b2a8f">Instagram</button></div>
     ${secHead('Settings', '')}
@@ -1999,6 +2004,7 @@ function profile() {
   bindNav();
   const shareMe = () => shareCard(`${lg.name} League in ${L}`, `${sd.strong[0] ? 'Strongest skill: ' + sd.strong[0].k : 'Learning ' + L} · ${earned} badges`, `#${fmt(S.rating)}`, lg.color);
   $('#mem').onclick = () => go(plansScreen);
+  $$('[data-go=invite]').forEach(b => b.onclick = () => go(inviteScreen));
   $('#shr').onclick = shareMe; $('#li').onclick = shareMe; $('#ig').onclick = shareMe;
   $$('[data-sg]').forEach(b => b.onclick = () => sugg[+b.dataset.sg].go());
   $$('[data-lg]').forEach(b => b.onclick = () => { if (b.dataset.lg !== S.track) { S.track = b.dataset.lg; save(); toast(`Switched to ${TRACKS[S.track].name}`); go(profile); } });
@@ -2554,6 +2560,72 @@ function perksRow() {
     <div class="hscroll perks">${[['agent', 'Job Agent', 'It applies to matching jobs for you, with your rules.', s.agent, 'spark', '#7c5cff'], ['iv', 'Mock interviews', 'Stress, culture-fit and persona interviewers.', s.iv, 'mic', '#ff4b6e'], ['ev', 'Networking events', 'Hiring mixers and meetups across India.', s.ev, 'user', '#ff8a1f']]
       .map(([k, t, d, st, icn, c]) => `<button class="perk" data-go="perk-${k}" style="--pc:${c}"><span class="pticon">${ic(icn, 26)}</span>${isPlus() ? '' : `<span class="ptlock">${ic('crown', 13)}</span>`}<b>${t}</b><span>${d}</span><em>${esc(st)}</em></button>`).join('')}</div>`;
 }
+/* ================= Invite friends: contact sync + rewards ================= */
+// Contacts are only used on this device to find friends; nobody is messaged unless the user taps Invite.
+function inv() {
+  S.inv = S.inv || { code: 'CG-' + S.name.slice(0, 3).toUpperCase() + Math.random().toString(36).slice(2, 6).toUpperCase(), synced: {}, people: {}, claimed: {}, gemsToday: { d: day(), n: 0 } };
+  // invited friends join over time (simulated, sped up for the demo)
+  Object.values(S.inv.people).forEach(p => { if (p.status === 'invited' && p.joinAt && Date.now() >= p.joinAt) p.status = 'joined'; });
+  return S.inv;
+}
+const inviteLink = () => `${APP_URL}?ref=${inv().code}`;
+const invCounts = () => { const v = Object.values(inv().people); return { invited: v.filter(p => p.status === 'invited' || p.status === 'joined').length, joined: v.filter(p => p.status === 'joined').length }; };
+function grantPlusDays(n) {
+  const base = isPlus() && S.trialEnds ? S.trialEnds : Date.now();
+  S.plan = 'plus'; S.planCycle = S.planCycle || 'referral'; S.trialEnds = base + n * 864e5;
+}
+function inviteScreen(src) {
+  const iv = inv(), tab = src || 'phone', c = invCounts(), source = INVITE_SOURCES[tab];
+  const people = (iv.synced[tab] ? source.people : []).map(([n, sub, onApp], i) => { const id = `${tab}:${i}`; return { id, n, sub, onApp, st: iv.people[id]?.status || (onApp ? 'onapp' : 'new') }; });
+  const ladder = REFERRAL_REWARDS.map(r => ({ ...r, done: c.joined >= r.n, claimed: !!iv.claimed[r.n] }));
+  const nextR = ladder.find(r => !r.done);
+  save();
+  app.innerHTML = `<div class="lhead"><button class="xbtn" id="x">${ic('x', 26)}</button><div class="h3" style="flex:1">Invite friends</div><span class="tag pri">${c.joined} JOINED</span></div>
+    <div class="scroll pad col" style="padding-bottom:20px">
+      <div class="card invhero"><div class="row" style="gap:12px">${mascot('cheer', 70)}<div style="flex:1"><b style="font-size:18px">Code with friends, unlock rewards</b><div class="small" style="font-weight:800;opacity:.92">${nextR ? `${nextR.n - c.joined} more friend${nextR.n - c.joined === 1 ? '' : 's'} to unlock ${nextR.label}` : 'You’ve unlocked every reward!'} · +5 gems per invite</div></div></div>
+        <div class="ladder">${ladder.map(r => `<div class="rung ${r.done ? 'done' : ''}"><span>${r.done ? ic('check', 16) : r.n}</span><b>${esc(r.label)}</b>${r.done && !r.claimed ? `<button class="tag plus" data-claim="${r.n}">CLAIM</button>` : r.claimed ? '<em>Claimed</em>' : `<em>${r.n} joined</em>`}</div>`).join('')}</div></div>
+      ${secHead('Share your invite link', `Your code: ${iv.code}`)}
+      <div class="shares">${[['wa', 'WhatsApp', '#25d366', 'W'], ['ig', 'Instagram', 'linear-gradient(45deg,#f58529,#dd2a7b,#8134af)', 'IG'], ['fb', 'Facebook', '#1877f2', 'f'], ['copy', 'Copy link', '#2d2f45', '⧉']].map(([k, n, bg, l]) => `<button class="share" data-sh="${k}"><span style="background:${bg}">${l}</span>${n}</button>`).join('')}</div>
+      ${secHead('Find friends', 'Sync contacts and invite with one tap')}
+      <div class="seg">${Object.entries(INVITE_SOURCES).map(([k, s]) => `<button data-src="${k}" class="${k === tab ? 'on' : ''}">${s.label}${iv.synced[k] ? ' ✓' : ''}</button>`).join('')}</div>
+      ${iv.synced[tab] ? `
+        <div class="row between"><span class="small mute" style="font-weight:800">${people.length} ${tab === 'phone' ? 'contacts' : 'friends'} · ${people.filter(p => p.st === 'onapp' || p.st === 'joined').length} on Code Games</span>${people.some(p => p.st === 'new') ? '<button class="tag pri" id="all">INVITE ALL</button>' : ''}</div>
+        <div class="card" style="padding:4px 14px">${people.map(p => `<div class="li"><span class="av" style="background:${AV_COLORS[p.n.length % AV_COLORS.length]}">${esc(p.n[0])}</span><span style="flex:1;min-width:0"><b>${esc(p.n)}</b><div class="small mute" style="font-weight:700">${p.st === 'onapp' ? 'Already on Code Games' : p.st === 'joined' ? 'Joined with your invite!' : esc(p.sub)}</div></span>
+          ${p.st === 'new' ? `<button class="b3" data-inv="${p.id}" style="width:auto;padding:8px 14px;font-size:13px">Invite</button>` : p.st === 'invited' ? '<span class="tag">INVITED</span>' : `<button class="b3 ghost" data-chal="${esc(p.n)}" style="width:auto;padding:8px 12px;font-size:13px">Challenge</button>`}</div>`).join('')}</div>
+        <button class="b3 text" id="unsync">Remove ${esc(source.label)} contacts from the app</button>`
+      : `<div class="card col center" style="gap:10px"><span class="srcic" style="background:${source.bg}">${source.icon}</span><b style="font-size:17px">${esc(source.title)}</b><div class="small mute" style="font-weight:700;text-align:center">${esc(source.why)}</div><button class="b3" id="sync" style="background:${source.btn};box-shadow:0 4px 0 rgba(0,0,0,.2)">${esc(source.cta)}</button></div>`}
+      <div class="small mute" style="font-weight:700;text-align:center">Your contacts stay on this device and are only used to find friends. We never message anyone unless you tap Invite. Demo: Instagram and Facebook use sample friends.</div>
+    </div>`;
+  $('#x').onclick = () => go(TABS[S.tab] || home);
+  $$('[data-src]').forEach(b => b.onclick = () => go(inviteScreen, b.dataset.src));
+  const invite = id => { const p = people.find(x => x.id === id); if (!p || p.st !== 'new') return 0; const willJoin = Math.random() < .55; iv.people[id] = { status: 'invited', at: Date.now(), joinAt: willJoin ? Date.now() + rnd(15, 60) * 1000 : 0, n: p.n }; if (iv.gemsToday.d !== day()) iv.gemsToday = { d: day(), n: 0 }; if (iv.gemsToday.n < 50) { S.gems += 5; iv.gemsToday.n += 5; } return 1; };
+  $$('[data-inv]').forEach(b => b.onclick = () => { invite(b.dataset.inv); save(); sfx.good(); toast(`Invite sent via ${source.label} (demo) · +5 gems`); go(inviteScreen, tab); });
+  if ($('#all')) $('#all').onclick = () => { const n = people.filter(p => p.st === 'new').reduce((a, p) => a + invite(p.id), 0); save(); sfx.win(); toast(`${n} invites sent (demo)`); go(inviteScreen, tab); };
+  $$('[data-chal]').forEach(b => b.onclick = () => go(vsIntro, recBot(), friendOpp(b.dataset.chal), { kind: 'friend', live: true, label: `Live vs ${b.dataset.chal.split(' ')[0]}` }));
+  $$('[data-claim]').forEach(b => b.onclick = () => { const r = REFERRAL_REWARDS.find(x => x.n === +b.dataset.claim); iv.claimed[r.n] = true; if (r.gems) S.gems += r.gems; if (r.plusDays) grantPlusDays(r.plusDays); save(); sfx.win(); toast(`Unlocked: ${r.label}`); go(inviteScreen, tab); });
+  if ($('#unsync')) $('#unsync').onclick = () => { iv.synced[tab] = false; save(); toast('Removed'); go(inviteScreen, tab); };
+  if ($('#sync')) $('#sync').onclick = () => {
+    if (tab === 'phone' && 'contacts' in navigator && 'select' in navigator.contacts) {
+      // real contact picker (Android Chrome): the user chooses which contacts to share
+      navigator.contacts.select(['name'], { multiple: true }).then(list => { const names = list.map(x => (x.name || [])[0]).filter(Boolean); if (names.length) source.people = names.map(n => [n, 'From your phone', false]); iv.synced.phone = true; save(); go(inviteScreen, 'phone'); }).catch(() => toast('Contact access was cancelled'));
+      return;
+    }
+    sheet(`<div class="col center" style="gap:8px"><span class="srcic" style="background:${source.bg}">${source.icon}</span><div class="h2" style="text-align:center">${esc(source.ask)}</div><div class="mute" style="font-weight:700;text-align:center">${esc(source.why)} You can remove them any time.</div></div><button class="b3" data-y style="background:${source.btn};box-shadow:0 4px 0 rgba(0,0,0,.2)">Allow</button><button class="b3 text" data-n>Not now</button><div class="small mute" style="font-weight:700;text-align:center">Demo: sample ${tab === 'phone' ? 'contacts' : 'friends'} are used.</div>`,
+      (b, close) => { $('[data-n]', b).onclick = close; $('[data-y]', b).onclick = () => { iv.synced[tab] = true; save(); close(); sfx.good(); go(inviteScreen, tab); }; });
+  };
+  $$('[data-sh]').forEach(b => b.onclick = async () => {
+    const k = b.dataset.sh, msg = `Join me on Code Games! Learn ${TRACKS[S.track].name}, battle friends and earn rewards. Use my code ${iv.code}: ${inviteLink()}`;
+    if (k === 'wa') return window.open(`https://wa.me/?text=${encodeURIComponent(msg)}`, '_blank', 'noopener');
+    if (k === 'fb') return window.open(`https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(inviteLink())}`, '_blank', 'noopener');
+    if (k === 'ig' && navigator.share) { try { await navigator.share({ text: msg, url: inviteLink() }); return; } catch (e) {} }
+    try { await navigator.clipboard.writeText(msg); toast(k === 'ig' ? 'Link copied. Paste it in your Instagram story or DM' : 'Invite link copied'); } catch (e) { toast(iv.code); }
+  });
+}
+function inviteCard() {
+  const c = invCounts(), nextR = REFERRAL_REWARDS.find(r => c.joined < r.n);
+  return `<button class="card row invcard" data-go="invite"><span class="invic">${ic('user', 24)}<i>+</i></span><div style="flex:1;min-width:0;text-align:left"><b>Invite friends, unlock rewards</b><div class="small mute" style="font-weight:800">${nextR ? `${nextR.n - c.joined} more to get ${nextR.label}` : 'All rewards unlocked'} · sync contacts, Instagram and Facebook</div></div><span class="chev">›</span></button>`;
+}
+
 const TABS = { home, learn, battle, jobs, quests, league, profile };
 go(S.track ? (TABS[S.tab] || home) : onboard);
 })();
