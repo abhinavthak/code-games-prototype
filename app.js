@@ -280,7 +280,7 @@ function onboard(step = 0, sel = {}) {
   if (step === 4) {
     const k = sel.plan || null, yearly = sel.cycle !== 'monthly';
     const freeList = [`Skill path, reels and daily challenge`, `${PLUS.free.ranked} rated matches a day`, `${PLUS.free.interview} AI mock interview to try`];
-    const plusList = ['Job Agent applies to jobs for you', 'Unlimited hearts and rated matches', 'Full AI recap after every match', 'Unlimited AI mock interviews and skill test', 'Bespoke jobs, resume PDF, team tournaments'];
+    const plusList = ['Job Agent applies to jobs for you', 'Unlimited hearts and rated matches', 'Full AI recap after every match', 'Stress, culture-fit and persona interviews', 'Bespoke jobs, resume PDF, team tournaments'];
     app.innerHTML = `${prog(92)}<div class="scroll col pad" style="padding-top:10px;padding-bottom:20px">
       ${say('Last step: pick your plan. You can change it any time.', 'happy')}
       <button class="opt planopt ${k === 'free' ? 'sel' : ''}" data-pl="free"><span class="ico" style="background:var(--pri)">${ic('user', 24)}</span><span style="flex:1"><b>Free</b><span>₹0, free forever</span><span class="plb">${freeList.map(x => `<i>${ic('check', 13)} ${esc(x)}</i>`).join('')}</span></span></button>
@@ -1165,59 +1165,6 @@ function stageSheet() {
 }
 
 /* ================= AI mock interview ================= */
-function interview(job) {
-  let qs = INTERVIEW.pro.map((q, i) => i === 1 ? LANG_META[S.track].iq : q);
-  if (job) qs = [{ q: `Why are you a good fit for the ${job.role} role at ${job.co}?`, keys: [...job.skills.map(s => s.toLowerCase()), 'project', 'impact', 'learn'] }, ...qs.slice(1)];
-  const res = []; let i = 0;
-  app.innerHTML = `<div class="lhead"><button class="xbtn" id="x">${ic('x', 26)}</button><div style="flex:1"><b>AI mock interview</b><div class="small mute" style="font-weight:700" id="qn">Question 1 of ${qs.length}</div></div><span class="aiav">${ic('spark', 20)}</span></div>
-    <div class="scroll pad chat" id="chat"></div>
-    <div class="foot" id="foot"><textarea id="ans" rows="3" placeholder="Type your answer…"></textarea><div class="row" style="gap:10px"><button class="b3 ghost" id="skip" style="flex:1">Skip</button><button class="b3" id="send" style="flex:2" disabled>Send answer</button></div></div>`;
-  const chat = $('#chat'), ans = $('#ans');
-  const add = (who, html) => { const d = document.createElement('div'); d.className = `msg ${who}`; d.innerHTML = html; chat.appendChild(d); chat.scrollTop = chat.scrollHeight; return d; };
-  const typing = async ms => { const d = add('ai', '<span class="dots"><i></i><i></i><i></i></span>'); await wait(ms); d.remove(); };
-  const ask = async () => { await typing(700); add('ai', `<b>Q${i + 1}.</b> ${esc(qs[i].q)}`); $('#qn').textContent = `Question ${i + 1} of ${qs.length}`; ans.disabled = false; ans.focus({ preventScroll: true }); };
-  const grade = (q, text) => {
-    const low = text.toLowerCase(), words = text.trim().split(/\s+/).filter(Boolean).length;
-    const hits = q.keys.filter(k => low.includes(k)), miss = q.keys.filter(k => !low.includes(k));
-    const score = text.trim() ? Math.max(1, Math.min(5, 1 + hits.length + (words >= 25 ? 1 : 0))) : 0;
-    const tips = [];
-    if (hits.length) tips.push(`Good: you covered ${hits.slice(0, 3).map(h => `“${h}”`).join(', ')}.`);
-    if (miss.length) tips.push(`To strengthen it, also mention ${miss.slice(0, 2).map(h => `“${h}”`).join(' and ')}.`);
-    if (words && words < 15) tips.push('Aim for 3–4 sentences with a concrete example.');
-    return { score, tips, words, hits };
-  };
-  const answer = async text => {
-    ans.disabled = true; $('#send').disabled = true;
-    if (text) add('me', esc(text)); else add('me', '<i>Skipped</i>');
-    ans.value = '';
-    const g = grade(qs[i], text); res.push({ q: qs[i].q, ...g });
-    await typing(900);
-    add('ai', `<div class="stars">${[1, 2, 3, 4, 5].map(k => ic('star', 16, k <= g.score ? 'var(--gold)' : '#d2d4e0')).join('')}</div>${text ? g.tips.map(esc).join('<br>') : 'No problem. In a real interview, try to say something, even a partial answer.'}`);
-    i++;
-    if (i < qs.length) ask(); else { await wait(900); report(); }
-  };
-  const report = () => {
-    const overall = Math.round(res.reduce((a, r) => a + r.score, 0) / (res.length * 5) * 100);
-    S.used = { ...(S.used || {}), interview: ((S.used || {}).interview || 0) + 1 };
-    S.interview = { score: overall, at: Date.now() }; addXp(20); markToday(); save();
-    const strong = res.filter(r => r.score >= 4), weak = res.filter(r => r.score <= 2);
-    app.innerHTML = `<div class="scroll pad col" style="padding-top:28px;padding-bottom:16px;gap:16px">
-        <div class="col center" style="gap:6px"><span class="aiav big">${ic('spark', 40)}</span><div class="h1">${overall}% interview score</div><div class="mute" style="font-weight:800">${overall >= 70 ? 'Interview-ready. Nice work!' : overall >= 40 ? 'Getting there. A few answers need more depth.' : 'Keep practising. Use the tips below.'}</div></div>
-        <div class="card col" style="gap:0">${res.map((r, k) => `<div class="rrow"><span class="rn">${k + 1}</span><div style="flex:1;min-width:0"><b class="small">${esc(r.q)}</b><div class="qbar" style="height:10px;margin-top:6px"><i style="width:${r.score * 20}%;background:${r.score >= 4 ? 'var(--good)' : r.score >= 3 ? 'var(--gold)' : 'var(--bad)'}"></i></div></div><b>${r.score}/5</b></div>`).join('')}</div>
-        <div class="rep good"><div class="rh">${ic('check', 18)} Strong answers</div>${strong.length ? strong.map(r => `<div class="ri"><b>${esc(r.q)}</b><span>${esc(r.tips[0] || '')}</span></div>`).join('') : '<div class="ri"><span>None yet. Add concrete examples and key terms.</span></div>'}</div>
-        <div class="rep bad"><div class="rh">${ic('target', 18)} Work on</div>${weak.length ? weak.map(r => `<div class="ri"><b>${esc(r.q)}</b><span>${esc(r.tips.find(t => t.startsWith('To')) || 'Give a fuller answer with an example.')}</span></div>`).join('') : '<div class="ri"><span>No weak answers. Try the Pro track questions next!</span></div>'}</div>
-        <div class="mute small" style="font-weight:700;text-align:center">Prototype: feedback is rule-based. In production an AI model would score answers and follow up.</div>
-      </div><div class="foot" style="border:0"><button class="b3" id="again">Retake interview</button><button class="b3 text" id="done">Back to Jobs</button></div>`;
-    $('#again').onclick = () => gate('interview', () => go(interview));
-    $('#done').onclick = () => { S.tab = 'jobs'; go(jobs); };
-  };
-  ans.oninput = () => { $('#send').disabled = !ans.value.trim(); };
-  $('#send').onclick = () => answer(ans.value.trim());
-  $('#skip').onclick = () => answer('');
-  $('#x').onclick = () => { S.tab = 'jobs'; go(jobs); };
-  (async () => { await typing(500); add('ai', `Hi ${esc(S.name)}, I'm your AI interviewer. I'll ask ${qs.length} questions ${job ? `for the ${job.role} role at ${job.co}` : `for a ${TRACKS[S.track].name} developer role`} and give feedback after each answer. Ready?`); ask(); })();
-}
-
 /* ================= AI adaptive skill test ================= */
 function skillTest() {
   const us = units(), pools = us.map(u => shuffle(u.lessons.flatMap(l => l.ex)));
@@ -2091,7 +2038,7 @@ function jobs() {
     ${secHead('Resume builder', 'Built from your profile and badges')}
     <button class="press li" id="resume" style="padding:12px 14px;border-top-width:2px"><span class="av" style="background:var(--pri);border-radius:12px">${ic('book', 22)}</span><span style="flex:1"><b style="font-size:16px">Your resume</b><div class="small mute" style="font-weight:700">Skills, ratings, badges and courses, ready to download</div></span><span class="chev">›</span></button>
     ${secHead('AI mock interviews', 'Practise for the roles you apply to')}
-    <div class="arc"><button class="press arcard" id="g-int" style="--c:#efeaff"><div class="art">${ic('mic', 40, 'var(--pri)')}</div><div class="tx"><b>${Object.keys(applied).length ? 'For your applications' : 'General interview'}</b><span>${S.interview ? `Last score ${S.interview.score}%` : '5 questions · instant feedback'}</span></div></button>
+    <div class="arc"><button class="press arcard" id="g-int" style="--c:#efeaff"><div class="art">${ic('mic', 40, 'var(--pri)')}</div><div class="tx"><b>AI mock interviews</b><span>Technical, stress, culture-fit and persona rounds</span></div></button>
       <button class="press arcard" id="g-test" style="--c:#ddf8e8"><div class="art">${ic('target', 40, 'var(--good)')}</div><div class="tx"><b>AI skill test ${isPlus() ? '' : plusTag}</b><span>${S.test ? esc(S.test.level) : 'Adapts to your level'}</span></div></button></div>
     ${secHead('Go deeper with upGrad', 'Programmes matched to your skills')}
     ${progs.map(c => `<div class="card col" style="gap:8px"><div class="row" style="gap:12px"><span class="cic" style="background:${c.color}">${ic('book', 22)}</span><div style="flex:1;min-width:0"><b>${esc(c.name)}</b><div class="small mute" style="font-weight:700">${esc(c.dur)} · ${esc(c.mode)}</div></div></div><div class="small" style="font-weight:800;color:var(--pri-d)">${ic('spark', 14)} ${gaps.length ? `Covers your gap in ${esc(gaps[0])}` : `Matches your ${esc(L)} skills`}</div><div class="row" style="gap:8px"><button class="b3" data-lead="${c.id}" style="flex:2">Talk to a counsellor</button><button class="b3 ghost" data-prog="${c.id}" style="flex:1">Details</button></div></div>`).join('')}
@@ -2099,9 +2046,9 @@ function jobs() {
   bindNav();
   $('#resume').onclick = () => go(resumeBuilder);
   $('#jagent').onclick = openJobAgent;
-  $('#g-int').onclick = () => gate('interview', () => { const a = visible.find(j => applied[j.role]); go(interview, a || null); });
+  $('#g-int').onclick = () => { const a = visible.find(j => applied[j.role]); go(interviewHub, a || null); };
   $('#g-test').onclick = () => gate('skilltest', () => go(skillTest));
-  $$('[data-mock]').forEach(b => b.onclick = () => gate('interview', () => go(interview, visible[+b.dataset.mock])));
+  $$('[data-mock]').forEach(b => b.onclick = () => go(interviewHub, visible[+b.dataset.mock]));
   $$('[data-prog]').forEach(b => b.onclick = () => go(courseHome, b.dataset.prog));
   $$('[data-lead]').forEach(b => b.onclick = () => leadSheet(courseById(b.dataset.lead)));
   $$('[data-apply]').forEach(b => b.onclick = () => {
@@ -2249,7 +2196,7 @@ function plansScreen() {
     ['Skill path, reels, articles, videos', 'yes', 'yes'], ['Daily challenge and streaks', 'yes', 'yes'], ['Play the bot', 'yes', 'yes'],
     ['Rated 1v1 matches', `${PLUS.free.ranked} a day`, 'Unlimited'], ['Hearts', '5, refill over time', 'Unlimited'],
     ['Spot the bug, quick-fire rounds', 'yes', 'yes'], ['Scenario puzzles', 'no', 'yes'], ['AI recap after matches', 'Score only', 'Full recap'],
-    ['AI mock interviews', `${PLUS.free.interview} to try`, 'Unlimited'], ['AI skill test', 'no', 'yes'],
+    ['AI technical interviews', `${PLUS.free.interview} to try`, 'Unlimited'], ['Stress, culture-fit and persona interviews', 'no', 'yes'], ['AI skill test', 'no', 'yes'],
     ['Skill map and badges', 'yes', 'yes'], ['Per-skill ratings and learning plan', 'no', 'yes'],
     ['City and national tournaments', 'yes', 'yes'], ['Team and private tournaments', 'Join only', 'Play and create'],
     ['Job search and open roles', 'yes', 'yes'], ['Job Agent: applies to jobs for you', 'no', 'yes'], ['Bespoke roles for top coders', 'no', 'yes'], ['Resume builder', 'View', 'Download PDF'],
@@ -2404,11 +2351,126 @@ function agentDash() {
   $$('[data-skip]').forEach(b => b.onclick = () => { ag.queue = ag.queue.filter(x => x.id !== b.dataset.skip); save(); go(agentDash); });
   if ($('#all')) $('#all').onclick = () => { const n = ag.queue.length; ag.queue.map(q => q.id).forEach(ok); save(); sfx.win(); toast(`Applied to ${n} roles`); go(agentDash); };
   if ($('#scan')) $('#scan').onclick = () => { ag.lastRun = 0; go(agentDash); };
-  if ($('#prep')) $('#prep').onclick = () => { const a = ag.apps.find(x => x.status === 'Interview'); go(interview, { role: a.role, co: a.co, skills: [TRACKS[S.track].name] }); };
+  if ($('#prep')) $('#prep').onclick = () => { const a = ag.apps.find(x => x.status === 'Interview'); go(interviewHub, { role: a.role, co: a.co, skills: [TRACKS[S.track].name] }); };
   $('#edit').onclick = () => go(agentSetup, 0, { ...st });
   $('#stop').onclick = () => sheet(`<div class="col center"><div class="h2">Turn off Job Agent?</div><div class="mute" style="font-weight:700">I’ll stop applying. Your applications so far stay listed.</div></div><button class="b3 bad" data-y>Turn off</button><button class="b3 text" data-n>Keep it on</button>`,
     (b, c) => { $('[data-n]', b).onclick = c; $('[data-y]', b).onclick = () => { ag.active = false; ag.setup = null; ag.queue = []; ag.log.unshift({ at: Date.now(), text: 'Job Agent turned off' }); save(); c(); go(jobs); }; });
 }
+
+/* ================= Interview hub: technical, stress, culture-fit, persona ================= */
+function interviewHub(job) {
+  const best = S.ivBest || {};
+  const ctx = job ? `For the ${job.role} role at ${job.co}` : `For ${TRACKS[S.track].name} developer roles`;
+  const card = k => { const t = INTERVIEW_TYPES[k], plus = k !== 'technical'; return `<button class="press ivcard" data-iv="${k}" style="--ic:${t.color}"><span class="ivic">${ic(t.icon, 26)}</span><span style="flex:1;min-width:0;text-align:left"><b>${esc(t.name)} ${plus && !isPlus() ? plusTag : ''}</b><span>${esc(t.desc)}</span>${best[k] != null ? `<em>Best ${best[k]}%</em>` : ''}</span><span class="chev">›</span></button>`; };
+  app.innerHTML = `<div class="lhead"><button class="xbtn" id="x">${ic('x', 26)}</button><div class="h3" style="flex:1">AI mock interviews</div></div>
+    <div class="scroll pad col" style="padding-bottom:20px">
+      ${say(`${ctx}. Which round do you want to practise?`, 'happy')}
+      ${card('technical')}
+      ${secHead('Advanced rounds', 'Stress, culture-fit and persona interviews', isPlus() ? '' : plusTag)}
+      ${card('stress')}${card('culture')}${card('persona')}
+      <div class="small mute" style="font-weight:700;text-align:center">Prototype: feedback is rule-based. In production an AI model would run the interview and score it.</div>
+    </div>`;
+  $('#x').onclick = () => { S.tab = 'jobs'; go(jobs); };
+  $$('[data-iv]').forEach(b => b.onclick = () => {
+    const k = b.dataset.iv;
+    if (k === 'technical') return gate('interview', () => go(runInterview, 'technical', job));
+    gate('mockpro', () => k === 'persona' ? personaSheet(job) : go(runInterview, k, job));
+  });
+}
+function personaSheet(job) {
+  sheet(`<div class="h2" style="text-align:center">Who interviews you?</div>${Object.entries(PERSONAS).map(([k, p]) => `<button class="opt" data-ps="${k}"><span class="av" style="background:${p.color};width:46px;height:46px;font-size:18px">${p.name[0]}</span><span><b>${esc(p.name)} · ${esc(p.title)}</b><span>${esc(p.style)}</span></span></button>`).join('')}`,
+    (b, close) => $$('[data-ps]', b).forEach(x => x.onclick = () => { close(); go(runInterview, 'persona', job, x.dataset.ps); }));
+}
+function ivQuestions(type, job, persona) {
+  if (type === 'persona') return PERSONAS[persona].qs;
+  if (type !== 'technical') return INTERVIEW_TYPES[type].qs;
+  let qs = INTERVIEW.pro.map((q, i) => i === 1 ? LANG_META[S.track].iq : q);
+  if (job) qs = [{ q: `Why are you a good fit for the ${job.role} role at ${job.co}?`, keys: [...(job.skills || []).map(s => s.toLowerCase()), 'project', 'impact', 'learn'] }, ...qs.slice(1)];
+  return qs;
+}
+function gradeAnswer(q, text, type, timedOut) {
+  const low = text.toLowerCase(), words = text.trim().split(/\s+/).filter(Boolean).length;
+  const hits = q.keys.filter(k => low.includes(k)), miss = q.keys.filter(k => !low.includes(k));
+  const content = text.trim() ? Math.min(100, Math.round(hits.length / Math.min(4, q.keys.length) * 100)) : 0;
+  const clarity = !words ? 0 : words < 12 ? 35 : words < 25 ? 65 : words < 120 ? 90 : 70;
+  const starHits = ['situation', 'task', 'action', 'result', 'when i', 'so i', 'as a result', 'we '].filter(k => low.includes(k)).length;
+  const dims = { Content: content, Clarity: clarity };
+  if (type === 'stress') dims.Composure = timedOut ? 25 : !words ? 0 : Math.min(100, 50 + Math.min(words, 40));
+  if (type === 'culture') dims['STAR structure'] = Math.min(100, starHits * 30 + (words >= 40 ? 10 : 0));
+  if (type === 'persona') dims['Persona fit'] = Math.min(100, Math.round((content + clarity) / 2 + (hits.length >= 2 ? 10 : 0)));
+  const score = Math.round(Object.values(dims).reduce((a, b) => a + b, 0) / Object.keys(dims).length);
+  const tips = [];
+  if (hits.length) tips.push(`Good: you covered ${hits.slice(0, 3).map(h => `“${h}”`).join(', ')}.`);
+  if (miss.length) tips.push(`Also mention ${miss.slice(0, 2).map(h => `“${h}”`).join(' and ')}.`);
+  if (type === 'culture' && dims['STAR structure'] < 60) tips.push('Use STAR: the situation, your task, the action you took and the result.');
+  if (type === 'stress' && timedOut) tips.push('You ran out of time. Lead with your main point, then add detail.');
+  if (words && words < 15) tips.push('Aim for 3–4 sentences with a concrete example.');
+  return { score, dims, tips, words };
+}
+function runInterview(type, job, persona) {
+  const T = INTERVIEW_TYPES[type], P = persona ? PERSONAS[persona] : null;
+  const who = P ? { name: P.name, title: P.title, color: P.color } : T.who;
+  const qs = ivQuestions(type, job, persona), res = [];
+  let i = 0, tick = null, left = 0, pushed = false, done = false;
+  app.innerHTML = `<div class="lhead"><button class="xbtn" id="x">${ic('x', 26)}</button><span class="av" style="width:38px;height:38px;font-size:15px;background:${who.color}">${esc(who.name[0])}</span><div style="flex:1;min-width:0"><b>${esc(who.name)}</b><div class="small mute" style="font-weight:700" id="qn">${esc(who.title)} · ${esc(T.name)}</div></div>${T.timer ? `<span class="clockp" id="ivclock">${ic('clock', 16)}<span id="ivt">0:45</span></span>` : ''}</div>
+    <div class="scroll pad chat" id="chat"></div>
+    <div class="foot" id="foot"><textarea id="ans" rows="3" placeholder="Type your answer…"></textarea><div class="row" style="gap:10px"><button class="b3 ghost" id="skip" style="flex:1">Skip</button><button class="b3" id="send" style="flex:2" disabled>Send answer</button></div></div>`;
+  const chat = $('#chat'), ans = $('#ans');
+  const add = (from, html) => { const d = document.createElement('div'); d.className = `msg ${from}`; if (from === 'ai') d.style.setProperty('--wc', who.color); d.innerHTML = html; chat.appendChild(d); chat.scrollTop = chat.scrollHeight; return d; };
+  const typing = async ms => { const d = add('ai', '<span class="dots"><i></i><i></i><i></i></span>'); await wait(ms); d.remove(); };
+  const stopTimer = () => clearInterval(tick);
+  const startTimer = () => {
+    if (!T.timer) return; left = T.timer; pushed = false; $('#ivt').textContent = fmtT(left); $('#ivclock').classList.remove('warn', 'danger');
+    tick = setInterval(() => {
+      left--; $('#ivt').textContent = fmtT(Math.max(0, left));
+      $('#ivclock').classList.toggle('warn', left <= 20 && left > 10); $('#ivclock').classList.toggle('danger', left <= 10);
+      if (left === 20 && !pushed) { pushed = true; add('ai', `<b>${esc(pick(T.pushbacks))}</b>`); buzz(40); }
+      if (left <= 0) { stopTimer(); answer(ans.value.trim(), true); }
+    }, 1000);
+  };
+  const ask = async () => { await typing(type === 'stress' ? 350 : 750); add('ai', `<b>Q${i + 1}.</b> ${esc(qs[i].q)}`); $('#qn').textContent = `${who.title} · question ${i + 1} of ${qs.length}`; ans.disabled = false; ans.focus({ preventScroll: true }); startTimer(); };
+  const answer = async (text, timedOut = false) => {
+    if (done) return; stopTimer(); ans.disabled = true; $('#send').disabled = true;
+    add('me', text ? esc(text) : `<i>${timedOut ? 'Time ran out' : 'Skipped'}</i>`); ans.value = '';
+    const g = gradeAnswer(qs[i], text, type, timedOut); res.push({ q: qs[i].q, ...g });
+    await typing(type === 'stress' ? 500 : 900);
+    const lead = P ? `<b>${esc(pick(P.ack))}</b> ` : type === 'stress' && g.score < 50 ? '<b>Not convincing.</b> ' : '';
+    add('ai', `<div class="stars">${[1, 2, 3, 4, 5].map(k => ic('star', 16, k <= Math.round(g.score / 20) ? 'var(--gold)' : '#d2d4e0')).join('')}</div>${lead}${text ? g.tips.map(esc).join('<br>') : 'In a real interview, always say something, even a partial answer.'}`);
+    i++;
+    if (i < qs.length) ask(); else { done = true; await wait(900); report(); }
+  };
+  const report = () => {
+    const dimNames = Object.keys(res[0].dims), avgDim = d => Math.round(res.reduce((a, r) => a + r.dims[d], 0) / res.length);
+    const overall = Math.round(res.reduce((a, r) => a + r.score, 0) / res.length);
+    S.ivBest = { ...(S.ivBest || {}), [type]: Math.max(overall, (S.ivBest || {})[type] || 0) };
+    if (type === 'technical') S.used = { ...(S.used || {}), interview: ((S.used || {}).interview || 0) + 1 };
+    S.interview = { score: Math.max(overall, (S.interview || {}).score || 0), at: Date.now() }; addXp(20); markToday(); save();
+    const weakDim = dimNames.slice().sort((a, b) => avgDim(a) - avgDim(b))[0];
+    app.innerHTML = `<div class="scroll pad col" style="padding-top:24px;padding-bottom:16px;gap:14px">
+        <div class="col center" style="gap:6px"><span class="av" style="width:72px;height:72px;font-size:28px;background:${who.color}">${esc(who.name[0])}</span><div class="small" style="font-weight:900;color:var(--mute);letter-spacing:.06em">${esc(T.name.toUpperCase())}${P ? ' · ' + esc(P.title.toUpperCase()) : ''}</div><div class="h1">${overall}%</div><div class="mute" style="font-weight:800;text-align:center">${overall >= 70 ? 'Strong performance. You’re ready for this round.' : overall >= 45 ? 'Promising. A few answers need more depth.' : 'Keep practising. Use the tips below.'}</div></div>
+        <div class="card col" style="gap:10px"><b>Scores</b>${dimNames.map(d => { const v = avgDim(d); return `<div><div class="row between"><span style="font-weight:800">${esc(d)}</span><b>${v}%</b></div><div class="qbar" style="height:10px;margin-top:5px"><i style="width:${v}%;background:${v >= 70 ? 'var(--good)' : v >= 45 ? 'var(--gold)' : 'var(--bad)'}"></i></div></div>`; }).join('')}</div>
+        <div class="card col" style="gap:0">${res.map((r, k) => `<div class="rrow"><span class="rn">${k + 1}</span><div style="flex:1;min-width:0"><b class="small">${esc(r.q)}</b><div class="small mute" style="font-weight:700;margin-top:3px">${esc(r.tips.find(t => !t.startsWith('Good')) || r.tips[0] || 'Great answer.')}</div></div><b>${r.score}%</b></div>`).join('')}</div>
+        <div class="rep bad"><div class="rh">${ic('target', 18)} Work on: ${esc(weakDim)}</div><div class="ri"><span>${esc({ Composure: 'Answer the main point in your first sentence, then add detail. Don’t let push-back rattle you.', 'STAR structure': 'Frame every story as Situation, Task, Action and Result, and end with a number or outcome.', Clarity: 'Use 3–4 clear sentences with one concrete example.', Content: 'Cover the key concepts the question is testing, and name them explicitly.', 'Persona fit': 'Adapt to the interviewer: warmth for HR, precision for tech leads, ownership for founders, trade-offs for bar raisers.' }[weakDim])}</span></div></div>
+      </div><div class="foot" style="border:0"><button class="b3" id="again">Try again</button><button class="b3 ghost" id="other">Another round</button></div>`;
+    $('#again').onclick = () => type === 'technical' ? gate('interview', () => go(runInterview, type, job, persona)) : go(runInterview, type, job, persona);
+    $('#other').onclick = () => go(interviewHub, job);
+  };
+  cleanup = stopTimer;
+  ans.oninput = () => { $('#send').disabled = !ans.value.trim(); };
+  $('#send').onclick = () => answer(ans.value.trim());
+  $('#skip').onclick = () => answer('');
+  $('#x').onclick = () => go(interviewHub, job);
+  (async () => {
+    await typing(500);
+    const intro = P ? `Hi ${esc(S.name)}, I’m ${esc(P.name)}, ${esc(P.title.toLowerCase())}. ${esc(P.style)}`
+      : type === 'stress' ? `I’m ${esc(who.name)}. You get ${T.timer} seconds per answer and I will push back. Ready? Let’s go.`
+      : type === 'culture' ? `Hi ${esc(S.name)}, I’m ${esc(who.name)} from people and culture. Tell me real stories, ideally as Situation, Task, Action and Result.`
+      : `Hi ${esc(S.name)}, I’m your AI interviewer. ${job ? `This is for the ${esc(job.role)} role at ${esc(job.co)}.` : ''} I’ll ask ${qs.length} questions and give feedback after each.`;
+    add('ai', intro); ask();
+  })();
+}
+// the old single interview is now the technical round
+function interview(job) { return runInterview('technical', job); }
 
 const TABS = { home, learn, battle, jobs, quests, league, profile };
 go(S.track ? (TABS[S.tab] || home) : onboard);

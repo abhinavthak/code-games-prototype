@@ -540,6 +540,7 @@ const PLUS_FEATURES = {
   ranked: ['Unlimited rated matches', `Free plan: ${PLUS.free.ranked} rated 1v1 matches a day`],
   recap: ['Full AI recap', 'What you got wrong and what to learn next, after every match'],
   interview: ['Unlimited AI mock interviews', `Free plan: ${PLUS.free.interview} interview to try`],
+  mockpro: ['Stress, culture-fit and persona interviews', 'Practise every kind of interview round'],
   ratings: ['Skill ratings and learning plan', 'A rating per skill plus what to learn next'],
   skilltest: ['AI skill test', 'Find your exact level'],
   scenario: ['Scenario puzzles', 'Real-world engineering decisions'],
@@ -547,4 +548,37 @@ const PLUS_FEATURES = {
   bespoke: ['Bespoke job applications', 'Apply to roles reserved for top-ranked coders'],
   privtour: ['Create private tournaments', 'Run knockouts with your friends'],
   teamtour: ['Team tournaments', 'Play for your college or company'],
+};
+
+// ---------- Mock interview types (Stress, Culture and Persona are Plus) ----------
+const INTERVIEW_TYPES = {
+  technical: { name: 'Technical round', icon: 'code', color: '#7c5cff', desc: 'Core concepts and problem solving in your language.', who: { name: 'Ada', title: 'AI interviewer', color: '#7c5cff' }, dims: ['Content', 'Clarity'] },
+  stress: { name: 'Stress interview', icon: 'flame', color: '#ff4b6e', desc: '45-second timers, interruptions and push-back. Stay calm.', who: { name: 'Rohan', title: 'Pressure-test interviewer', color: '#ff4b6e' }, timer: 45, dims: ['Content', 'Composure', 'Clarity'],
+    pushbacks: ['Be more specific.', 'That sounds rehearsed. Give me a real example.', 'Faster, please. We are short on time.', 'Hmm. Why should I believe that?'],
+    qs: [
+      { q: 'You have 45 seconds. Why should we hire you over 200 other applicants?', keys: ['skill', 'project', 'result', 'impact', 'learn', 'team'] },
+      { q: 'Your code just broke production and the CEO wants an update. What do you say?', keys: ['rollback', 'fix', 'root cause', 'update', 'impact', 'prevent'] },
+      { q: 'I don’t think your last answer was good enough. Defend it or improve it.', keys: ['because', 'example', 'improve', 'data', 'result'] },
+      { q: 'Explain recursion to me like I’m impatient. Go.', keys: ['function', 'calls itself', 'base case', 'smaller', 'stack'] },
+      { q: 'Your deadline just moved up by two days. What do you cut?', keys: ['priority', 'scope', 'must', 'stakeholder', 'quality', 'communicat'] },
+    ] },
+  culture: { name: 'Culture-fit round', icon: 'user', color: '#2bc46b', desc: 'Values, teamwork and conflict. Answer with the STAR method.', who: { name: 'Priya', title: 'People and culture', color: '#2bc46b' }, star: true, dims: ['Content', 'STAR structure', 'Clarity'],
+    qs: [
+      { q: 'Tell me about a time you disagreed with a teammate. What happened?', keys: ['listen', 'understand', 'data', 'compromise', 'result', 'team'] },
+      { q: 'Describe a mistake you made and what you learned from it.', keys: ['mistake', 'own', 'learn', 'fix', 'chang', 'result'] },
+      { q: 'How do you like to receive feedback?', keys: ['direct', 'often', 'specific', 'improve', 'ask'] },
+      { q: 'Tell me about a time you helped someone else succeed.', keys: ['help', 'mentor', 'team', 'result', 'share'] },
+      { q: 'What kind of team culture helps you do your best work?', keys: ['trust', 'ownership', 'feedback', 'learning', 'collaborat'] },
+    ] },
+  persona: { name: 'Persona interviewer', icon: 'spark', color: '#2fa4ff', desc: 'Pick who interviews you: HR, a tech lead, a founder or a bar raiser.', dims: ['Content', 'Persona fit', 'Clarity'] },
+};
+const PERSONAS = {
+  hr: { name: 'Priya', title: 'Friendly HR partner', color: '#2bc46b', style: 'Warm and encouraging. Cares about motivation and fit.', ack: ['Thanks for sharing that!', 'That’s helpful, thank you.', 'I like that.'],
+    qs: [{ q: 'Tell me a little about yourself and what you enjoy building.', keys: ['build', 'enjoy', 'project', 'learn', 'team'] }, { q: 'Why are you interested in this role?', keys: ['learn', 'impact', 'skill', 'grow', 'product'] }, { q: 'Where do you see yourself in two years?', keys: ['grow', 'lead', 'skill', 'impact', 'learn'] }, { q: 'Is there anything you’d like to ask us?', keys: ['team', 'learn', 'success', 'culture', 'mentor'] }] },
+  lead: { name: 'Arjun', title: 'Strict tech lead', color: '#2d2f45', style: 'Terse and deep. Wants precise, technical answers.', ack: ['Okay.', 'Go on.', 'Noted. Next.'],
+    qs: [{ q: 'Walk me through how a hash map handles collisions.', keys: ['bucket', 'chain', 'probe', 'hash', 'collision', 'load factor'] }, { q: 'When would you avoid recursion?', keys: ['stack', 'depth', 'overflow', 'iterative', 'memory'] }, { q: 'How do you review someone else’s code?', keys: ['readab', 'test', 'edge', 'naming', 'feedback'] }, { q: 'An API is slow. How do you find out why?', keys: ['measure', 'profil', 'log', 'database', 'query', 'cache'] }] },
+  founder: { name: 'Meera', title: 'Startup founder', color: '#ff8a1f', style: 'Fast and scrappy. Looks for ownership and bias to action.', ack: ['Love the energy.', 'Good, keep going.', 'That’s the founder mindset.'],
+    qs: [{ q: 'There’s no spec, just a customer problem. How do you start?', keys: ['talk', 'customer', 'problem', 'prototype', 'iterate', 'measure'] }, { q: 'Tell me about something you built without being asked.', keys: ['built', 'own', 'initiative', 'user', 'result'] }, { q: 'How do you choose between shipping fast and doing it right?', keys: ['trade', 'risk', 'user', 'iterat', 'quality', 'debt'] }, { q: 'Why a startup and not a big company?', keys: ['learn', 'ownership', 'impact', 'speed', 'grow'] }] },
+  barraiser: { name: 'Vikram', title: 'Big-tech bar raiser', color: '#7c5cff', style: 'Structured and probing. Expects trade-offs and depth.', ack: ['Let’s go deeper.', 'What are the trade-offs?', 'Okay, and at scale?'],
+    qs: [{ q: 'Design a URL shortener. Start with the requirements.', keys: ['requirement', 'scale', 'hash', 'database', 'cache', 'collision'] }, { q: 'How would you find the 10 most frequent words in a huge file?', keys: ['hash', 'count', 'heap', 'stream', 'memory', 'sort'] }, { q: 'Tell me about the hardest bug you fixed.', keys: ['reproduc', 'root cause', 'log', 'fix', 'test', 'learn'] }, { q: 'What would you do in your first 90 days here?', keys: ['learn', 'codebase', 'deliver', 'relationship', 'goal'] }] },
 };
