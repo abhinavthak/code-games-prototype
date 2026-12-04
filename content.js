@@ -530,3 +530,20 @@ const BADGES = [
   ['polyglot', 'Polyglot', 'Earn XP in 2 languages', 'code', '#7c5cff'],
   ['interview', 'Interview ready', 'Score 70%+ in a mock interview', 'mic', '#2fa4ff'],
 ];
+
+// ---------- Free and Plus tiers (proposal; edit freely) ----------
+const PLUS = { price: { monthly: 199, yearly: 1499 }, trialDays: 7, free: { ranked: 3, interview: 1 } };
+// Plus-only features: id → [title, description]. Delete an entry to make that feature free.
+const PLUS_FEATURES = {
+  hearts: ['Unlimited hearts', 'Keep learning after mistakes'],
+  ranked: ['Unlimited rated matches', `Free plan: ${PLUS.free.ranked} rated 1v1 matches a day`],
+  recap: ['Full AI recap', 'What you got wrong and what to learn next, after every match'],
+  interview: ['Unlimited AI mock interviews', `Free plan: ${PLUS.free.interview} interview to try`],
+  ratings: ['Skill ratings and learning plan', 'A rating per skill plus what to learn next'],
+  skilltest: ['AI skill test', 'Find your exact level'],
+  scenario: ['Scenario puzzles', 'Real-world engineering decisions'],
+  resume: ['Resume PDF', 'Download the resume built from your profile'],
+  bespoke: ['Bespoke job applications', 'Apply to roles reserved for top-ranked coders'],
+  privtour: ['Create private tournaments', 'Run knockouts with your friends'],
+  teamtour: ['Team tournaments', 'Play for your college or company'],
+};

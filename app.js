@@ -80,6 +80,7 @@ const P = {
   spark: '<path fill="currentColor" d="M12 2l2.2 6.3L20.5 10l-6.3 2.2L12 18.5l-2.2-6.3L3.5 10l6.3-1.7zM19 15l1 2.6 2.6 1-2.6 1L19 22l-1-2.4-2.6-1 2.6-1z"/>',
   mic: '<path fill="currentColor" d="M12 2.5a3.5 3.5 0 0 0-3.5 3.5v6a3.5 3.5 0 0 0 7 0V6A3.5 3.5 0 0 0 12 2.5z"/><path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3.5"/>',
   pause: '<path fill="currentColor" d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z"/>',
+  crown: '<path fill="currentColor" d="M3 7l4.5 4L12 4l4.5 7L21 7l-2 11H5z"/><rect x="5" y="19" width="14" height="2" rx="1" fill="currentColor"/>',
   x: '<path fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" d="M6 6l12 12M18 6 6 18"/>',
   up: '<path fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" d="M12 19V5M6 11l6-6 6 6"/>',
   left: '<path fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" d="M9 14 4 9l5-5M4 9h9a6 6 0 0 1 6 6v5"/>',
@@ -197,7 +198,7 @@ function topbar() {
     <div class="row" style="gap:2px">
       <button class="stat" id="st-fire" style="color:var(--fire)">${ic('flame', 24)}${streak()}</button>
       <button class="stat" id="st-gem" style="color:var(--gem)">${ic('gem', 22)}${fmt(S.gems)}</button>
-      <button class="stat" id="st-heart" style="color:var(--bad)">${ic('heart', 24)}${S.hearts}</button>
+      <button class="stat" id="st-heart" style="color:var(--bad)">${ic('heart', 24)}${isPlus() ? '∞' : S.hearts}</button>
       <button class="stat bellb" id="st-bell" aria-label="Notifications" style="color:var(--mute)">${ic('bell', 24)}${unread() ? `<i class="bdg">${Math.min(9, unread())}</i>` : ''}</button>
     </div></div>`;
 }
@@ -483,7 +484,7 @@ function lesson(ui, li) {
   const L = units()[ui].lessons[li];
   const queue = L.ex.map(e => ({ e, retry: false }));
   const total = L.ex.length; let right = 0, mistakes = 0; const t0 = Date.now();
-  app.innerHTML = `<div class="lhead"><button class="xbtn" id="quit">${ic('x', 26)}</button><div class="bar"><i id="pb" style="width:0%"></i></div><div class="hearts">${ic('heart', 26)}<span id="hc">${S.hearts}</span></div></div>
+  app.innerHTML = `<div class="lhead"><button class="xbtn" id="quit">${ic('x', 26)}</button><div class="bar"><i id="pb" style="width:0%"></i></div><div class="hearts">${ic('heart', 26)}<span id="hc">${isPlus() ? '∞' : S.hearts}</span></div></div>
     <div class="scroll" id="body"></div><div class="foot" id="foot"></div>`;
   const body = $('#body'), foot = $('#foot');
   let cur, ctl;
@@ -499,7 +500,7 @@ function lesson(ui, li) {
         foot.innerHTML = `<div class="fmsg"><span class="ic">${ic('check', 26, 'var(--good)')}</span><div><div class="t">${pick(PRAISE)}</div></div></div><button class="b3 good" id="cont">Continue</button>`;
       } else {
         mistakes++; sfx.bad(); buzz(80);
-        S.hearts = Math.max(0, S.hearts - 1); save(); $('#hc').textContent = S.hearts;
+        if (!isPlus()) S.hearts = Math.max(0, S.hearts - 1); save(); $('#hc').textContent = isPlus() ? '∞' : S.hearts;
         if (!cur.retry) queue.push({ e: cur.e, retry: true });
         foot.className = 'foot bad';
         foot.innerHTML = `<div class="fmsg"><span class="ic">${ic('x', 22, 'var(--bad)')}</span><div style="min-width:0"><div class="t">Correct answer:</div><div class="sub">${ctl.reveal()}</div></div></div><button class="b3 bad" id="cont">Got it</button>`;
@@ -553,6 +554,7 @@ function streakScreen() {
   $('#go').onclick = () => go(learn);
 }
 function outOfHearts() {
+  if (isPlus()) { S.hearts = 5; save(); return go(learn); }
   go(() => {
     app.innerHTML = `<div class="scroll col center pad" style="justify-content:center;gap:16px">
         ${mascot('sad', 140)}<div class="h1">You ran out of hearts</div>
@@ -702,6 +704,7 @@ function duel(botKey, opp, ctx) {
     const xp = 5 + me * 5 + (opp ? 5 : 0); addXp(xp); if (me > them) today().wins++;
     const newDay = markToday();
     let delta = 0;
+    if (opp && !ctx) today().ranked = rankedToday() + 1;
     if (opp && !ctx) { delta = me > them ? Math.round(rnd(12, 18)) : me < them ? -Math.round(rnd(9, 14)) : 0; S.rating += delta; }
     const tourMsg = !ctx ? '' : ctx.kind === 'daily' ? (S.daily = { d: day(), me, them }, 'Daily challenge done. Your streak is safe!') : ctx.kind === 'friend' ? friendRecord(ctx, me, them, myTime) : tourRecord({ ...ctx, oppName: opp.name }, me, them, myTime);
     S.recap = { lang: S.track, opp: oName, me, them, when: Date.now(), wrong: log.map((L, i) => ({ L, i })).filter(({ L }) => L.who !== 'me' || L.wrong).map(({ L, i }) => ({ topic: L.ex._unit || 'Debugging', skill: SKILL[L.ex.type], round: i + 1, ui: L.ex._ui })) };
@@ -738,6 +741,9 @@ function matchReport(m) {
   const tip = weak.length ? weak[0] : null;
   const unitName = tip ? units()[tip.ui]?.title : '';
   const row = (L, i) => `<div class="rrow"><span class="rn">${i + 1}</span><div style="flex:1;min-width:0"><b>${esc(L.ex._unit)}</b><div class="mute small" style="font-weight:700">${SKILL[L.ex.type]}</div></div><span class="mono small" style="font-weight:700">${Math.round(L.secs)} s</span><span class="rp ${L.who === 'me' ? 'w' : L.who === 'bot' ? 'l' : 'd'}">${L.who === 'me' ? 'You' : L.who === 'bot' ? esc(who) : 'Draw'}</span></div>`;
+  const detail = `<div class="rep good"><div class="rh">${ic('check', 18)} Strong points</div>${strong.length ? strong.map(s => `<div class="ri"><b>${esc(s.topic)}</b><span>${esc(s.why)}</span></div>`).join('') : '<div class="ri"><span>No round won yet. Keep going, every match helps.</span></div>'}</div>
+    <div class="rep bad"><div class="rh">${ic('target', 18)} Work on</div>${weak.length ? weak.map(s => `<div class="ri"><b>${esc(s.topic)}</b><span>${esc(s.why)}</span></div>`).join('') : '<div class="ri"><span>No weak spots this match. Try a harder opponent!</span></div>'}</div>
+    ${tip ? `<button class="b3 ghost" id="prac" data-ui="${tip.ui}">Practice ${esc(unitName)}</button>` : ''}`;
   return `<div class="card col" style="gap:14px">
     <div class="h3">Match report</div>
     <div class="sgrid">
@@ -747,9 +753,7 @@ function matchReport(m) {
       <div class="sbox">${ic('x', 22, 'var(--bad)')}<div><b>${totalWrong}</b><span>Wrong submits</span></div></div>
     </div>
     <div class="col" style="gap:0">${log.map(row).join('')}</div>
-    <div class="rep good"><div class="rh">${ic('check', 18)} Strong points</div>${strong.length ? strong.map(s => `<div class="ri"><b>${esc(s.topic)}</b><span>${esc(s.why)}</span></div>`).join('') : '<div class="ri"><span>No round won yet. Keep going, every match helps.</span></div>'}</div>
-    <div class="rep bad"><div class="rh">${ic('target', 18)} Work on</div>${weak.length ? weak.map(s => `<div class="ri"><b>${esc(s.topic)}</b><span>${esc(s.why)}</span></div>`).join('') : '<div class="ri"><span>No weak spots this match. Try a harder opponent!</span></div>'}</div>
-    ${tip ? `<button class="b3 ghost" id="prac" data-ui="${tip.ui}">Practice ${esc(unitName)}</button>` : ''}
+    ${isPlus() ? detail : lockInline('recap')}
   </div>`;
 }
 function result(m) {
@@ -773,7 +777,7 @@ function result(m) {
       ${alt ? `<div class="card col" style="gap:8px"><div class="h3">Another way to solve it</div>${codeBlock([alt.alt])}<div class="mute small" style="font-weight:700">A shorter answer using a Python built-in.</div></div>` : ''}
     </div>
     <div class="foot" style="border:0">${m.ctx ? `<button class="b3" id="tb">${m.ctx.kind === 'daily' ? 'Back to Home' : m.ctx.kind === 'friend' ? 'Back to challenges' : 'Back to tournament'}</button>` : o ? '<button class="b3" id="h">Play again</button>' : `<button class="b3" id="h">Quick match</button><button class="b3 ghost" id="re">Rematch</button>`}<button class="b3 ghost" id="shr">Share result</button><button class="b3 text" id="bk">Back to Play</button></div>`;
-  if ($('#h')) $('#h').onclick = () => go(matchmaking);
+  if ($('#h')) $('#h').onclick = () => gate('ranked', () => go(matchmaking));
   if ($('#tb')) $('#tb').onclick = () => { const k = m.ctx.kind; k === 'daily' ? (S.tab = 'home', go(home)) : k === 'friend' ? go(challenges) : k === 'priv' ? go(privScreen, m.ctx.id) : (k === 'college' || k === 'company') ? go(teamScreen, k) : go(bigTourScreen, k); };
   $('#shr').onclick = () => shareCard(m.me > m.them ? 'I won!' : m.me === m.them ? 'A close draw' : 'Good match', `${m.me}–${m.them} vs ${o ? o.name : B.name} · ${TRACKS[S.track].name}`, m.delta ? `${m.delta > 0 ? '+' : ''}${m.delta} rating` : `+${m.xp} XP`, m.me > m.them ? '#2bc46b' : '#7c5cff');
   if ($('#re')) $('#re').onclick = () => go(vsIntro, m.botKey);
@@ -1174,6 +1178,7 @@ function interview(job) {
   };
   const report = () => {
     const overall = Math.round(res.reduce((a, r) => a + r.score, 0) / (res.length * 5) * 100);
+    S.used = { ...(S.used || {}), interview: ((S.used || {}).interview || 0) + 1 };
     S.interview = { score: overall, at: Date.now() }; addXp(20); markToday(); save();
     const strong = res.filter(r => r.score >= 4), weak = res.filter(r => r.score <= 2);
     app.innerHTML = `<div class="scroll pad col" style="padding-top:28px;padding-bottom:16px;gap:16px">
@@ -1183,7 +1188,7 @@ function interview(job) {
         <div class="rep bad"><div class="rh">${ic('target', 18)} Work on</div>${weak.length ? weak.map(r => `<div class="ri"><b>${esc(r.q)}</b><span>${esc(r.tips.find(t => t.startsWith('To')) || 'Give a fuller answer with an example.')}</span></div>`).join('') : '<div class="ri"><span>No weak answers. Try the Pro track questions next!</span></div>'}</div>
         <div class="mute small" style="font-weight:700;text-align:center">Prototype: feedback is rule-based. In production an AI model would score answers and follow up.</div>
       </div><div class="foot" style="border:0"><button class="b3" id="again">Retake interview</button><button class="b3 text" id="done">Back to Jobs</button></div>`;
-    $('#again').onclick = () => go(interview);
+    $('#again').onclick = () => gate('interview', () => go(interview));
     $('#done').onclick = () => { S.tab = 'jobs'; go(jobs); };
   };
   ans.oninput = () => { $('#send').disabled = !ans.value.trim(); };
@@ -1469,7 +1474,7 @@ function tournaments() {
   $$('[data-t]').forEach(b => b.onclick = () => go(bigTourScreen, b.dataset.t));
   $$('[data-team]').forEach(b => b.onclick = () => go(teamScreen, b.dataset.team));
   $$('[data-p]').forEach(b => b.onclick = () => go(privScreen, b.dataset.p));
-  $('#create').onclick = createPriv;
+  $('#create').onclick = () => gate('privtour', createPriv);
   $('#join').onclick = joinPriv;
 }
 function citySheet() {
@@ -1717,7 +1722,7 @@ function suggestions(sd) {
   });
   const boss = nodeList().find(n => n.kind === 'boss' && !n.done && sd.strong.some(s => s.k === n.u.title));
   if (boss) { const B = BOTS[BOSS_FOR[S.track][boss.ui]]; out.push({ icon: 'bolt', c: '#2d2f45', t: `Challenge ${B.name}, the ${boss.u.title} boss`, why: `You're strong in ${boss.u.title}`, go: () => go(bossFight, boss.ui) }); }
-  out.push({ icon: 'target', c: 'var(--good)', t: 'Take the AI skill test', why: 'Find your exact level in ' + lang, go: () => go(skillTest) });
+  out.push({ icon: 'target', c: 'var(--good)', t: 'Take the AI skill test', why: 'Find your exact level in ' + lang, go: () => gate('skilltest', () => go(skillTest)) });
   return out.slice(0, 4);
 }
 function radar(topics) {
@@ -1786,6 +1791,7 @@ function home() {
           : `<b style="font-size:17px">Today’s match: ${BOTS[recBot()].name}</b><div class="small mute" style="font-weight:800">3 ${L} rounds · about 3 minutes · +20 XP</div>`}</div></div>
         ${dd ? '' : `<button class="b3" data-go="dailyplay" style="margin-top:12px;background:var(--fire);box-shadow:0 4px 0 #d96d06">Play today’s match</button>`}
       </div>
+      ${isPlus() ? '' : `<button class="card row plusc" id="upsell"><span class="crownbig sm">${ic('crown', 22)}</span><div style="flex:1;text-align:left"><b>Try Plus free for ${PLUS.trialDays} days</b><div class="small mute" style="font-weight:800">Unlimited hearts and matches, full AI recaps, mock interviews</div></div><span class="tag plus">PLUS</span></button>`}
       ${secHead('Continue learning', 'Pick up your path where you left off')}
       ${cur ? `<button class="card li" data-go="lesson" style="padding:12px 14px"><span class="av" style="background:var(--pri);border-radius:12px">${ic('book', 22)}</span><span style="flex:1;min-width:0"><b>${esc(cur.l.title)}</b><div class="small mute" style="font-weight:700">${esc(L)} · ${esc(cur.u.title)} · lesson ${cur.li + 1} of ${cur.u.lessons.length}</div></span><span class="tag pri">+15 XP</span></button>` : ''}
       ${st === 'learner' ? (() => { seedCourse(); const cs = courseStats('swdev'), cc = courseById('swdev'); return `<button class="card li" data-go="resume" style="padding:12px 14px"><span class="av" style="background:#ff0033;border-radius:12px;font-size:13px">uG</span><span style="flex:1;min-width:0"><b>${esc(cc.name)}</b><div class="small mute" style="font-weight:700">${cs.pct}% · up next: ${esc(cs.next ? cs.next.it.t : 'done')}</div></span><span class="chev">›</span></button>`; })() : ''}
@@ -1803,6 +1809,7 @@ function home() {
   </div>${nav('home')}`;
   bindNav();
   $('#stg').onclick = stageSheet;
+  if ($('#upsell')) $('#upsell').onclick = () => go(plansScreen);
   const goMap = {
     lesson: () => cur && (S.hearts <= 0 ? outOfHearts() : go(lesson, cur.ui, cur.li)),
     dailyplay: () => go(vsIntro, recBot(), null, { kind: 'daily', label: 'Daily challenge' }),
@@ -1827,20 +1834,20 @@ function learnPractice() {
     <div class="xpstrip"><div>${ic('flame', 26, 'var(--fire)')}<b>${streak()}</b><span>day streak</span></div><div>${ic('bolt', 26, 'var(--gold-d)')}<b>${Math.min(t.xp, S.goal * 3)}/${S.goal * 3}</b><span>XP today</span></div><div>${ic('shield', 26, leagueOf(langXp(S.track)).color)}<b>${fmt(langXp(S.track))}</b><span>${esc(L)} XP</span></div><button id="qst">${ic('target', 26, 'var(--pri)')}<b>Quests</b><span>daily</span></button></div>
     ${secHead('AI recap', 'After each match: what you got wrong and what to learn next')}
     ${rc ? `<div class="card col" style="gap:10px"><div class="row" style="gap:10px"><span class="aiav">${ic('spark', 20)}</span><div style="flex:1"><b>Your last match vs ${esc(rc.opp)} · ${rc.me}–${rc.them}</b><div class="small mute" style="font-weight:700">${ago(rc.when)}</div></div></div>
-        ${rc.wrong.length ? `<div class="rep bad" style="padding:10px 12px"><div class="rh">${ic('target', 16)} You got these wrong</div>${rc.wrong.map(w => `<div class="ri"><b>${esc(w.topic)} · ${esc(w.skill)}</b><span>Round ${w.round}</span></div>`).join('')}</div>` : `<div class="rep good" style="padding:10px 12px"><div class="rh">${ic('check', 16)} No mistakes. Clean match!</div></div>`}
-        ${rc.next ? `<button class="b3" id="rcgo">Learn next: ${esc(rc.next.title)}</button>` : ''}</div>`
+        ${!isPlus() ? lockInline('recap') : rc.wrong.length ? `<div class="rep bad" style="padding:10px 12px"><div class="rh">${ic('target', 16)} You got these wrong</div>${rc.wrong.map(w => `<div class="ri"><b>${esc(w.topic)} · ${esc(w.skill)}</b><span>Round ${w.round}</span></div>`).join('')}</div>` : `<div class="rep good" style="padding:10px 12px"><div class="rh">${ic('check', 16)} No mistakes. Clean match!</div></div>`}
+        ${isPlus() && rc.next ? `<button class="b3" id="rcgo">Learn next: ${esc(rc.next.title)}</button>` : ''}</div>`
       : `<div class="card row" style="gap:12px;background:var(--soft);border:0"><span class="aiav">${ic('spark', 20)}</span><div style="flex:1"><b>No recap yet</b><div class="small mute" style="font-weight:700">Play any match and your AI recap appears here.</div></div><button class="tag pri" id="rcplay">PLAY</button></div>`}
     ${reelsRow()}
     ${secHead('Gamified activities', 'Spot-the-bug, quick-fire rounds and scenario puzzles')}
     <div class="acts">
       <button class="press act" id="a-bug" style="--c:#ffe4de">${mascot('happy', 56)}<b>Spot the bug</b><span>Find and fix ${Math.min(5, BUGS[S.track].length)} bugs · best ${S.best[bestKey('bug')] || 0}</span></button>
       <button class="press act" id="a-swipe" style="--c:#e9e3ff"><span class="actic" style="background:var(--pri)">${ic('bolt', 28)}</span><b>Quick-fire round</b><span>True or false · 60 s · best ${S.best[bestKey('swipe')] || 0}</span></button>
-      <button class="press act" id="a-scn" style="--c:#ddf8e8"><span class="actic" style="background:var(--good)">${ic('spark', 28)}</span><b>Scenario puzzles</b><span>Real-world decisions · best ${S.best['scn'] || 0}/6</span></button>
+      <button class="press act" id="a-scn" style="--c:#ddf8e8"><span class="actic" style="background:var(--good)">${ic('spark', 28)}</span><b>Scenario puzzles ${isPlus() ? '' : plusTag}</b><span>Real-world decisions · best ${S.best['scn'] || 0}/6</span></button>
     </div>
   </div>${nav('learn')}`;
   bindNav(); bindSeg(); bindReels();
   $('#qst').onclick = () => go(quests);
-  $('#a-bug').onclick = () => go(bugHunt); $('#a-swipe').onclick = () => go(swipeRush); $('#a-scn').onclick = () => go(scenarioGame);
+  $('#a-bug').onclick = () => go(bugHunt); $('#a-swipe').onclick = () => go(swipeRush); $('#a-scn').onclick = () => gate('scenario', () => go(scenarioGame));
   if ($('#rcgo')) $('#rcgo').onclick = () => go(lesson, rc.next.ui, rc.next.li);
   if ($('#rcplay')) $('#rcplay').onclick = () => { S.tab = 'battle'; go(battle); };
 }
@@ -1879,7 +1886,7 @@ function scenarioGame() {
     const prev = S.best.scn || 0; if (score > prev) S.best.scn = score; addXp(score * 3); markToday(); save(); sfx.win();
     body.innerHTML = `<div class="col center pad" style="padding-top:30px;gap:12px">${mascot(score >= 4 ? 'cheer' : 'happy', 120)}<div class="h1">${score}/6</div><div class="mute" style="font-weight:800">${score >= 5 ? 'You think like a senior engineer.' : score >= 3 ? 'Solid instincts. Review the feedback.' : 'Good practice. These come up in real jobs and interviews.'}</div><span class="tag pri">+${score * 3} XP</span></div>`;
     foot.className = 'foot'; foot.innerHTML = `<button class="b3" id="again">Next scenario</button><button class="b3 text" id="bk">Back to Learn</button>`;
-    $('#again').onclick = () => go(scenarioGame); $('#bk').onclick = () => { S.learnView = 'practice'; go(learn); };
+    $('#again').onclick = () => gate('scenario', () => go(scenarioGame)); $('#bk').onclick = () => { S.learnView = 'practice'; go(learn); };
   };
   step();
 }
@@ -1902,7 +1909,7 @@ function battle() {
     <div>${S.history.length ? S.history.slice(-5).reverse().map(m => { const w = m.me > m.them, d = m.me === m.them; return `<div class="li"><span class="av" style="background:${w ? 'var(--good)' : d ? 'var(--mute)' : 'var(--bad)'}">${w ? 'W' : d ? 'D' : 'L'}</span><span style="flex:1;min-width:0"><b>${esc(m.opp)}</b> ${m.bot ? '<span class="tag">BOT</span>' : ''}${m.ranked ? `<span class="tag pri">${m.delta >= 0 ? '+' : ''}${m.delta}</span>` : ''}${m.tour ? '<span class="tag" style="background:#fff1dc;color:#c46a00">TOURNAMENT</span>' : ''}<div class="mute small" style="font-weight:700">${m.when === day() ? 'Today' : esc(m.when)}</div></span><b style="font-size:18px">${m.me}–${m.them}</b></div>`; }).join('') : '<div class="mute">No matches yet.</div>'}</div>
   </div>${nav('battle')}`;
   bindNav();
-  $('#qm').onclick = () => go(matchmaking);
+  $('#qm').onclick = () => gate('ranked', () => go(matchmaking));
   $$('[data-b]').forEach(b => b.onclick = () => go(vsIntro, b.dataset.b));
   $('#chal').onclick = () => go(challenges);
   $('#g-tour').onclick = () => go(tournaments);
@@ -1974,7 +1981,7 @@ function teamScreen(kind) {
   $('#x').onclick = () => go(tournaments);
   $('#chg').onclick = () => teamSheet(kind, () => go(teamScreen, kind));
   $('#inv').onclick = () => toast('Invite link copied (demo)');
-  $('#play').onclick = () => go(tourFind, tourOpp('nation'), { kind, label: `${title} · for ${mine}` });
+  $('#play').onclick = () => gate('teamtour', () => go(tourFind, tourOpp('nation'), { kind, label: `${title} · for ${mine}` }));
 }
 
 /* ---------- PROFILE: show the skill ---------- */
@@ -1989,16 +1996,17 @@ function profile() {
   app.innerHTML = `${topbar()}<div class="scroll pad col" style="padding-bottom:24px">
     ${tabHead('Profile', 'Show the skill', `<button class="b3" id="shr" style="width:auto;padding:10px 14px">Share</button>`)}
     <div class="row" style="gap:14px"><span class="av" style="width:68px;height:68px;font-size:28px;background:var(--pri)">${esc(S.name[0])}</span><div style="min-width:0"><div class="h2">${esc(S.name)}</div><div class="mute small" style="font-weight:800">${esc(L)} · ${esc(S.college || 'Add your college')}${S.company ? ' · ' + esc(S.company) : ''}</div><div class="small row" style="font-weight:800;color:${lg.color};gap:4px">${ic('shield', 14)} ${lg.name} League · rating ${fmt(S.rating)}</div></div></div>
+    ${membershipCard()}
     ${secHead('Skill map', `Strengths and gaps across your ${esc(L)} skills`, sd.demo ? '<span class="tag">DEMO HISTORY</span>' : '')}
     <div class="card col" style="gap:10px">${radar(sd.topics)}
       <div class="sgrid2"><div class="rep good" style="padding:10px 12px"><div class="rh">${ic('check', 16)} Strengths</div>${sd.strong.slice(0, 3).map(s => `<div class="ri"><b>${esc(s.k)}</b><span>${s.p}% correct</span></div>`).join('') || '<div class="ri"><span>Keep practising</span></div>'}</div>
       <div class="rep bad" style="padding:10px 12px"><div class="rh">${ic('target', 16)} Gaps</div>${sd.weak.slice(0, 3).map(s => `<div class="ri"><b>${esc(s.k)}</b><span>${s.p}% correct</span></div>`).join('') || '<div class="ri"><span>No gaps. Nice!</span></div>'}</div></div></div>
     ${secHead('Ratings', 'A rating per skill that moves with every match')}
-    <div class="card" style="padding:4px 14px">${sd.topics.slice().sort((a, b) => b.r - a.r).map(t => `<div class="li"><span class="rn" style="width:34px;height:34px;border-radius:10px;background:${t.p >= 70 ? 'var(--good-l)' : t.p >= 60 ? '#fff1dc' : 'var(--bad-l)'};color:${t.p >= 70 ? 'var(--good-d)' : t.p >= 60 ? '#c46a00' : 'var(--bad-d)'}">${ic(t.p >= 70 ? 'check' : 'target', 16)}</span><b style="flex:1;min-width:0">${esc(t.k)}</b><span class="mono" style="font-weight:700;font-size:16px">${fmt(t.r)}</span><span class="small" style="width:44px;text-align:right;font-weight:900;color:${t.d > 0 ? 'var(--good-d)' : t.d < 0 ? 'var(--bad-d)' : 'var(--mute)'}">${t.d > 0 ? '▲' + t.d : t.d < 0 ? '▼' + (-t.d) : '–'}</span></div>`).join('')}</div>
+    ${isPlus() ? `<div class="card" style="padding:4px 14px">${sd.topics.slice().sort((a, b) => b.r - a.r).map(t => `<div class="li"><span class="rn" style="width:34px;height:34px;border-radius:10px;background:${t.p >= 70 ? 'var(--good-l)' : t.p >= 60 ? '#fff1dc' : 'var(--bad-l)'};color:${t.p >= 70 ? 'var(--good-d)' : t.p >= 60 ? '#c46a00' : 'var(--bad-d)'}">${ic(t.p >= 70 ? 'check' : 'target', 16)}</span><b style="flex:1;min-width:0">${esc(t.k)}</b><span class="mono" style="font-weight:700;font-size:16px">${fmt(t.r)}</span><span class="small" style="width:44px;text-align:right;font-weight:900;color:${t.d > 0 ? 'var(--good-d)' : t.d < 0 ? 'var(--bad-d)' : 'var(--mute)'}">${t.d > 0 ? '▲' + t.d : t.d < 0 ? '▼' + (-t.d) : '–'}</span></div>`).join('')}</div>` : lockInline('ratings')}
     <div class="card leaguec" style="--lc:${lg.color}"><div class="row" style="gap:12px">${ic('shield', 46, lg.color)}<div style="flex:1"><b style="color:${lg.color};font-size:18px">${lg.name} League · ${esc(L)}</b><div class="small mute" style="font-weight:800">${fmt(langXp(S.track))} XP${lg.next ? ` · ${fmt(lg.next.need)} to ${lg.next.name}` : ''}</div></div></div>${lg.next ? `<div class="qbar" style="margin-top:10px;height:10px"><i style="width:${Math.max(3, lg.next.pct * 100)}%;background:${lg.color}"></i></div>` : ''}
       <div class="lgrow">${LANGS.map(l => { const g = leagueOf(langXp(l)); return `<button class="lgchip ${l === S.track ? 'on' : ''}" data-lg="${l}"><span style="font:900 12px 'JetBrains Mono',monospace">${LANG_BADGE[l]}</span><span style="color:${g.color}">${ic('shield', 16)}</span><b>${g.name}</b></button>`; }).join('')}</div></div>
     ${secHead('What to learn next', 'Based on your gaps')}
-    <div class="card" style="padding:4px 14px">${sugg.map((s, i) => `<button class="li" data-sg="${i}"><span class="av" style="width:40px;height:40px;border-radius:12px;background:${s.c}">${ic(s.icon, 20)}</span><span style="flex:1;min-width:0"><b>${esc(s.t)}</b><div class="small mute" style="font-weight:700">${esc(s.why)}</div></span><span class="chev">›</span></button>`).join('')}</div>
+    ${isPlus() ? `<div class="card" style="padding:4px 14px">${sugg.map((s, i) => `<button class="li" data-sg="${i}"><span class="av" style="width:40px;height:40px;border-radius:12px;background:${s.c}">${ic(s.icon, 20)}</span><span style="flex:1;min-width:0"><b>${esc(s.t)}</b><div class="small mute" style="font-weight:700">${esc(s.why)}</div></span><span class="chev">›</span></button>`).join('')}</div>` : lockInline('ratings')}
     ${langBoard()}
     ${secHead('Badges', `${earned} of ${BADGES.length} earned · streaks, levels and tournament wins`)}
     <div class="badges">${BADGES.map(([id, n, how, i, c]) => { const ok = badgeEarned(id); return `<button class="badge ${ok ? '' : 'locked'}" data-bd="${id}" title="${esc(how)}"><span style="background:${ok ? c : 'var(--lock)'}">${ic(i, 26)}</span><b>${esc(n)}</b></button>`; }).join('')}</div>
@@ -2019,6 +2027,7 @@ function profile() {
   </div>${nav('profile')}`;
   bindNav();
   const shareMe = () => shareCard(`${lg.name} League in ${L}`, `${sd.strong[0] ? 'Strongest skill: ' + sd.strong[0].k : 'Learning ' + L} · ${earned} badges`, `#${fmt(S.rating)}`, lg.color);
+  $('#mem').onclick = () => go(plansScreen);
   $('#shr').onclick = shareMe; $('#li').onclick = shareMe; $('#ig').onclick = shareMe;
   $$('[data-sg]').forEach(b => b.onclick = () => sugg[+b.dataset.sg].go());
   $$('[data-lg]').forEach(b => b.onclick = () => { if (b.dataset.lg !== S.track) { S.track = b.dataset.lg; save(); toast(`Switched to ${TRACKS[S.track].name}`); go(profile); } });
@@ -2062,19 +2071,20 @@ function jobs() {
     <button class="press li" id="resume" style="padding:12px 14px;border-top-width:2px"><span class="av" style="background:var(--pri);border-radius:12px">${ic('book', 22)}</span><span style="flex:1"><b style="font-size:16px">Your resume</b><div class="small mute" style="font-weight:700">Skills, ratings, badges and courses, ready to download</div></span><span class="chev">›</span></button>
     ${secHead('AI mock interviews', 'Practise for the roles you apply to')}
     <div class="arc"><button class="press arcard" id="g-int" style="--c:#efeaff"><div class="art">${ic('mic', 40, 'var(--pri)')}</div><div class="tx"><b>${Object.keys(applied).length ? 'For your applications' : 'General interview'}</b><span>${S.interview ? `Last score ${S.interview.score}%` : '5 questions · instant feedback'}</span></div></button>
-      <button class="press arcard" id="g-test" style="--c:#ddf8e8"><div class="art">${ic('target', 40, 'var(--good)')}</div><div class="tx"><b>AI skill test</b><span>${S.test ? esc(S.test.level) : 'Adapts to your level'}</span></div></button></div>
+      <button class="press arcard" id="g-test" style="--c:#ddf8e8"><div class="art">${ic('target', 40, 'var(--good)')}</div><div class="tx"><b>AI skill test ${isPlus() ? '' : plusTag}</b><span>${S.test ? esc(S.test.level) : 'Adapts to your level'}</span></div></button></div>
     ${secHead('Go deeper with upGrad', 'Programmes matched to your skills')}
     ${progs.map(c => `<div class="card col" style="gap:8px"><div class="row" style="gap:12px"><span class="cic" style="background:${c.color}">${ic('book', 22)}</span><div style="flex:1;min-width:0"><b>${esc(c.name)}</b><div class="small mute" style="font-weight:700">${esc(c.dur)} · ${esc(c.mode)}</div></div></div><div class="small" style="font-weight:800;color:var(--pri-d)">${ic('spark', 14)} ${gaps.length ? `Covers your gap in ${esc(gaps[0])}` : `Matches your ${esc(L)} skills`}</div><div class="row" style="gap:8px"><button class="b3" data-lead="${c.id}" style="flex:2">Talk to a counsellor</button><button class="b3 ghost" data-prog="${c.id}" style="flex:1">Details</button></div></div>`).join('')}
   </div>${nav('jobs')}`;
   bindNav();
   $('#resume').onclick = () => go(resumeBuilder);
-  $('#g-int').onclick = () => { const a = visible.find(j => applied[j.role]); go(interview, a || null); };
-  $('#g-test').onclick = () => go(skillTest);
-  $$('[data-mock]').forEach(b => b.onclick = () => go(interview, visible[+b.dataset.mock]));
+  $('#g-int').onclick = () => gate('interview', () => { const a = visible.find(j => applied[j.role]); go(interview, a || null); });
+  $('#g-test').onclick = () => gate('skilltest', () => go(skillTest));
+  $$('[data-mock]').forEach(b => b.onclick = () => gate('interview', () => go(interview, visible[+b.dataset.mock])));
   $$('[data-prog]').forEach(b => b.onclick = () => go(courseHome, b.dataset.prog));
   $$('[data-lead]').forEach(b => b.onclick = () => leadSheet(courseById(b.dataset.lead)));
   $$('[data-apply]').forEach(b => b.onclick = () => {
     const j = visible[+b.dataset.apply];
+    if (j.tier === 'exclusive' && !isPlus()) return paywall('bespoke');
     sheet(`<div class="col center"><span class="av" style="width:60px;height:60px;border-radius:16px;font-size:24px;background:var(--gem)">${esc(j.co[0])}</span><div class="h2">${esc(j.role)}</div><div class="mute" style="font-weight:700">${esc(j.co)} · via Internshala · ${j.m}% match</div><div class="small" style="font-weight:700">Shares your resume, ${esc(L)} rating (${fmt(S.rating)}), top ${topPct()}% rank and badges.</div></div><button class="b3" data-y>Apply with my profile</button><button class="b3 text" data-n>Cancel</button>`,
       (sb, c) => { $('[data-n]', sb).onclick = c; $('[data-y]', sb).onclick = () => { S.applied = { ...(S.applied || {}), [j.role]: true }; save(); c(); sfx.win(); go(jobs); toast('Applied (demo). Practise with a mock interview!'); }; });
   });
@@ -2092,7 +2102,7 @@ function resumeBuilder() {
   const sd = skillData(), L = TRACKS[S.track].name, earned = BADGES.filter(b => badgeEarned(b[0]));
   S.resume = S.resume || { headline: `${L} developer · top ${topPct()}% on Code Games`, summary: `Hands-on ${L} learner who practises daily, competes in rated coding matches and is building interview-ready problem-solving skills.` };
   const courses = myCourses().map(id => ({ c: courseById(id), s: courseStats(id) }));
-  app.innerHTML = `<div class="lhead"><button class="xbtn" id="x">${ic('x', 26)}</button><div class="h3" style="flex:1">Resume builder</div><button class="b3" id="dl" style="width:auto;padding:8px 14px">Download PDF</button></div>
+  app.innerHTML = `<div class="lhead"><button class="xbtn" id="x">${ic('x', 26)}</button><div class="h3" style="flex:1">Resume builder</div><button class="b3" id="dl" style="width:auto;padding:8px 14px">${isPlus() ? '' : ic('crown', 14) + ' '}Download PDF</button></div>
     <div class="scroll pad" style="padding-bottom:24px"><div class="resume">
       <div class="h1" style="font-size:28px">${esc(S.name)}</div>
       <input id="hl" class="rin" value="${esc(S.resume.headline)}" aria-label="Headline">
@@ -2114,7 +2124,7 @@ function resumeBuilder() {
   const persist = () => { S.resume.headline = $('#hl').value; S.resume.summary = $('#sm').value; save(); };
   $('#hl').oninput = persist; $('#sm').oninput = persist;
   $('#x').onclick = () => go(jobs);
-  $('#dl').onclick = () => { persist(); try { window.print(); } catch (e) { toast('Use your browser’s Print to save as PDF'); } };
+  $('#dl').onclick = () => gate('resume', () => { persist(); try { window.print(); } catch (e) { toast('Use your browser’s Print to save as PDF'); } });
   $('#lin').onclick = () => shareCard(`${L} developer`, S.resume.headline, `${fmt(S.rating)}`, '#0a66c2');
 }
 
@@ -2153,7 +2163,7 @@ function videoView() {
 }
 function articleView(i) {
   const w = WHATS_NEW[i], read = !!(S.read || {})[i], next = (i + 1) % WHATS_NEW.length;
-  const tryGo = { scn: () => go(scenarioGame), swipe: () => go(swipeRush), path: () => { S.tab = 'learn'; S.learnView = 'path'; go(learn); } };
+  const tryGo = { scn: () => gate('scenario', () => go(scenarioGame)), swipe: () => go(swipeRush), path: () => { S.tab = 'learn'; S.learnView = 'path'; go(learn); } };
   app.innerHTML = `<div class="lhead"><button class="xbtn" id="x">${ic('x', 26)}</button><div class="bar"><i id="rp" style="width:0%;background:${w.color}"></i></div><button class="xbtn" id="sv" aria-label="Save">${ic('bookmark', 24, (S.saved || {})['art' + i] ? 'var(--pri)' : '#b9bccc')}</button></div>
     <div class="scroll" id="rd">
       <div class="arthero big" style="--nc:${w.color}"><span class="artblob"></span>${ic(ART_ICON[w.tag] || 'book', 64, '#fff')}</div>
@@ -2175,6 +2185,68 @@ function articleView(i) {
   $('#sv').onclick = () => { S.saved = S.saved || {}; S.saved['art' + i] = !S.saved['art' + i]; save(); toast(S.saved['art' + i] ? 'Saved' : 'Removed'); go(articleView, i); };
   $('#try').onclick = () => (tryGo[w.tryGo] || tryGo.path)();
   $('#done').onclick = () => { if (!read) { S.read = { ...(S.read || {}), [i]: true }; addXp(5); markToday(); save(); sfx.good(); toast('+5 XP'); go(articleView, i); } else go(articleView, next); };
+}
+
+/* ================= Free and Plus tiers ================= */
+// Which features are Plus-only lives in PLUS_FEATURES / PLUS.free (content.js). Demo: no payment is taken.
+const isPlus = () => S.plan === 'plus' && (!S.trialEnds || S.trialEnds > Date.now());
+const rankedToday = () => today().ranked || 0;
+function canUse(id) {
+  if (isPlus()) return true;
+  if (id === 'ranked') return rankedToday() < PLUS.free.ranked;
+  if (id === 'interview') return ((S.used || {}).interview || 0) < PLUS.free.interview;
+  return !PLUS_FEATURES[id];
+}
+// run fn if allowed, otherwise show the upgrade sheet
+function gate(id, fn) { if (canUse(id)) return fn(); paywall(id); }
+const plusTag = `<span class="tag plus">${ic('crown', 11)} PLUS</span>`;
+const lockInline = id => `<button class="lockc" data-lock="${id}"><span class="lockic">${ic('crown', 22)}</span><span style="flex:1;min-width:0;text-align:left"><b>${esc(PLUS_FEATURES[id][0])}</b><span>${esc(PLUS_FEATURES[id][1])}</span></span><span class="tag plus">UNLOCK</span></button>`;
+document.addEventListener('click', e => { const el = e.target.closest && e.target.closest('[data-lock]'); if (el) { e.preventDefault(); e.stopPropagation(); paywall(el.dataset.lock); } }, true);
+function paywall(id) {
+  let yearly = true;
+  const f = PLUS_FEATURES[id];
+  const limit = id === 'ranked' ? `You've played your ${PLUS.free.ranked} free rated matches today.` : id === 'interview' ? `You've used your free mock interview.` : `${f ? f[0] : 'This'} is a Plus feature.`;
+  sheet(`<div class="col center" style="gap:6px"><span class="crownbig">${ic('crown', 34)}</span><div class="h2">Code Games Plus</div><div class="mute" style="font-weight:800">${esc(limit)}</div></div>
+    <div class="pluslist">${Object.entries(PLUS_FEATURES).slice(0, 6).map(([k, [t]]) => `<div class="${k === id ? 'hl' : ''}">${ic('check', 16)}<span>${esc(t)}</span></div>`).join('')}</div>
+    <div class="plans"><button class="planc on" data-p="y"><b>Yearly</b><span>₹${fmt(PLUS.price.yearly)}/year</span><em>₹${Math.round(PLUS.price.yearly / 12)}/month · save ${Math.round(100 - PLUS.price.yearly / (PLUS.price.monthly * 12) * 100)}%</em></button><button class="planc" data-p="m"><b>Monthly</b><span>₹${PLUS.price.monthly}/month</span><em>Cancel any time</em></button></div>
+    <button class="b3 gold" data-go>Start ${PLUS.trialDays}-day free trial</button>
+    <button class="b3 text" data-all>Compare Free and Plus</button>
+    <div class="small mute" style="font-weight:700;text-align:center">Demo: no payment is taken. The trial switches this prototype to Plus.</div>`,
+    (b, close) => {
+      $$('[data-p]', b).forEach(x => x.onclick = () => { yearly = x.dataset.p === 'y'; $$('[data-p]', b).forEach(y => y.classList.toggle('on', y === x)); });
+      $('[data-go]', b).onclick = () => { startTrial(yearly); close(); };
+      $('[data-all]', b).onclick = () => { close(); go(plansScreen); };
+    });
+}
+function startTrial(yearly) {
+  S.plan = 'plus'; S.planCycle = yearly ? 'yearly' : 'monthly'; S.trialEnds = Date.now() + PLUS.trialDays * 864e5; S.hearts = 5; save(); sfx.win();
+  toast('Plus trial started'); go(TABS[S.tab] || home);
+}
+function plansScreen() {
+  const rows = [
+    ['Skill path, reels, articles, videos', 'yes', 'yes'], ['Daily challenge and streaks', 'yes', 'yes'], ['Play the bot', 'yes', 'yes'],
+    ['Rated 1v1 matches', `${PLUS.free.ranked} a day`, 'Unlimited'], ['Hearts', '5, refill over time', 'Unlimited'],
+    ['Spot the bug, quick-fire rounds', 'yes', 'yes'], ['Scenario puzzles', 'no', 'yes'], ['AI recap after matches', 'Score only', 'Full recap'],
+    ['AI mock interviews', `${PLUS.free.interview} to try`, 'Unlimited'], ['AI skill test', 'no', 'yes'],
+    ['Skill map and badges', 'yes', 'yes'], ['Per-skill ratings and learning plan', 'no', 'yes'],
+    ['City and national tournaments', 'yes', 'yes'], ['Team and private tournaments', 'Join only', 'Play and create'],
+    ['Job search and open roles', 'yes', 'yes'], ['Bespoke roles for top coders', 'no', 'yes'], ['Resume builder', 'View', 'Download PDF'],
+  ];
+  const cell = v => v === 'yes' ? `<span style="color:var(--good)">${ic('check', 18)}</span>` : v === 'no' ? `<span style="color:#c9cbd8">${ic('x', 16)}</span>` : `<span class="small" style="font-weight:800">${esc(v)}</span>`;
+  app.innerHTML = `<div class="lhead"><button class="xbtn" id="x">${ic('x', 26)}</button><div class="h3" style="flex:1">Free and Plus</div></div>
+    <div class="scroll pad col" style="padding-bottom:20px">
+      <div class="card plushero"><div class="row" style="gap:12px"><span class="crownbig">${ic('crown', 30)}</span><div><div class="h2" style="color:#fff">Code Games Plus</div><div style="font-weight:800;opacity:.9">₹${PLUS.price.monthly}/month or ₹${fmt(PLUS.price.yearly)}/year · ${PLUS.trialDays} days free</div></div></div></div>
+      <div class="cmp"><div class="cmph"><span></span><b>Free</b><b style="color:#b07d00">Plus</b></div>${rows.map(([f, a, p]) => `<div class="cmpr"><span>${esc(f)}</span>${cell(a)}${cell(p)}</div>`).join('')}</div>
+      <div class="small mute" style="font-weight:700;text-align:center">Prices and feature split are a proposal for this prototype.</div>
+    </div>
+    <div class="foot">${isPlus() ? `<button class="b3 ghost" id="free">Switch back to Free (demo)</button>` : `<button class="b3 gold" id="go">Start ${PLUS.trialDays}-day free trial</button>`}</div>`;
+  $('#x').onclick = () => go(TABS[S.tab] || home);
+  if ($('#go')) $('#go').onclick = () => startTrial(true);
+  if ($('#free')) $('#free').onclick = () => { S.plan = 'free'; S.trialEnds = 0; save(); toast('Back on Free'); go(plansScreen); };
+}
+function membershipCard() {
+  if (isPlus()) { const d = Math.max(0, Math.ceil((S.trialEnds - Date.now()) / 864e5)); return `<button class="card row plusc on" id="mem"><span class="crownbig sm">${ic('crown', 22)}</span><div style="flex:1;text-align:left"><b>Code Games Plus</b><div class="small" style="font-weight:800;opacity:.85">${S.trialEnds ? `Free trial · ${d} day${d === 1 ? '' : 's'} left` : 'Active'} · ${esc(S.planCycle || 'yearly')}</div></div><span class="chev" style="color:#fff">›</span></button>`; }
+  return `<button class="card row plusc" id="mem"><span class="crownbig sm">${ic('crown', 22)}</span><div style="flex:1;text-align:left"><b>You're on Free</b><div class="small mute" style="font-weight:800">Unlimited hearts, matches, AI recaps and interviews with Plus</div></div><span class="tag plus">UPGRADE</span></button>`;
 }
 
 const TABS = { home, learn, battle, jobs, quests, league, profile };

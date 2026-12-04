@@ -15,6 +15,8 @@ Five tabs, following the product structure:
 | **Profile** | Show the skill | Skill map (radar, strengths and gaps) · A rating per skill that moves with every answer · League per language · What to learn next · Leaderboards (friends, college, India) · Badges · Share to LinkedIn and Instagram |
 | **Jobs** | Use the skill | Job search (roles shown as Internshala listings, matched to skills and rating) · Resume builder (from profile and badges; download as PDF via print) · AI mock interviews for the role you apply to · AI skill test · Go deeper with upGrad (matched programmes; counsellor request creates a OneCRM lead, simulated) |
 
+**Free and Plus tiers.** Plus (proposal: ₹199/month or ₹1,499/year, 7-day free trial) unlocks unlimited hearts and rated matches (Free: 3 a day), the full AI recap, unlimited AI mock interviews (Free: 1 to try), the AI skill test, scenario puzzles, per-skill ratings and the learning plan, resume PDF download, bespoke job applications, and creating private and playing team tournaments. Locked features show a PLUS tag or an unlock card; tapping opens an upgrade sheet, and there's a full Free vs Plus comparison and a membership card in Profile. The split and prices live in `PLUS` and `PLUS_FEATURES` in `content.js` (delete an entry to make it free). Demo: the trial just switches the prototype to Plus; no payment is taken.
+
 Also: onboarding asks the coding language (Python, JavaScript, Java, C++) and everything follows it; learner stage (exploring, current learner, alumni) personalises Home and lifecycle notifications (push banner, inbox, optional browser push); mascot Bugsy and glitch-monster bots.
 
 ## Notes
